@@ -28,10 +28,10 @@ class DCLogic {
 
 // Running inside the iPhone app (Capacitor)? Then /api calls go to the live website (siteUrl).
 // Shareable links (invites and their QR codes, friend links, public maps) use the spottedinapp.com
-// address (linkUrl) in the app and on *.vercel.app; elsewhere they use the address that's open.
+// address (linkUrl) in the app, on *.vercel.app and on preview.spottedinapp.com; elsewhere they use the address that's open.
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const API_SITE = () => (NATIVE && window.NYC_CONFIG && NYC_CONFIG.siteUrl) || location.origin;
-const SITE = () => { const c = window.NYC_CONFIG || {}; return c.linkUrl && (NATIVE || /\.vercel\.app$/.test(location.hostname)) ? c.linkUrl : API_SITE(); };
+const SITE = () => { const c = window.NYC_CONFIG || {}; return c.linkUrl && (NATIVE || /\.vercel\.app$|^preview\.spottedinapp\.com$/.test(location.hostname)) ? c.linkUrl : API_SITE(); };
 const API = p => (NATIVE ? API_SITE() : '') + p;
 
 // Options that were editable props in the design tool. Defaults match the design;
