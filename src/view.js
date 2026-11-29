@@ -908,6 +908,16 @@ function Picker(v) {
 }
 
 
+// A QR code for a link (vendor/qrcode.js), drawn as one SVG path. Cached per link.
+const QR_CACHE = new Map();
+const qrPath = text => { if (QR_CACHE.has(text)) return QR_CACHE.get(text); let out = null;
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+    out = { n, d }; } catch (e) {}
+  QR_CACHE.set(text, out); return out; };
+const QR = (text, px) => { const q = qrPath(text); if (!q) return null;
+  return html`<svg width=${px} height=${px} viewBox=${'-1 -1 ' + (q.n + 2) + ' ' + (q.n + 2)} role="img" aria-label="QR Code For The Invite Link" shape-rendering="crispEdges" style=${S('display:block')}><rect x="-1" y="-1" width=${q.n + 2} height=${q.n + 2} fill="#FFFFFF"></rect><path d=${q.d} fill="#10183F"></path></svg>`; };
+
 const PEN = 'height:44px;border-radius:14px;font-weight:800;font-size:13.5px;cursor:pointer';
 const Sheet = (title, close, body, closeLabel, z) => html`
   <div onClick=${close} style=${S(`position:absolute;inset:0;z-index:${z || 1050};background:rgba(16,24,63,.26);display:flex;flex-direction:column;justify-content:flex-end`)}>
@@ -1009,7 +1019,8 @@ function ListsScreen(v) {
           <div style=${S('padding:9px 16px 10px;display:flex;align-items:center;gap:10px')}>
             ${wPeople(c.ppl, '#10183F')}
             <span style=${S(`flex:1;min-width:0;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${c.hereLabel ? '#1F9D6B' : '#4A5275'}`)}>${c.hereLabel || c.tagMono || (c.who || '').toUpperCase()}</span>
-            <svg width="70" height="28" viewBox="0 0 74 30" role="img" aria-label=${'List Code ' + c.code} style=${S('flex:none;color:#10183F')}><g fill="currentColor">${c.bars.map((b, k) => html`<rect key=${k} x=${b.x} y="0" width=${b.w} height="30"></rect>`)}</g></svg>
+            ${c.qr ? html`<button onClick=${c.openQr} onPointerDown=${e => e.stopPropagation()} onKeyDown=${e => e.stopPropagation()} aria-label=${'Show The QR Code To Share ' + c.name} style=${S('flex:none;width:52px;height:52px;margin:-8px 0;padding:2px;border:1.5px solid rgba(16,24,63,.14);border-radius:10px;background:#FFFFFF;cursor:pointer;display:flex')}>${QR(c.qr, 46)}</button>`
+              : html`<svg width="70" height="28" viewBox="0 0 74 30" role="img" aria-label=${'List Code ' + c.code} style=${S('flex:none;color:#10183F')}><g fill="currentColor">${c.bars.map((b, k) => html`<rect key=${k} x=${b.x} y="0" width=${b.w} height="30"></rect>`)}</g></svg>`}
           </div>
         </div>`; })}
       </div>`}
@@ -1171,6 +1182,10 @@ function TripShareSheet(v) {
     </div>
     <div style=${S('background:#fff;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px')}>
       <div style=${S('font-weight:800;font-size:15px')}>Invite Link</div>
+      <div style=${S('display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px')}>
+        <span style=${S('display:flex;padding:10px;border-radius:18px;background:#FFFFFF;border:1.5px solid rgba(16,24,63,.1)')}>${QR(sh.link, 188)}</span>
+        <span style=${S('font-size:12.5px;font-weight:700;color:#4A5275')}>Scan With A Phone Camera To Join</span>
+      </div>
       <div style=${S('font-size:13px;font-weight:700;color:#1B3DB8;background:rgba(255,255,255,.6);border-radius:12px;padding:10px 12px;word-break:break-all;user-select:all;-webkit-user-select:all')}>${sh.link}</div>
       <div style=${S(`display:grid;grid-template-columns:${sh.canNativeShare ? '1fr 1fr' : '1fr'};gap:8px`)}>
         ${sh.canNativeShare && html`<button onClick=${sh.share} style=${S(`${PEN};border:0;background:#FF6B1A;color:#fff;font-size:14px`)}>Send Invite…</button>`}

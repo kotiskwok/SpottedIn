@@ -146,11 +146,11 @@ From the iPhone Claude app you can still change the code and the website; only t
 ### Lists tab (shared trip lists, e.g. "Sonia's Visit")
 - **Title:** "<First Name>'s Lists" ("Kotis' Lists" when the name ends in s), with a navy **+ New** pill.
 - **Tabs:** **Upcoming** (dated, not over), **Anytime** (no dates, or done), **Shared** (with or from friends).
-- **Boarding-pass wallet:** the front list is a pass with its photo on top (and a **Photo** button), a three-letter code (SON), name and countdown; then arrive/depart dates, Spots / Days / Travel, a torn perforation, and a stub with the people, "Sonia Is Here · Editing" when someone has it open, and a barcode. Lists behind show as colour tabs with their code and countdown. **Hold a pass and drag to reorder** (haptics on iPhone); the order syncs.
+- **Boarding-pass wallet:** the front list is a pass with its photo on top (and a **Photo** button), a three-letter code (SON), name and countdown; then arrive/depart dates, Spots / Days / Travel, a torn perforation, and a stub with the people, "Sonia Is Here · Editing" when someone has it open, and a code: on your own lists a **QR code of the invite link** (tap it to open Share & Invite with a large QR to scan); on lists shared with you, a decorative barcode. Lists behind show as colour tabs with their code and countdown. **Hold a pass and drag to reorder** (haptics on iPhone); the order syncs.
 - **Live line** below the wallet: the latest spot a friend added in the last 3 days ("Sonia added Lucali to Day 1 · 2 MIN"), or Up Next.
 - **Inside a list ("Day Timeline", design LS4):** a slim header (back, the list name and dates (tap to **Edit** name, days, start date, photo), a map button, the people (tap to **Share & Invite**)). The days run down a timeline, each with its date, **Route ↗**, its stops (photo, area, who added it, "2 IN" tallies) with travel time between them, and a dashed **Add To Day N** slot. Spots on no day sit under **Whenever**; **Add Day N** / **Sort Into Days** ends the timeline. Tap a stop to move it between days (day chips) or reorder it (↑ ↓). The **From My Map** picker adds straight to the chosen day and has **Paste A Link Or Search** for a new spot.
 - **Per stop:** **I'm In / Skip It** votes with counts and who's in, and one **note per person** for the group ("Add Your Note For The Group").
-- **Share & Invite** (owner): **Just This List** (friends can add, sort, remove), **Just My Map** (view-only, never your home) or **Both**, by invite link `/?join=<code>`. Friends sign up with a name and land on the list. Edits sync within about a second.
+- **Share & Invite** (owner): **Just This List** (friends can add, sort, remove), **Just My Map** (view-only, never your home) or **Both**, by invite link `/?join=<code>`, shown as a link and a QR code (`QR()` in `view.js`, `vendor/qrcode.js`). Friends sign up with a name and land on the list. Edits sync within about a second.
 
 ### Add A Spot (+)
 - **Paste A Link** (TikTok, Instagram, Threads, Google Maps, any site). AI fills in the spot:
@@ -463,7 +463,7 @@ Reuse `native/APP_STORE.md` text and `privacy.html` / `support.html`. Play also 
 | `index.html` | Page shell, global CSS (light and dark tokens), fonts, script order |
 | `src/logic.js` | Behaviour: maps (`CITIES`, `TZ`), categories, Leaflet/Apple maps and layers, travel estimates, opening hours (`openInfo`), Explore (greeting, vibe chips, vibe search, deck), plan, Add A Spot and AI fill, reservations (`findBooking`), reviews, theme switching, `renderVals()` |
 | `src/view.js` | All screens; theme engine (`THEME`, `darkVal`, `S()`); glass styles; `Lines()`; flat-button helpers (`tintOf`, `inkOf`); `PlaceCard`, `Reviews`, `ReviewSheet`, `Tour` (`TOUR` copy), `RouteSheet`, `DeckCard`, the logo |
-| `src/lists.js` | Shared lists (`NYCLists`), boarding-pass wallet and reorder, tabs, list codes and barcodes, votes and notes, invites, presence |
+| `src/lists.js` | Shared lists (`NYCLists`), boarding-pass wallet and reorder, tabs, list codes, barcodes and invite QR codes, votes and notes, invites, presence |
 | `src/friends.js` | Friends: friend links and requests, the activity feed, friend profiles, what friends see |
 | `src/sync.js` | Supabase client, sign-in, three-way merge sync |
 | `src/native.js` | iPhone-only bridges |
