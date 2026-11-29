@@ -9,7 +9,7 @@
 <meta property="og:description" content="Every spot from your feed on one map, with what to order. Plan the day and go with friends.">
 <meta property="og:image" content="https://spottedinapp.com/icons/icon-512.png">
 <meta property="og:url" content="https://spottedinapp.com/">
-<meta name="theme-color" content="#FFF3DF">
+<meta name="theme-color" content="#10183F">
 <meta name="apple-itunes-app" content="app-id=6828702049">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -22,7 +22,7 @@
 <style>
 /* Landing page. Same palette and type as the app (src/view.js, index.html), drawn flat:
    hairline borders, small radii, no blur, no glow backdrops. */
-:root{--navy:#10183F;--blue:#1B3DB8;--orange:#FF6B1A;--yellow:#FFC425;--cream:#FFF3DF;--paper:#FFFBF3;--ink2:#3C4466;--ink3:#5A6283;--line:rgba(16,24,63,.14);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+:root{--navy:#10183F;--blue:#1B3DB8;--orange:#FF6B1A;--yellow:#FFC425;--pink:#F45FA0;--cream:#FFF3DF;--paper:#FFFBF3;--ink2:#3C4466;--ink3:#5A6283;--line:rgba(16,24,63,.14);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--cream);color:var(--navy);font-family:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
@@ -42,38 +42,54 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .store small{display:block;font-size:11px;font-weight:500;line-height:1;opacity:.8}
 .store span{display:block;font-size:17px;line-height:1.1}
 
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center;padding-top:72px;padding-bottom:88px}
-.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:6px 10px;width:max-content}
-.status i{width:7px;height:7px;border-radius:50%;background:#1F9D6B}
-h1{margin:0;font-size:clamp(44px,5.6vw,74px);line-height:1.0;letter-spacing:-.035em;font-weight:800}
-h1 em{font-style:normal;color:var(--blue)}
-.lede{margin:0;font-size:19px;line-height:1.55;color:var(--ink2);max-width:500px}
-.facts{display:flex;flex-wrap:wrap;gap:0;margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--ink3)}
-.facts li{padding:0 14px;border-left:1px solid var(--line)}.facts li:first-child{padding-left:0;border-left:0}
-.facts b{display:block;font-family:Archivo,sans-serif;font-size:22px;color:var(--navy);font-weight:800;letter-spacing:-.02em}
-
-/* Product panel: the map with a spot open, and a list pass. */
-.panel{position:relative;border:1px solid var(--line);border-radius:16px;background:#F1EFEA;overflow:hidden;height:520px;box-shadow:0 1px 2px rgba(16,24,63,.06),0 12px 32px -12px rgba(16,24,63,.18)}
-.panel>svg{position:absolute;inset:0;width:100%;height:100%}
-.pin{position:absolute;width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(16,24,63,.25)}
-.pin.on{width:38px;height:38px;outline:3px solid rgba(255,107,26,.35)}
-.bar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.chip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
-.chip .city{background:var(--yellow);border-radius:4px;padding:2px 6px;font-weight:800;font-size:12px}
-.spot{position:absolute;right:14px;top:62px;width:290px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px -8px rgba(16,24,63,.25)}
-.spot .ic{width:36px;height:36px;border-radius:9px;background:#E5402B;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
-.spot h3{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+/* Hero: navy, drawn over a faint transit map, with the app in a phone in the middle. */
+.top{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+.top .map{position:absolute;inset:0;width:100%;height:100%}
+.top .nav{position:relative;border-bottom:1px solid rgba(255,255,255,.1)}
+.top .nav nav a{color:#D8DCEF}.top .nav nav a:hover{color:#fff}
+.top .nav a[aria-label] > span > span:last-child{background:#FFC425!important;color:#10183F!important}
+.btn-yellow,.nav nav a.btn-yellow{background:var(--yellow);color:var(--navy)}.btn-yellow:hover,.nav nav a.btn-yellow:hover{background:#FFD45C;color:var(--navy)}
+.btn-orange{background:var(--orange);color:var(--navy)}.btn-orange:hover{background:#FF8440;color:var(--navy)}
+.btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}.btn-ghost:hover{border-color:#fff;color:#fff}
+.top .hero{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;padding-top:68px}
+.tag{font-size:13px;color:#C9CFEA;border:1px solid rgba(255,255,255,.2);background:rgba(16,24,63,.6);border-radius:999px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
+.tag i{width:7px;height:7px;border-radius:50%;background:#3DDC84}
+.top h1{margin:0;font-size:clamp(44px,6.4vw,84px);line-height:.98;letter-spacing:-.04em;font-weight:800;max-width:920px}
+.top h1 em{font-style:normal;color:var(--yellow)}
+.top .lede{margin:0;font-size:19px;line-height:1.55;color:#C9CFEA;max-width:580px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.stage{position:relative;width:100%;max-width:1080px;height:470px;margin-top:30px;text-align:left}
+.phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:300px;height:620px;border-radius:46px;background:#060B26;padding:10px;border:1px solid rgba(255,255,255,.16)}
+.scr{width:100%;height:100%;border-radius:37px;overflow:hidden;background:#F1EFEA;position:relative;color:var(--navy)}
+.scr>svg{position:absolute;inset:0}
+.head{position:absolute;top:40px;left:12px;right:12px;background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.head b{font-size:34px;font-weight:300;line-height:1}
+.head .h1{display:block;font-weight:800;font-size:14px}.head .h2{display:block;font-size:10px;color:var(--ink3)}
+.mp{position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid #fff}
+.mp.on{width:32px;height:32px;background:#E5402B;outline:3px solid rgba(255,107,26,.35)}
+.sheet{position:absolute;left:0;right:0;top:290px;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:8px}
+.post{position:absolute;left:0;top:60px;width:240px;background:#1A2350;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.post .vid{height:130px;border-radius:8px;background:#2A3366;display:flex;align-items:center;justify-content:center}
+.post .cap{font-size:12px;color:#C9CFEA}
+.post .shr{font-size:13px;font-weight:700;color:var(--yellow)}
+.link{position:absolute;border-top:2px dashed rgba(255,196,37,.55)}
+.l1{left:252px;top:150px;width:132px}
+.l2{right:300px;top:110px;width:96px}
+.card{position:absolute;right:0;top:40px;width:290px;background:#fff;color:var(--navy);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
+.top .pass{position:absolute;right:30px;top:250px;width:250px;background:var(--pink);color:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
+.ptop{display:flex;justify-content:space-between;font-size:11px}
+.top .pass .code{font-size:42px;font-weight:900;letter-spacing:.02em;line-height:.95}
+.pwho{display:flex;justify-content:space-between;align-items:center}
+.top .pass .name{font-weight:800;font-size:16px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:0}
 .kv dt{color:var(--ink3)}.kv dd{margin:0;font-weight:600}
-.line{display:inline-flex;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-right:3px;font-family:Archivo,sans-serif}
-.pass{position:absolute;left:14px;bottom:14px;width:250px;border-radius:12px;background:#F45FA0;color:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px -8px rgba(16,24,63,.3)}
-.pass .top{display:flex;justify-content:space-between;font-size:11px;opacity:.95}
-.pass .code{font-size:40px;font-weight:900;letter-spacing:.02em;line-height:1}
-.pass .name{font-size:16px;font-weight:800}
-.pass .who{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
-.av{display:flex}.av span{width:24px;height:24px;border-radius:50%;border:2px solid #F45FA0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-left:-6px}.av span:first-child{margin-left:0}
-.qr{width:38px;height:38px;border-radius:4px;background:#fff;padding:4px}
-.qr i{display:block;width:100%;height:100%;background:repeating-linear-gradient(90deg,var(--navy) 0 3px,transparent 3px 5px),repeating-linear-gradient(0deg,var(--navy) 0 3px,transparent 3px 6px);background-blend-mode:multiply}
+.line{display:inline-flex;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-right:3px;font-family:Archivo,sans-serif;vertical-align:middle}
+.av{display:flex}.av span{width:24px;height:24px;border-radius:50%;border:2px solid var(--pink);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-left:-6px;color:#fff}.av span:first-child{margin-left:0}
+.strip{position:relative;background:var(--navy);border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:center;gap:12px 30px;flex-wrap:wrap;padding:20px;font-size:14px;color:#B9C0DE}
+.strip b{color:#fff;font-family:Archivo,sans-serif;font-weight:800;margin-right:6px}
+.strip .lbl{color:var(--yellow)}
+@media (max-width:980px){.post,.l1,.l2,.card,.top .pass{display:none}}
+@media (max-width:640px){.top .hero{padding-top:44px}.stage{height:440px}.strip{justify-content:flex-start}}
 
 section.band{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .sec{padding-top:88px;padding-bottom:88px}
@@ -110,93 +126,91 @@ h2{margin:0;font-size:clamp(32px,3.8vw,46px);line-height:1.05;letter-spacing:-.0
 .city span{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
 .more{margin:16px 0 0;font-size:15px;color:var(--ink3)}
 
-.cta{background:var(--navy);color:#fff}
+.cta{background:var(--blue);color:#fff;position:relative;overflow:hidden}
+.cta .map{position:absolute;inset:0;width:100%;height:100%}
+.cta .wrap{position:relative}
 .cta .wrap{padding-top:80px;padding-bottom:80px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
 .cta h2{color:#fff}
-.cta p{margin:12px 0 0;color:#B9C0DE;font-size:17px}
-.cta .btn-dark{background:var(--orange);color:var(--navy)}.cta .btn-dark:hover{background:#FF8440}
-.cta .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}.cta .btn-line:hover{border-color:#fff}
+.cta p{margin:12px 0 0;color:#DCE2FF;font-size:17px}
+.cta .btn-dark{background:var(--yellow);color:var(--navy)}.cta .btn-dark:hover{background:#FFD45C;color:var(--navy)}
+.cta .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.cta .btn-line:hover{border-color:#fff}
 footer .wrap{padding-top:32px;padding-bottom:40px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
 footer nav{display:flex;gap:22px;font-size:14px;font-weight:600}
 footer nav a{color:var(--navy);text-decoration:none}footer nav a:hover{color:var(--blue)}
 footer small{font-size:12px;color:var(--ink3)}
 
 @media (max-width:960px){
-  .hero{grid-template-columns:minmax(0,1fr);padding-top:48px;gap:44px}
   .steps,.cities{grid-template-columns:minmax(0,1fr)}
   .step{border-left:0;border-top:1px solid var(--line)}.step:first-child{border-top:0}
   .city{border-left:0!important;border-top:1px solid var(--line)!important}.city:first-child{border-top:0!important}
 }
 @media (max-width:640px){
   .wrap{padding-left:20px;padding-right:20px}
-  .coord{display:none!important}
-  .panel .pin.on{left:62%!important;top:62%!important}
   .nav .navlink{display:none}
-  .panel{height:470px}
-  .spot{width:auto;left:14px;top:62px}
-  .pass{width:auto;right:14px;flex-direction:row;align-items:center;gap:12px;padding:10px 14px}
-  .pass .top,.pass .who .av{display:none}.pass .code{font-size:28px}.pass .who{margin:0 0 0 auto}
   .sec{padding-top:64px;padding-bottom:64px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header class="wrap nav">
-<a href="/" aria-label="Spotted In home" style="text-decoration: none"><span style="display: inline-flex; align-items: flex-end; gap: 7px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 34px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="19" height="30" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(20 20)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 4px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 2px 8px 3px 5px; font-weight: 900; font-stretch: 90%; font-size: 14px; line-height: 1"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 4px; height: 4px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span></a>
-<nav aria-label="Main"><a class="navlink" href="#how">How it works</a><a class="navlink" href="#cities">Cities</a><a class="btn btn-dark btn-sm" href="/app">Open the app</a></nav>
-</header>
 <main>
-<section class="wrap hero">
-  <div style="display:flex;flex-direction:column;gap:24px">
-    <span class="status mono"><i aria-hidden="true"></i>On iPhone and the web</span>
+<div class="top">
+  <svg class="map" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g stroke="rgba(255,255,255,.06)" stroke-width="2" fill="none"><path d="M0 130L1440 20M0 260L1440 150M0 390L1440 280M0 520L1440 410M0 650L1440 540M0 780L1440 670M0 910L1440 800"/><path d="M90 0L230 900M290 0L430 900M490 0L630 900M690 0L830 900M890 0L1030 900M1090 0L1230 900M1290 0L1430 900"/></g>
+    <path d="M1180 0C1120 300 1300 600 1220 900H1440V0Z" fill="rgba(27,61,184,.35)"/>
+    <path d="M0 0C80 300 -20 600 60 900H0Z" fill="rgba(27,61,184,.25)"/>
+    <path d="M140 900L330 560L300 300L420 0" stroke="#FF6319" stroke-width="4" fill="none" opacity=".55"/>
+    <path d="M0 640L330 560L640 610L1100 470L1440 380" stroke="#FFC425" stroke-width="4" fill="none" opacity=".5"/>
+    <path d="M980 0L1100 470L1300 900" stroke="#6CBE45" stroke-width="4" fill="none" opacity=".5"/>
+    <path d="M0 230L300 300L560 180" stroke="#1B3DB8" stroke-width="4" fill="none" opacity=".9"/>
+    <g fill="#10183F" stroke="#fff" stroke-width="3" opacity=".9"><circle cx="330" cy="560" r="7"/><circle cx="300" cy="300" r="7"/><circle cx="1100" cy="470" r="7"/><circle cx="640" cy="610" r="7"/></g>
+  </svg>
+  <header class="wrap nav">
+<a href="/" aria-label="Spotted In home" style="text-decoration: none"><span style="display: inline-flex; align-items: flex-end; gap: 7px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 34px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="19" height="30" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(20 20)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 4px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 2px 8px 3px 5px; font-weight: 900; font-stretch: 90%; font-size: 14px; line-height: 1"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 4px; height: 4px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span></a>
+<nav aria-label="Main"><a class="navlink" href="#how">How it works</a><a class="navlink" href="#cities">Cities</a><a class="btn btn-sm btn-yellow" href="/app">Open the app</a></nav>
+  </header>
+  <section class="wrap hero">
+    <span class="tag mono"><i aria-hidden="true"></i>Now in 6 cities · iPhone and web</span>
     <h1>Your saved posts, turned into <em>plans</em>.</h1>
-    <p class="lede">Share a TikTok, Reel or Threads post. Spotted In finds the place, pins it on your map and saves what to order.</p>
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <a class="btn btn-dark store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
-      <a class="btn btn-line" href="/app">Open the web app</a>
+    <p class="lede">Share a TikTok, Reel or Threads post. Spotted In finds the place, pins it on your map with the closest train, and saves what to order.</p>
+    <div class="ctas">
+      <a class="btn btn-orange store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
+      <a class="btn btn-ghost" href="/app">Open the web app</a>
     </div>
+    <div class="stage" role="img" aria-label="A TikTok post shared to Spotted In becomes a pin on the map, with Lucali's details and a shared list called Sonia's visit">
+      <div class="post">
+        <div class="vid"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" opacity=".75" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
+        <span class="mono cap">“the calzone at lucali is unreal”</span>
+        <span class="shr">Share → Spotted In</span>
+      </div>
+      <div class="link l1" aria-hidden="true"></div>
+      <div class="phone"><div class="scr">
+        <svg viewBox="0 0 280 600" width="280" height="600" aria-hidden="true"><rect width="280" height="600" fill="#F1EFEA"/><path d="M215 0C200 150 250 300 225 600H280V0Z" fill="#A9D2EE"/><rect x="70" y="140" width="50" height="90" rx="5" fill="#CFE8C2"/><g stroke="#fff" stroke-width="4"><path d="M0 130L215 100M0 210L220 180M0 290L225 260M30 0L60 600M110 0L140 600M180 0L205 600"/></g><path d="M40 600L60 300L120 0" stroke="#FF6319" stroke-width="3" opacity=".5" fill="none"/></svg>
+        <div class="head"><b>14</b><div><span class="h1">Spots to try</span><span class="mono h2">NYC · 4 in plan</span></div></div>
+        <span class="mp" style="left:150px;top:150px;background:#FF6B1A"></span>
+        <span class="mp" style="left:40px;top:250px;background:#1F9D6B"></span>
+        <span class="mp on" style="left:96px;top:205px"></span>
+        <div class="sheet"><span class="mono" style="font-size:10px;color:#5A6283">Restaurant · Carroll Gardens</span><span style="font-size:24px;font-weight:800;letter-spacing:-.02em">Lucali</span><span style="font-size:13px">Get the calzone and a plain pie.</span><span style="font-size:12px;display:flex;align-items:center;gap:4px"><span class="line" style="background:#FF6319">F</span><span class="line" style="background:#6CBE45">G</span> 18 min</span></div>
+      </div></div>
+      <div class="link l2" aria-hidden="true"></div>
+      <div class="card">
+        <span class="mono" style="font-size:11px;color:var(--ink3)">Read from the post · just now</span>
+        <span style="font-size:24px;font-weight:800;letter-spacing:-.02em">Lucali</span>
+        <dl class="kv mono"><dt>Area</dt><dd>Carroll Gardens</dd><dt>Order</dt><dd>Calzone, plain pie</dd><dt>Train</dt><dd><span class="line" style="background:#FF6319">F</span> <span class="line" style="background:#6CBE45">G</span> 18 min</dd></dl>
+      </div>
+      <div class="pass">
+        <div class="ptop mono"><span>List</span><span>Dec 12 – 14</span></div>
+        <span class="code">SON</span>
+        <div class="pwho"><span class="name">Sonia’s visit</span><div class="av"><span style="background:#1B3DB8">K</span><span style="background:#FF6B1A">S</span></div></div>
+      </div>
+    </div>
+  </section>
+  <div class="strip mono" id="cities">
+    <span class="lbl">Now spotting in</span>
+    <span><b>New York</b>Subway</span><span><b>Singapore</b>MRT</span><span><b>Hong Kong</b>MTR</span><span><b>Toronto</b>TTC</span><span><b>Boston</b>The T</span><span><b>Washington, DC</b>Metro</span>
+    <span class="lbl">More on the way</span>
   </div>
-
-  <div class="panel" role="img" aria-label="Spotted In map showing saved spots in Brooklyn, with Lucali open and a shared list called Sonia's visit">
-    <svg viewBox="0 0 600 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="600" height="520" fill="#F1EFEA"/>
-      <path d="M470 0 C445 160 520 300 480 520 L600 520 L600 0Z" fill="#A9D2EE"/>
-      <rect x="150" y="70" width="90" height="150" rx="6" fill="#CFE8C2"/>
-      <g stroke="#FFFFFF" stroke-width="5" fill="none">
-        <path d="M0 40 L470 -10M0 120 L480 70M0 200 L485 150M0 280 L490 230M0 360 L495 310M0 440 L500 390M0 520 L505 470"/>
-        <path d="M60 0 L110 520M150 0 L200 520M250 0 L300 520M350 0 L400 520M430 0 L470 520"/>
-      </g>
-      <path d="M0 300 L470 180" stroke="#FFFFFF" stroke-width="10"/>
-      <path d="M80 0 L130 520" stroke="#FF6319" stroke-width="3" opacity=".5"/>
-      <path d="M0 250 L470 140" stroke="#6CBE45" stroke-width="3" opacity=".5"/>
-    </svg>
-    <div class="bar">
-      <span class="chip"><span class="city">NYC</span><span><b>14</b> to try</span><span class="mono" style="color:var(--ink3);font-size:12px">· 4 in plan</span></span>
-      <span class="chip mono coord" style="font-size:12px;color:var(--ink3)">40.6795° N, 73.9991° W</span>
-    </div>
-    <span class="pin" style="left:24%;top:30%;background:#FF6B1A"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></svg></span>
-    <span class="pin" style="left:8%;top:22%;background:#1B3DB8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
-    <span class="pin" style="left:40%;top:60%;background:#F45FA0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
-    <span class="pin" style="left:14%;top:52%;background:#1F9D6B"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></svg></span>
-    <span class="pin on" style="left:33%;top:42%;background:#E5402B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3 M7 11v10 M16 3c-2 2-2 6 0 8v10"/></svg></span>
-    <div class="spot">
-      <div style="display:flex;gap:10px;align-items:center"><span class="ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3 M7 11v10 M16 3c-2 2-2 6 0 8v10"/></svg></span><div style="display:flex;flex-direction:column"><h3>Lucali</h3><span class="mono" style="font-size:11px;color:var(--ink3)">Saved from TikTok · 2 min ago</span></div></div>
-      <dl class="kv mono">
-        <dt>Type</dt><dd>Restaurant</dd>
-        <dt>Area</dt><dd>Carroll Gardens</dd>
-        <dt>Order</dt><dd>Calzone, plain pie</dd>
-        <dt>Train</dt><dd><span class="line" style="background:#FF6319">F</span><span class="line" style="background:#6CBE45">G</span> 18 min</dd>
-      </dl>
-    </div>
-    <div class="pass">
-      <div class="top mono"><span>List</span><span>Dec 12 – 14</span></div>
-      <span class="code">SON</span>
-      <span class="name">Sonia’s visit</span>
-      <div class="who"><div class="av"><span style="background:#1B3DB8">K</span><span style="background:#FF6B1A">S</span></div><span class="qr" aria-hidden="true"><i></i></span></div>
-    </div>
-  </div>
-</section>
+</div>
 
 <section class="band" id="how">
   <div class="wrap sec">
@@ -245,23 +259,8 @@ footer small{font-size:12px;color:var(--ink3)}
   </div>
 </section>
 
-<section class="wrap sec" id="cities">
-  <div class="sec-head">
-    <h2>Now spotting in six cities</h2>
-    <p>Every map knows its city’s trains, so each spot shows how to get there.</p>
-  </div>
-  <div class="cities">
-    <div class="city"><b>New York City</b><span class="mono">Subway</span></div>
-    <div class="city"><b>Singapore</b><span class="mono">MRT</span></div>
-    <div class="city"><b>Hong Kong</b><span class="mono">MTR</span></div>
-    <div class="city"><b>Toronto</b><span class="mono">TTC</span></div>
-    <div class="city"><b>Boston</b><span class="mono">The T</span></div>
-    <div class="city"><b>Washington, DC</b><span class="mono">Metro</span></div>
-  </div>
-  <p class="more">More cities on the way.</p>
-</section>
-
 <section class="cta">
+  <svg class="map" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="rgba(255,255,255,.08)" stroke-width="2" fill="none"><path d="M0 80L1440 0M0 200L1440 120M0 320L1440 240M200 0L280 400M500 0L580 400M800 0L880 400M1100 0L1180 400"/></g><path d="M900 400L1040 200L1440 120" stroke="#FFC425" stroke-width="4" fill="none" opacity=".6"/><path d="M1000 0L1100 400" stroke="#FF6319" stroke-width="4" fill="none" opacity=".6"/></svg>
   <div class="wrap">
     <div>
       <h2>Your next plan is already saved.</h2>
