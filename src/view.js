@@ -1746,86 +1746,191 @@ function AddSheet(v) {
   </div>`;
 }
 
+// Your Account, drawn like a transit pass and a timetable: a navy pass card on top, then numbered sections of flat
+// rows (label left, value right in mono). Name, username and password open an editor right under their row.
+const AC_LINE = ['#FF6B1A', '#FFC425', '#1F9D6B', '#F45FA0'];
+const acField = 'width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:16px;font-weight:700;color:#10183F;outline:none';
+const acBtn = (bg, fg) => `height:40px;padding:0 16px;border-radius:999px;border:0;background:${bg};color:${fg};font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap`;
+const acSec = (n, t) => html`<div style=${S(`${MONO};display:flex;align-items:center;gap:8px;padding:0 4px;font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}><span style=${S('color:#FF6B1A')}>${n}</span><span style=${S('flex:none;width:14px;height:1.5px;background:rgba(16,24,63,.2)')}></span>${t}</div>`;
+const acGroup = (...kids) => html`<div style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.09);border-radius:18px;overflow:hidden;display:flex;flex-direction:column')}>${kids}</div>`;
+const acHair = () => html`<div aria-hidden="true" style=${S('height:1px;margin-left:14px;background:rgba(16,24,63,.08)')}></div>`;
+// One row: a label, a value in mono, and an action ("Change", a chevron, or whatever is passed).
+const acRow = (label, value, action, onClick, opts) => {
+  const o = opts || {}, inner = html`
+    <span style=${S(`flex:none;font-size:15px;font-weight:800;color:${o.color || '#10183F'}`)}>${label}</span>
+    <span style=${S(`flex:1;min-width:0;text-align:right;${MONO};font-size:12.5px;font-weight:600;color:#4A5275;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${value}</span>
+    ${action}`;
+  const st = S(`min-height:52px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:${o.open ? 'rgba(16,24,63,.035)' : 'transparent'};font-family:inherit;text-align:left;color:#10183F;${onClick ? 'cursor:pointer' : ''}`);
+  return onClick ? html`<button onClick=${onClick} aria-expanded=${o.expand == null ? undefined : !!o.open} style=${st}>${inner}</button>` : html`<div style=${st}>${inner}</div>`;
+};
+const acAct = (t, open) => html`<span style=${S(`flex:none;font-size:13px;font-weight:800;color:${open ? '#4A5275' : '#1B3DB8'}`)}>${open ? 'Cancel' : t}</span>`;
+const acChev = () => Ico('M9 6l6 6-6 6', 16, '#4A5275', 2.4);
+const acErr = m => m && html`<div role="status" style=${S('font-size:12.5px;font-weight:700;line-height:1.4;color:#E8242C')}>${Lines(m)}</div>`;
+const acEditor = (...kids) => html`<div style=${S('padding:4px 14px 14px;background:rgba(16,24,63,.035);display:flex;flex-direction:column;gap:10px')}>${kids}</div>`;
+const acLab = (id, t) => html`<label for=${id} style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1.1px;color:#4A5275`)}>${t}</label>`;
+
 function AccountSheet(v) {
+  const a = v.acct || {}, u = v.frUser, p = v.pub || {}, plus = v.plusAcct, ed = a.edit || '';
+  const uname = u && u.name ? '@' + u.name : '';
+  const eye = on => on ? Ico('M3 3l18 18 M10.6 10.6a2 2 0 0 0 2.8 2.8 M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 9 5 10 7a13 13 0 0 1-3 3.8 M6.1 6.1A13 13 0 0 0 2 12c1 2 5 7 10 7a9.7 9.7 0 0 0 4-.9', 18, 'currentColor', 2) : Ico('M2 12c1-2 5-7 10-7s9 5 10 7c-1 2-5 7-10 7S3 14 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 18, 'currentColor', 2);
+  const strength = ['Too short', 'OK', 'Good', 'Strong'][a.pwStrength || 0];
   return html`
-  <div onClick=${v.closeAcct} style=${S('position:absolute;inset:0;z-index:1050;background:rgba(16,24,63,.26);display:flex;flex-direction:column;justify-content:flex-end')}>
-    <div class="lg" onClick=${e => e.stopPropagation()} style=${S(`${GL2};border-bottom:0;border-radius:34px 34px 0 0;padding:20px 18px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
-      <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
-        <div style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;color:#1B3DB8')}>Your Account</div>
-        <button onClick=${v.closeAcct} style=${S('height:38px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>Done</button>
+  <div onClick=${v.closeAcct} style=${S('position:absolute;inset:0;z-index:1050;background:rgba(16,24,63,.32);display:flex;flex-direction:column;justify-content:flex-end')}>
+    <div class="acct" role="dialog" aria-label="Your Account" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:560px;align-self:center;box-sizing:border-box;max-height:calc(100% - ${T(58)});overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#FFF3DF;border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(16,24,63,.22);padding:0 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
+      <div style=${S('position:sticky;top:0;z-index:2;margin:0 -16px;padding:18px 16px 10px;background:#FFF3DF;display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
+        <div style=${S('display:flex;flex-direction:column;gap:4px')}>
+          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>SPOTTED IN · ACCOUNT</span>
+          <h2 style=${S('margin:0;font-size:26px;line-height:1;letter-spacing:-.6px;font-weight:900;color:#10183F')}>Your Account</h2>
+        </div>
+        <button onClick=${v.closeAcct} style=${S(acBtn('#10183F', '#FFFFFF'))}>Done</button>
       </div>
-      <div style=${S(`${ROW};border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:14px`)}>
-        ${Avatar(v.avatarSrc, v.avatarInitial, 64, '#1B3DB8', 'box-shadow:0 6px 16px rgba(16,24,63,.18)')}
-        <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:8px')}>
-          <span style=${S('font-weight:800;font-size:15px')}>Profile Photo</span>
-          <div style=${S('display:flex;gap:8px;flex-wrap:wrap')}>
-            <label class=${v.avatarBusy ? 'ai-busy' : ''} style=${S('display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:#10183F;color:#fff;font-weight:800;font-size:13px;cursor:pointer')}>
-              ${v.avatarBusy ? 'Saving…' : v.hasAvatar ? 'Change Photo' : 'Add Photo'}
-              <input type="file" accept="image/*" onChange=${v.onAvatarFile} disabled=${v.avatarBusy} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/>
-            </label>
-            ${v.hasAvatar && !v.avatarBusy && html`<button onClick=${v.removeAvatar} style=${S('height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(16,24,63,.14);background:transparent;color:#10183F;font-weight:700;font-size:13px;cursor:pointer')}>Remove</button>`}
+
+      <section aria-label="Your Pass" style=${S('position:relative;overflow:hidden;border-radius:22px;background:#10183F;color:#FFFFFF;padding:16px 16px 22px;display:flex;flex-direction:column;gap:14px')}>
+        <div style=${S('display:flex;align-items:center;gap:14px')}>
+          ${Avatar(v.avatarSrc, v.avatarInitial, 60, '#1B3DB8', 'border:2px solid rgba(255,255,255,.9)')}
+          <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:5px')}>
+            <span style=${S('font-size:21px;line-height:1.1;font-weight:900;letter-spacing:-.3px;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${a.name || 'Add Your Name'}</span>
+            <span style=${S(`${MONO};font-size:13px;font-weight:700;color:#FFC425;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${uname || 'No username yet'}</span>
           </div>
         </div>
-      </div>
-      ${v.avatarMsg && html`<div role="status" style=${S('font-size:12.5px;font-weight:700;color:#E8242C;margin-top:-6px')}>${Lines(v.avatarMsg)}</div>`}
-      ${UsernameCard(v.frUser)}
-      <div style=${S('background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px')}>
-        <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>Signed In As</span>
-        <span style=${S('font-weight:800;font-size:15px;word-break:break-all')}>${v.syncEmail}</span>
-        <span style=${S('display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#3C4466')}><span style=${S(`width:9px;height:9px;border-radius:50%;background:${v.syncDot}`)}></span>${v.syncLabel}</span>
-      </div>
-      <div style=${S('font-size:13px;line-height:1.4;color:#3C4466')}>Your spots, categories, home and day plan sync to every device you sign in on.</div>
-      ${PlusRow(v)}
-      <button onClick=${v.openTour} style=${S(`${ROW};height:52px;border-radius:18px;padding:0 10px 0 14px;display:flex;align-items:center;gap:12px;color:#10183F;font-family:inherit;cursor:pointer;text-align:left`)}>
-        <span style=${S(`width:34px;height:34px;flex:none;border-radius:50%;background:${tintOf('#1B3DB8')};color:${inkOf('#1B3DB8')};display:flex;align-items:center;justify-content:center`)}>${Ico('M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5 M12 17h.01 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 18, 'currentColor', 2.2)}</span>
-        <span style=${S('flex:1;font-size:15px;font-weight:800')}>How To Use Spotted In</span>
-        ${Ico('M9 6l6 6-6 6', 16, '#4A5275', 2.4)}
-      </button>
-      <div style=${S('display:flex;flex-direction:column;gap:7px')}>
-        <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>Appearance</span>
-        <div role="radiogroup" aria-label="Appearance" style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.07)')}>
-          ${v.themeOpts.map(t => html`<button key=${t.key} role="radio" aria-checked=${t.on} onClick=${t.onClick} style=${S(`height:38px;border:0;border-radius:999px;font-family:inherit;font-size:13.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:${t.on ? '#FFFFFF' : 'transparent'};box-shadow:${t.on ? '0 4px 10px rgba(16,24,63,.1)' : 'none'};font-weight:${t.on ? 800 : 700};color:${t.on ? '#10183F' : '#4A5275'}`)}>${Ico(t.icon, 15, 'currentColor', 2.3)}${t.label}</button>`)}
+        <div style=${S('display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding-top:12px;border-top:1.5px dashed rgba(255,255,255,.22)')}>
+          <span style=${S('display:flex;flex-direction:column;gap:3px;min-width:0')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>SIGNED IN AS</span><span style=${S(`${MONO};font-size:12px;font-weight:600;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${a.email || v.syncEmail}</span></span>
+          ${a.since && html`<span style=${S('display:flex;flex-direction:column;gap:3px;text-align:right')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>MEMBER SINCE</span><span style=${S(`${MONO};font-size:12px;font-weight:600;color:#FFFFFF`)}>${a.since}</span></span>`}
         </div>
-        <span style=${S('font-size:11.5px;color:#6A7090')}>Automatic follows your phone’s light or dark setting.</span>
-      </div>
-      <button role="switch" aria-checked=${v.nudgesOn} onClick=${v.toggleNudges} style=${S('display:flex;align-items:center;gap:12px;border:0;background:none;padding:2px 0;text-align:left;cursor:pointer;color:#10183F;font-family:inherit')}>
-        <span style=${S(`width:34px;height:34px;flex:none;border-radius:50%;background:${tintOf('#FF6B1A')};color:${inkOf('#FF6B1A')};display:flex;align-items:center;justify-content:center`)}>${Ico('M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z M12 12.5a3 3 0 1 0 0-6a3 3 0 0 0 0 6', 18, 'currentColor', 2.2)}</span>
+        <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;bottom:0;height:6px;display:flex')}>${AC_LINE.map(c => html`<span key=${c} style=${S(`flex:1;background:${c}`)}></span>`)}</div>
+      </section>
+
+      ${acSec('01', 'PROFILE')}
+      ${acGroup(
+        html`<div style=${S('min-height:60px;padding:8px 14px;display:flex;align-items:center;gap:12px')}>
+          <span style=${S('flex:1;font-size:15px;font-weight:800;color:#10183F')}>Photo</span>
+          ${v.hasAvatar && !v.avatarBusy && html`<button onClick=${v.removeAvatar} style=${S('border:0;background:none;padding:6px 4px;font-family:inherit;font-size:13px;font-weight:800;color:#4A5275;cursor:pointer')}>Remove</button>`}
+          <label class=${v.avatarBusy ? 'ai-busy' : ''} style=${S('position:relative;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;font-weight:800;color:#1B3DB8')}>
+            ${v.avatarBusy ? 'Saving…' : v.hasAvatar ? 'Change' : 'Add photo'}
+            ${Avatar(v.avatarSrc, v.avatarInitial, 40, '#1B3DB8')}
+            <input type="file" accept="image/*" onChange=${v.onAvatarFile} disabled=${v.avatarBusy} aria-label="Profile Photo" style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/>
+          </label>
+        </div>`,
+        v.avatarMsg && html`<div style=${S('padding:0 14px 10px')}>${acErr(v.avatarMsg)}</div>`,
+        acHair(),
+        acRow('Name', a.name || 'Not set', acAct('Change', ed === 'name'), a.open && a.open('name'), { open: ed === 'name', expand: true }),
+        ed === 'name' && acEditor(html`<form onSubmit=${a.saveName} style=${S('display:flex;flex-direction:column;gap:8px')}>
+          ${acLab('ac-name', 'NAME FRIENDS SEE')}
+          <div style=${S('display:flex;gap:8px')}>
+            <input id="ac-name" value=${a.nameDraft} onInput=${a.onName} autocomplete="name" maxlength="40" placeholder="Your name" style=${S(acField + ';flex:1;min-width:0')}/>
+            <button type="submit" disabled=${a.nameBusy} class=${a.nameBusy ? 'ai-busy' : ''} style=${S(acBtn('#FF6B1A', '#FFFFFF') + ';height:46px')}>${a.nameBusy ? 'Saving…' : 'Save'}</button>
+          </div>
+          ${acErr(a.nameMsg)}
+        </form>`),
+        u && u.ready && acHair(),
+        u && u.ready && acRow('Username', uname || 'Pick one', acAct(u.has ? 'Change' : 'Pick', ed === 'username'), a.open && a.open('username'), { open: ed === 'username', expand: true }),
+        u && u.ready && ed === 'username' && acEditor(html`<form onSubmit=${u.save} style=${S('display:flex;flex-direction:column;gap:8px')}>
+          ${acLab('ac-user', u.has ? 'NEW USERNAME' : 'PICK A USERNAME')}
+          <div style=${S('display:flex;gap:8px')}>
+            <span style=${S(acField + ';flex:1;min-width:0;display:flex;align-items:center;gap:2px')}>
+              <span aria-hidden="true" style=${S(`${MONO};font-size:15px;font-weight:700;color:#4A5275`)}>@</span>
+              <input id="ac-user" value=${u.draft} onInput=${u.onInput} autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="21" placeholder="kotis" style=${S(`flex:1;min-width:0;border:0;outline:none;background:transparent;${MONO};font-size:16px;font-weight:700;color:#10183F`)}/>
+            </span>
+            <button type="submit" disabled=${u.busy} class=${u.busy ? 'ai-busy' : ''} style=${S(acBtn('#FF6B1A', '#FFFFFF') + ';height:46px')}>${u.busy ? 'Saving…' : 'Save'}</button>
+          </div>
+          ${u.msg ? acErr(u.msg) : html`<span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>3 to 20 letters, numbers, _ or . Friends find you by it.</span>`}
+        </form>`),
+        acHair(),
+        acRow('Email', a.email || v.syncEmail, Ico(LOCK_I, 15, '#8A8FA8'))
+      )}
+
+      ${acSec('02', 'SECURITY')}
+      ${acGroup(
+        acRow('Password', a.pwRecover ? 'Set a new one' : '••••••••', acAct('Change', ed === 'password'), a.open && a.open('password'), { open: ed === 'password', expand: true }),
+        ed === 'password' && acEditor(html`<form onSubmit=${a.savePw} style=${S('display:flex;flex-direction:column;gap:10px')}>
+          <input type="email" autocomplete="username" value=${a.email} readonly aria-hidden="true" tabindex="-1" style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/>
+          ${!a.pwRecover && html`<div style=${S('display:flex;flex-direction:column;gap:6px')}>
+            ${acLab('ac-pw-cur', 'CURRENT PASSWORD')}
+            <input id="ac-pw-cur" type=${a.pwShow ? 'text' : 'password'} value=${a.pwCur} onInput=${a.onPwCur} autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" style=${S(acField)}/>
+          </div>`}
+          <div style=${S('display:flex;flex-direction:column;gap:6px')}>
+            ${acLab('ac-pw-new', 'NEW PASSWORD')}
+            <span style=${S('position:relative;display:flex')}>
+              <input id="ac-pw-new" type=${a.pwShow ? 'text' : 'password'} value=${a.pwNew} onInput=${a.onPwNew} autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="At least 6 characters" style=${S(acField + ';padding-right:48px')}/>
+              <button type="button" onClick=${a.togglePw} aria-label=${a.pwShow ? 'Hide Passwords' : 'Show Passwords'} aria-pressed=${a.pwShow} style=${S('position:absolute;right:5px;top:5px;width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:#4A5275;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${eye(a.pwShow)}</button>
+            </span>
+            ${a.pwNew && html`<span style=${S('display:flex;align-items:center;gap:10px')}>
+              <span aria-hidden="true" style=${S('flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px')}>${[1, 2, 3].map(i => html`<span key=${i} style=${S(`height:4px;border-radius:2px;background:${a.pwStrength >= i ? ['', '#FFC425', '#1F9D6B', '#1F9D6B'][a.pwStrength] : 'rgba(16,24,63,.12)'}`)}></span>`)}</span>
+              <span style=${S(`${MONO};flex:none;width:72px;text-align:right;font-size:11px;font-weight:700;color:${a.pwStrength ? '#4A5275' : '#E8242C'}`)}>${strength}</span>
+            </span>`}
+          </div>
+          ${acErr(a.pwMsg)}
+          <div style=${S('display:flex;align-items:center;gap:10px;flex-wrap:wrap')}>
+            <button type="submit" disabled=${a.pwBusy} class=${a.pwBusy ? 'ai-busy' : ''} style=${S(acBtn('#FF6B1A', '#FFFFFF') + ';height:44px')}>${a.pwBusy ? 'Saving…' : 'Change password'}</button>
+            ${!a.pwRecover && (a.pwSent
+              ? html`<span role="status" style=${S('font-size:12.5px;font-weight:700;color:#1F9D6B')}>Reset link sent to your email.</span>`
+              : html`<button type="button" onClick=${a.sendReset} style=${S('border:0;background:none;padding:6px 2px;font-family:inherit;font-size:13px;font-weight:800;color:#1B3DB8;cursor:pointer')}>Forgot it? Email me a link</button>`)}
+          </div>
+        </form>`)
+      )}
+
+      ${plus && acSec('03', 'PLAN')}
+      ${plus && acGroup(html`<button onClick=${plus.open} style=${S('min-height:60px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
+        <span style=${S('width:32px;height:32px;flex:none;border-radius:9px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center')}>${Ico('M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.4 9.3l6-.7z', 17, '#10183F', 2.2)}</span>
         <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
-          <span style=${S('font-size:15px;font-weight:800')}>Nearby Nudges</span>
-          <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>A heads-up when you’re a few minutes from a spot you haven’t tried.</span>
-        </span>
-        <span style=${S(`width:50px;height:30px;flex:none;border-radius:999px;padding:3px;background:${v.nudgesOn ? '#1F9D6B' : 'rgba(16,24,63,.16)'};display:flex;justify-content:${v.nudgesOn ? 'flex-end' : 'flex-start'};transition:background .2s`)}><span style=${S('width:24px;height:24px;border-radius:50%;background:#FFFFFF;box-shadow:0 2px 5px rgba(16,24,63,.25)')}></span></span>
-      </button>
-      ${v.pub.signedIn && html`
-      <div style=${S('display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:20px;background:rgba(16,24,63,.05)')}>
-        <div style=${S('display:flex;align-items:center;gap:12px')}>
-          <span style=${S(`width:34px;height:34px;flex:none;border-radius:50%;background:${tintOf('#1B3DB8')};color:${inkOf('#1B3DB8')};display:flex;align-items:center;justify-content:center`)}>${Ico('M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9', 18, 'currentColor', 2)}</span>
+          <span style=${S('font-size:15px;font-weight:800')}>${plus.on ? 'Spotted In Plus' : 'Get Spotted In Plus'}</span>
+          <span style=${S(`${MONO};font-size:11.5px;font-weight:600;color:#4A5275`)}>${plus.sub}</span>
+        </span>${acChev()}</button>`)}
+
+      ${acSec(plus ? '04' : '03', 'APP')}
+      ${acGroup(
+        html`<div style=${S('padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px')}>
+          <span style=${S('font-size:15px;font-weight:800;color:#10183F')}>Appearance</span>
+          <div role="radiogroup" aria-label="Appearance" style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:rgba(16,24,63,.07)')}>
+            ${v.themeOpts.map(t => html`<button key=${t.key} role="radio" aria-checked=${t.on} onClick=${t.onClick} style=${S(`height:36px;border:0;border-radius:9px;font-family:inherit;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:${t.on ? '#10183F' : 'transparent'};font-weight:800;color:${t.on ? '#FFFFFF' : '#4A5275'}`)}>${Ico(t.icon, 15, 'currentColor', 2.3)}${t.label}</button>`)}
+          </div>
+          <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>Automatic follows your phone’s light or dark setting.</span>
+        </div>`,
+        acHair(),
+        html`<button role="switch" aria-checked=${v.nudgesOn} onClick=${v.toggleNudges} style=${S('min-height:60px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
-            <span style=${S('font-size:15px;font-weight:800')}>My Public Map</span>
-            <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>${v.pub.on ? 'Anyone with the link can see it. Never your home, notes or lists.' : 'A link anyone can open, no app needed.'}</span>
+            <span style=${S('font-size:15px;font-weight:800')}>Nearby Nudges</span>
+            <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>A heads-up when you’re a few minutes from a spot you haven’t tried.</span>
+          </span>${frSw(v.nudgesOn)}</button>`,
+        acHair(),
+        acRow('How To Use Spotted In', '', acChev(), v.openTour)
+      )}
+
+      ${p.signedIn && acSec(plus ? '05' : '04', 'PUBLIC MAP')}
+      ${p.signedIn && acGroup(html`<div style=${S('padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px')}>
+        <div style=${S('display:flex;align-items:center;gap:12px')}>
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
+            <span style=${S('font-size:15px;font-weight:800;color:#10183F')}>My Public Map</span>
+            <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>${p.on ? 'Anyone with the link can see it. Never your home, notes or lists.' : 'A link anyone can open, no app needed.'}</span>
           </span>
+          <span style=${S(`${MONO};flex:none;font-size:10.5px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:6px;background:${p.on ? 'rgba(31,157,107,.14)' : 'rgba(16,24,63,.07)'};color:${p.on ? '#16805A' : '#4A5275'}`)}>${p.on ? 'LIVE' : 'OFF'}</span>
         </div>
-        ${v.pub.missing ? html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${Lines('This needs one setup step. Run supabase/public.sql once in Supabase.')}</span>
-          <button onClick=${v.pub.retry} style=${S('align-self:flex-start;height:36px;padding:0 14px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer')}>Check Again</button>`
-        : v.pub.on ? html`
-        <button onClick=${v.pub.open} style=${S(`height:40px;border-radius:14px;border:1.5px dashed rgba(27,61,184,.35);background:rgba(27,61,184,.06);color:#1B3DB8;${MONO};font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px`)}>${v.pub.link}</button>
-        <div role="radiogroup" aria-label="Which Spots" style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.07)')}>
-          ${v.pub.modes.map(m => html`<button key=${m.key} role="radio" aria-checked=${m.on} onClick=${m.onClick} style=${S(`height:34px;border:0;border-radius:999px;font-family:inherit;font-size:12.5px;cursor:pointer;background:${m.on ? '#FFFFFF' : 'transparent'};box-shadow:${m.on ? '0 4px 10px rgba(16,24,63,.1)' : 'none'};font-weight:${m.on ? 800 : 700};color:${m.on ? '#10183F' : '#4A5275'}`)}>${m.label}</button>`)}
-        </div>
-        ${v.pub.modes[2].on && html`<span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>${Lines(v.pub.picked + ' picked so far. Choose spots with Edit → On My Public Map.')}</span>`}
-        <div style=${S('display:grid;grid-template-columns:1fr auto;gap:8px')}>
-          <button onClick=${v.pub.share} style=${S('height:42px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(255,107,26,.3)')}>Share My Map</button>
-          <button onClick=${v.pub.turnOff} disabled=${v.pub.busy} style=${S('height:42px;padding:0 14px;border-radius:999px;border:0;background:rgba(16,24,63,.08);color:#4A5275;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer')}>Turn Off</button>
-        </div>` : html`
-        <button onClick=${v.pub.turnOn} disabled=${v.pub.busy} class=${v.pub.busy ? 'ai-busy' : ''} style=${S('height:42px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${v.pub.busy ? 'Making It…' : 'Make My Map Public'}</button>`}
-      </div>`}
-      <div style=${S('display:grid;grid-template-columns:1fr 1fr;gap:8px')}>
-        <button onClick=${v.syncNow} style=${S('height:46px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-weight:800;font-size:14px;cursor:pointer')}>Sync Now</button>
-        <button onClick=${v.signOut} style=${S('height:46px;border-radius:14px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:14px;cursor:pointer')}>Sign Out</button>
-      </div>
-      <div style=${S('display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center')}>
-        <button onClick=${v.deleteAccount} style=${S('border:0;background:none;color:#E8242C;font-weight:700;font-size:12.5px;cursor:pointer;padding:6px')}>${v.delAcctLabel}</button>
-        <span style=${S('font-size:11px;color:#6A7090')}>Deletes your account, your map, your reviews and the lists you made. <a href=${v.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a> · <a href=${v.termsUrl} target="_blank" rel="noopener">Terms of Use</a></span>
+        ${p.missing ? html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${Lines('This needs one setup step. Run supabase/public.sql once in Supabase.')}</span>
+          <button onClick=${p.retry} style=${S(acBtn('#10183F', '#FFFFFF') + ';align-self:flex-start')}>Check again</button>`
+        : p.on ? html`
+          <button onClick=${p.open} style=${S(`height:40px;border-radius:10px;border:1.5px dashed rgba(27,61,184,.35);background:rgba(27,61,184,.06);color:#1B3DB8;${MONO};font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px`)}>${p.link}</button>
+          <div role="radiogroup" aria-label="Which Spots" style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:rgba(16,24,63,.07)')}>
+            ${p.modes.map(m => html`<button key=${m.key} role="radio" aria-checked=${m.on} onClick=${m.onClick} style=${S(`height:34px;border:0;border-radius:9px;font-family:inherit;font-size:12.5px;cursor:pointer;font-weight:800;background:${m.on ? '#10183F' : 'transparent'};color:${m.on ? '#FFFFFF' : '#4A5275'}`)}>${m.label}</button>`)}
+          </div>
+          ${p.modes[2].on && html`<span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>${Lines(p.picked + ' picked so far. Choose spots with Edit → On My Public Map.')}</span>`}
+          <div style=${S('display:grid;grid-template-columns:1fr auto;gap:8px')}>
+            <button onClick=${p.share} style=${S(acBtn('#FF6B1A', '#FFFFFF') + ';height:42px')}>Share my map</button>
+            <button onClick=${p.turnOff} disabled=${p.busy} style=${S(acBtn('rgba(16,24,63,.08)', '#4A5275') + ';height:42px')}>Turn off</button>
+          </div>`
+        : html`<button onClick=${p.turnOn} disabled=${p.busy} class=${p.busy ? 'ai-busy' : ''} style=${S(acBtn('#10183F', '#FFFFFF') + ';height:42px')}>${p.busy ? 'Making it…' : 'Make my map public'}</button>`}
+      </div>`)}
+
+      ${acSec(plus ? (p.signedIn ? '06' : '05') : (p.signedIn ? '05' : '04'), 'SYNC & SIGN OUT')}
+      ${acGroup(
+        acRow('Sync', html`<span style=${S('display:inline-flex;align-items:center;gap:6px')}><span style=${S(`width:7px;height:7px;border-radius:50%;background:${v.syncDot}`)}></span>${v.syncLabel}</span>`, acAct('Sync now'), v.syncNow),
+        acHair(),
+        acRow('Sign Out', '', Ico('M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3 M16 17l5-5-5-5 M21 12H9', 17, '#E8242C', 2.2), v.signOut, { color: '#E8242C' })
+      )}
+      <span style=${S('padding:0 4px;font-size:11.5px;line-height:1.45;font-weight:600;color:#6A7090')}>Your spots, categories, home and day plan sync to every device you sign in on.</span>
+
+      <div style=${S('display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding-top:6px')}>
+        <button onClick=${v.deleteAccount} style=${S('border:0;background:none;color:#E8242C;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;padding:6px')}>${v.delAcctLabel}</button>
+        <span style=${S('font-size:11px;line-height:1.45;color:#6A7090')}>Deletes your account, your map, your reviews and the lists you made.<br/><a href=${v.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a> · <a href=${v.termsUrl} target="_blank" rel="noopener">Terms of Use</a></span>
       </div>
     </div>
   </div>`;

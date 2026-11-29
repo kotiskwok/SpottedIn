@@ -67,6 +67,8 @@ const NYCSync = (() => {
     sb.auth.getSession().then(({ data }) => handle(data.session)).catch(() => set({ auth: user ? 'signedIn' : 'signedOut' }));
     sb.auth.onAuthStateChange((ev, session) => {
       if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'INITIAL_SESSION') handle(session);
+      // Opened the reset link from a "forgot password" email: signed in, so go straight to setting a new one.
+      if (ev === 'PASSWORD_RECOVERY') { handle(session); set({ acctOpen: true, acctEdit: 'password', pwRecover: true, pwCur: '', pwNew: '', pwMsg: '' }); }
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
     window.addEventListener('online', () => sync());
@@ -175,6 +177,29 @@ const NYCSync = (() => {
     try { const r = await sb.auth.updateUser({ data: { name } }); if (r.error) return false; if (r.data && r.data.user) user = r.data.user; return true; } catch (e) { return false; }
   }
 
+  // Your Account → Password. Checks the current password first (a fresh sign-in as the same user, which
+  // handle() ignores), then sets the new one. After a reset link, recover is true and there's no current password.
+  async function changePassword(current, next, recover) {
+    if (!sb || !user) return { error: 'Sign in first.' };
+    try {
+      if (!recover) {
+        const chk = await sb.auth.signInWithPassword({ email: user.email, password: current });
+        if (chk.error) return { error: /invalid login/i.test(chk.error.message || '') ? 'That current password isn’t right.' : friendly(chk.error.message) };
+      }
+      const r = await sb.auth.updateUser({ password: next });
+      if (r.error) return { error: /different from the old|same/i.test(r.error.message || '') ? 'Pick a password you haven’t used here before.' : /weak|at least/i.test(r.error.message || '') ? 'That password is too weak. Try a longer one.' : friendly(r.error.message) };
+      if (r.data && r.data.user) user = r.data.user;
+      return { ok: true };
+    } catch (e) { return { error: friendly(e && e.message) }; }
+  }
+  // "Forgot it?" under Password: emails a link that signs you in and opens Your Account → Password.
+  async function sendReset() {
+    if (!sb || !user || !user.email) return { error: 'Sign in first.' };
+    try { const r = await sb.auth.resetPasswordForEmail(user.email, { redirectTo: SITE() + '/' }); return r.error ? { error: friendly(r.error.message) } : { ok: true }; }
+    catch (e) { return { error: friendly(e && e.message) }; }
+  }
+  const memberSince = () => user && user.created_at ? user.created_at : '';
+
   // Profile photos live in the public Supabase Storage bucket "avatars" at <user id>/avatar.jpg (supabase/avatars.sql),
   // so anyone on a shared list can show a friend's photo from their user id alone. user_metadata.avatar_v
   // (a timestamp) marks that you have one and busts the cache after a change.
@@ -213,6 +238,6 @@ const NYCSync = (() => {
   }
 
   return { finishOnboarding, enabled, attach, queue, submit, signOut, getToken, syncNow: () => sync(),
-    client: () => sb, currentUser: () => user, displayName, setName, mergeList, same, avatarUrl, setAvatar, removeAvatar, uploadImage, removeImage };
+    client: () => sb, currentUser: () => user, displayName, setName, changePassword, sendReset, memberSince, mergeList, same, avatarUrl, setAvatar, removeAvatar, uploadImage, removeImage };
 })();
 window.NYCSync = NYCSync;
