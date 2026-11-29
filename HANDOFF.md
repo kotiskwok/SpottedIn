@@ -417,7 +417,7 @@ Screenshots are the best!
 ```
 - Apps with posts from other people (reviews) need report/block (built) and terms of use that forbid abusive content (`terms.html`, agreed to at sign-up).
 
-- **Current build number:** 26 (`CURRENT_PROJECT_VERSION`; New Jersey map and Coming Soon cities). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 26 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
+- **Current build number:** 26 (`CURRENT_PROJECT_VERSION`; New Jersey map, Coming Soon cities and the one-time AI permission prompt). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 26 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
 
 ### Shipping a new build
 1. **Bump the build number** (Claude, in the repo): `CURRENT_PROJECT_VERSION` in `native/ios/App/App.xcodeproj/project.pbxproj`, all six lines. Push it.
