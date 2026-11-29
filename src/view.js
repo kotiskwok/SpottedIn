@@ -1776,13 +1776,16 @@ function AccountSheet(v) {
   const strength = ['Too short', 'OK', 'Good', 'Strong'][a.pwStrength || 0];
   return html`
   <div onClick=${v.closeAcct} style=${S('position:absolute;inset:0;z-index:1050;background:rgba(16,24,63,.32);display:flex;flex-direction:column;justify-content:flex-end')}>
-    <div class="acct" role="dialog" aria-label="Your Account" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:560px;align-self:center;box-sizing:border-box;max-height:calc(100% - ${T(58)});overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#FFF3DF;border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(16,24,63,.22);padding:0 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
-      <div style=${S('position:sticky;top:0;z-index:2;margin:0 -16px;padding:18px 16px 10px;background:#FFF3DF;display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
+    <div class="acct" data-sheet role="dialog" aria-modal="true" aria-label="Your Account" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:560px;align-self:center;box-sizing:border-box;max-height:calc(100% - ${T(58)});overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#FFF3DF;border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(16,24,63,.22);padding:0 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
+      <div ref=${dragHandle(v.closeAcct, null)} style=${S('position:sticky;top:0;z-index:2;margin:0 -16px;padding:8px 16px 10px;background:#FFF3DF;display:flex;flex-direction:column;gap:10px;touch-action:none;border-bottom:1px solid rgba(16,24,63,.06)')}>
+        ${Grab()}
+        <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
         <div style=${S('display:flex;flex-direction:column;gap:4px')}>
           <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>SPOTTED IN · ACCOUNT</span>
           <h2 style=${S('margin:0;font-size:26px;line-height:1;letter-spacing:-.6px;font-weight:900;color:#10183F')}>Your Account</h2>
         </div>
-        <button onClick=${v.closeAcct} style=${S(acBtn('#10183F', '#FFFFFF'))}>Done</button>
+        <button onClick=${v.closeAcct} aria-label="Close Your Account" style=${S(acBtn('#10183F', '#FFFFFF') + ';height:44px;display:flex;align-items:center;gap:6px')}>${Ico('M6 6l12 12 M18 6L6 18', 15, '#FFFFFF', 2.6)}Done</button>
+        </div>
       </div>
 
       <section aria-label="Your Pass" style=${S('position:relative;overflow:hidden;border-radius:22px;background:#10183F;color:#FFFFFF;padding:16px 16px 22px;display:flex;flex-direction:column;gap:14px')}>
