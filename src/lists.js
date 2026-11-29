@@ -431,7 +431,8 @@ Object.assign(Component.prototype, {
         ppl: ppl.map((a, i) => ({ key: i, initial: (a.n || '?')[0].toUpperCase(), bg: [C.blue, C.orange, C.purple][i] })), tagMono: tags.map(g => g.t.toUpperCase()).join(' · '),
         name: tr.name, who: who(tr), meta: (pm.list ? n + (n === 1 ? ' Spot' : ' Spots') : 'View-Only Map') + (d ? ' · ' + d + (d === 1 ? ' Day' : ' Days') : '') + (firstDate ? ' · From ' + firstDate : ''),
         tags, img: tr.data.photo || null, initial: tr.name.replace(/^the\s+/i, '')[0] || '★', bg: own ? C.yellow : C.pink, fg: own ? C.navy : '#fff', onClick: () => this.openTrip(tr.id),
-        code: listCode(tr.name), bars: barcode(tr.id), solid: w.solid, canPhoto: pm.edit, onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(tr.id, f); },
+        code: listCode(tr.name), bars: barcode(tr.id), solid: w.solid,
+        qr: own && tr.invite_code ? this.inviteLink(tr) : null, openQr: e => { e.stopPropagation(); this.setState({ tripShareOpen: tr.id, confirmNewLink: false }); }, canPhoto: pm.edit, onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(tr.id, f); },
         d1: dayDate(tr.data.start, 1), dN: d > 1 ? dayDate(tr.data.start, d) : '', travel: pm.list && n > 1 ? this.tripTravel(tr) : null,
         upcoming: !!tr.data.start && (!countdown(tr.data.start, d) || countdown(tr.data.start, d).top !== 'WENT'), shared: !own || tr.members.length > 0, _tr: tr }; });
 
@@ -572,8 +573,9 @@ Object.assign(Component.prototype, {
     }
 
     // Share sheet (owner).
-    let share = null;
-    if (t && perm.own && s.tripShareOpen) {
+    // Opened from inside a list (true) or from the QR code on a wallet pass (that list's id).
+    let share = null; const shT = s.tripShareOpen === true ? t : s.tripShareOpen ? s.trips.find(x => x.id === s.tripShareOpen) : null;
+    if (shT && this.tripPerm(shT).own) { const t = shT;
       const mode = t.share_list && t.share_map ? 'both' : t.share_map ? 'map' : 'list';
       const opt = (m, title, sub) => ({ title, sub, on: mode === m, bg: mode === m ? C.blue : '#fff', fg: mode === m ? '#fff' : C.navy, subFg: mode === m ? '#DDE3FF' : '#4A5275', border: mode === m ? C.blue : 'rgba(16,24,63,.12)', onClick: () => this.setShare(t, m) });
       share = { name: t.name,
