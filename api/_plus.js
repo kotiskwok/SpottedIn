@@ -23,7 +23,10 @@ const rpc = (name, args, token) => fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, 
 
 // RevenueCat says whether this person's "plus" entitlement is active. A yes is remembered for 5 minutes per warm function.
 const seen = new Map();
-async function plusOf(userId) {
+// info = nyc_ai_used's answer: people Kotis gave Plus (beta testers, Plus codes; supabase/referrals.sql) have it
+// without RevenueCat.
+async function plusOf(userId, info) {
+  if (info && info.comp) return { plus: true, comp: true, until: info.comp_until || null, store: 'gift', renews: false, trial: false, manage: null };
   const key = process.env.REVENUECAT_SECRET_KEY;
   if (!key || !userId) return { plus: false };
   const hit = seen.get(userId); if (hit && Date.now() - hit.t < 5 * 60e3) return hit.v;
@@ -55,11 +58,11 @@ async function aiCheck({ token, shareKey }) {
   let info = null;
   try { const r = await rpc('nyc_ai_used', args, shareKey ? null : token); if (r.ok) info = await r.json(); } catch (e) {}
   if (!info || !info.user) return { blocked: false, use: async () => {} }; // plus.sql not run yet: never block
-  const p = await plusOf(info.user);
-  const limit = p.plus ? FAIR_AI() : FREE_AI();
+  const p = await plusOf(info.user, info);
+  const limit = p.plus ? FAIR_AI() : FREE_AI() + (info.bonus || 0);
   const blocked = enforce() && info.used >= limit;
   const message = p.plus ? 'That’s ' + limit + ' AI reads this month, our fair-use limit.\nIt resets on the 1st.'
-    : 'You’ve used your ' + limit + ' free AI reads this month.\nGet Spotted In Plus for unlimited reads.';
+    : 'You’ve used your ' + limit + ' free AI reads this month.\nGet Spotted In Plus for unlimited reads, or invite a friend for 3 more.';
   return { blocked, used: info.used, limit, plus: p.plus, message,
     use: async () => { try { await rpc('nyc_ai_add', args, shareKey ? null : token); } catch (e) {} } };
 }
@@ -83,10 +86,11 @@ async function aiGate(req, res) {
 // POST /api/account { action: 'plus' } → what the app shows: Plus or not, this month's AI reads, the limits.
 async function status(req, user, fresh) {
   if (fresh) seen.delete(user.id);
-  const p = await plusOf(user.id);
-  let used = 0;
-  try { const r = await rpc('nyc_ai_used', {}, tokenOf(req)); if (r.ok) { const j = await r.json(); used = (j && j.used) || 0; } } catch (e) {}
-  return { ...p, used, limit: p.plus ? FAIR_AI() : FREE_AI(), lists: p.plus ? null : FREE_LISTS, enforce: enforce(),
+  let info = null;
+  try { const r = await rpc('nyc_ai_used', {}, tokenOf(req)); if (r.ok) info = await r.json(); } catch (e) {}
+  const p = await plusOf(user.id, info);
+  const used = (info && info.used) || 0, bonus = (info && info.bonus) || 0;
+  return { ...p, used, bonus, invited: (info && info.invited) || 0, limit: p.plus ? FAIR_AI() : FREE_AI() + bonus, lists: p.plus ? null : FREE_LISTS, enforce: enforce(),
     web: process.env.PLUS_WEB_LINK || null, ready: !!process.env.REVENUECAT_SECRET_KEY };
 }
 

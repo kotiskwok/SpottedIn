@@ -56,6 +56,8 @@ const NYCPlus = (() => {
   };
 })();
 window.NYCPlus = NYCPlus;
+// spottedinapp.com/?ref=CODE (a friend's invite link): kept until the person is signed in, then used once.
+try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[A-Za-z0-9]{4,20}$/.test(r)) localStorage.setItem('nycList.ref', r.toUpperCase()); } catch (e) {}
 
 Object.assign(Component.prototype, {
   // Plus status from the server. fresh skips the server's 5-minute memory (right after buying).
@@ -118,17 +120,51 @@ Object.assign(Component.prototype, {
     const on = this.plusOn(); this.setState({ plusBusy: '', plusPaying: !on, plusMsg: on ? '' : 'Don’t see it yet.\nGive it a minute and check again.' });
     if (on) { this.setState({ plusOpen: false }); this.toast('Welcome To Plus!!'); }
   },
+  // Your invite code (supabase/referrals.sql), made the first time it's asked for.
+  async plusRefCode() {
+    if (this._refAsk) return; this._refAsk = true;
+    const c = window.NYCSync && NYCSync.client && NYCSync.client(); if (!c) { this._refAsk = false; return; }
+    try { const { data, error } = await c.rpc('nyc_ref_code'); if (!error && data) this.setState({ refCode: data }); else this._refAsk = false; } catch (e) { this._refAsk = false; }
+  },
+  plusInvite() {
+    const code = this.state.refCode; if (!code) return;
+    const url = SITE() + '/?ref=' + code, text = 'Come save spots with me on Spotted In!\nUse my code ' + code + ' and we both get 3 extra AI reads.';
+    if (navigator.share) navigator.share({ title: 'Spotted In', text, url }).catch(() => {});
+    else { try { navigator.clipboard.writeText(text + '\n' + url); this.toast('Invite link copied. Go send it!'); } catch (e) {} }
+  },
+  // One box for a Plus code (from Kotis) or a friend's invite code. auto = from an invite link, after signing in.
+  async plusRedeem(raw, auto) {
+    const code = String(raw || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (code.length < 4) { if (!auto) this.setState({ codeMsg: 'That code looks too short.' }); return; }
+    const c = window.NYCSync && NYCSync.client && NYCSync.client(); if (!c) return;
+    if (!auto) this.setState({ codeBusy: true, codeMsg: '' });
+    let j = null; try { const { data, error } = await c.rpc('nyc_code_redeem', { c: code }); if (!error) j = data; } catch (e) {}
+    if (auto) { try { localStorage.removeItem('nycList.ref'); } catch (e) {} }
+    this.setState({ codeBusy: false });
+    if (!j) { if (!auto) this.setState({ codeMsg: 'Couldn’t check that code. Check your connection?' }); return; }
+    if (j.ok) {
+      this.setState({ codeDraft: '', codeMsg: '' }); await this.plusLoad(true);
+      if (j.kind === 'plus') { this.toast('Plus Is On Us!! Enjoy.'); }
+      else this.toast('You and ' + (j.name || 'your friend') + ' both got 3 extra AI reads!');
+      return;
+    }
+    if (auto) return;
+    const why = { code: 'Hmm, that code doesn’t exist.\nCheck the spelling?', gone: 'That code has been used up.', used: 'You’ve already used a code.', old: 'Invite codes are for new accounts.', self: 'Nice try!\nThat’s your own code.' };
+    this.setState({ codeMsg: why[j.why] || why.code });
+  },
   plusVals() {
     const s = this.state, p = s.plus || null, signedIn = s.auth === 'signedIn';
     // Load (or reload) Plus status when someone signs in, and forget it when they sign out.
     const uid = signedIn && window.NYCLists && NYCLists.uid ? NYCLists.uid() : null;
     if (uid !== this._plusUid) {
       this._plusUid = uid;
-      if (uid) setTimeout(() => { this.plusLoad(); NYCPlus.ready(uid); }, 1200);
-      else { NYCPlus.signOut(); if (p) setTimeout(() => this.setState({ plus: null, plusOffer: null, plusOpen: false }), 0); }
+      if (uid) setTimeout(() => { this.plusLoad(); NYCPlus.ready(uid);
+        let r = null; try { r = localStorage.getItem('nycList.ref'); } catch (e) {} if (r) this.plusRedeem(r, true); }, 1200);
+      else { NYCPlus.signOut(); this._refAsk = false; if (p || s.refCode) setTimeout(() => this.setState({ plus: null, plusOffer: null, plusOpen: false, refCode: null }), 0); }
     }
     const on = !!(p && p.plus);
-    const meter = p && !on ? Math.min(p.used || 0, p.limit || 0) + ' of ' + (p.limit || 0) + ' free AI reads used this month' : '';
+    const meter = p && !on ? Math.min(p.used || 0, p.limit || 0) + ' of ' + (p.limit || 0) + ' free AI reads used this month' + (p.bonus ? ' (' + p.bonus + ' from invites)' : '') : '';
+    if (s.plusOpen && signedIn && !s.refCode) this.plusRefCode();
     const offer = s.plusOffer || null;
     const price = (pkg, fb) => (pkg && pkg.product && pkg.product.priceString) || fb;
     const trial = pkg => { const ip = pkg && pkg.product && pkg.product.introPrice; return ip && Number(ip.price) === 0 ? (ip.periodNumberOfUnits || 1) * (ip.periodUnit === 'WEEK' ? 7 : ip.periodUnit === 'MONTH' ? 30 : 1) : 0; };
@@ -143,6 +179,9 @@ Object.assign(Component.prototype, {
         open: () => this.plusOpenFor('') } : null,
       plusSheet: s.plusOpen && signedIn ? {
         on, why: on ? (s.plusWhy === 'fair' ? PLUS_COPY.why.fair : '') : (PLUS_COPY.why[s.plusWhy] || ''), meter,
+        gift: on && !!p.comp,
+        invite: { code: s.refCode || '', share: () => this.plusInvite(), invited: (p && p.invited) || 0 },
+        redeem: { draft: s.codeDraft || '', onInput: e => this.setState({ codeDraft: e.target.value.toUpperCase(), codeMsg: '' }), go: e => { e && e.preventDefault && e.preventDefault(); this.plusRedeem(s.codeDraft); }, busy: !!s.codeBusy, msg: s.codeMsg || '' },
         until: on && p.until ? new Date(p.until).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '', renews: on ? p.renews !== false : false,
         manage: on ? (p.store === 'app_store' || p.store === 'mac_app_store' ? 'https://apps.apple.com/account/subscriptions' : p.manage || '') : '',
         native: NYCPlus.native, loadingOffer: NYCPlus.native && s.plusOffer === undefined,
@@ -204,8 +243,8 @@ function PlusSheet(v) {
         ${x.meter && html`<div style=${S('font-size:12.5px;font-weight:700;color:#4A5275;text-align:center')}>${x.meter}</div>`}
         ${x.on ? html`
           <div style=${S('background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px')}>
-            <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>${x.renews ? 'Renews' : 'Ends'}</span>
-            <span style=${S('font-weight:800;font-size:15px')}>${x.until || 'Active'}</span>
+            <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>${x.gift ? 'Plus Is On Us' : x.renews ? 'Renews' : 'Ends'}</span>
+            <span style=${S('font-weight:800;font-size:15px')}>${x.gift ? (x.until ? 'Until ' + x.until : 'No end date. Enjoy!') : (x.until || 'Active')}</span>
           </div>
           ${x.manage && html`<a href=${x.manage} target="_blank" rel="noopener" style=${S('height:46px;border-radius:999px;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;text-decoration:none')}>Manage Subscription</a>`}`
         : x.loadingOffer ? html`<div class="ai-busy" style=${S('height:56px;border-radius:18px;background:rgba(16,24,63,.06);display:flex;align-items:center;justify-content:center;font-weight:800;color:#4A5275')}>Getting Prices…</div>`
@@ -224,6 +263,28 @@ function PlusSheet(v) {
           ${!x.native && html`<div style=${S('font-size:13px;font-weight:700;color:#4A5275;text-align:center')}>${PLUS_COPY.yearly} a year (just ${PLUS_COPY.yearlyPerMonth} a month) or ${PLUS_COPY.monthly} a month.</div>`}
           <button onClick=${x.buy} class=${x.btn === 'One Sec…' ? 'ai-busy' : ''} style=${S('height:56px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 10px 22px rgba(255,107,26,.3)')}>${x.btn}</button>
           ${x.paying && html`<button onClick=${x.checkPaid} style=${S('height:46px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${x.checking ? 'Checking…' : 'I Paid. Turn On Plus'}</button>`}`}
+        ${x.invite.code && html`
+        <div style=${S('background:#fff;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px')}>
+          <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:10px')}>
+            <span style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:19px;color:#1B3DB8')}>Give 3, Get 3</span>
+            ${x.invite.invited > 0 && html`<span style=${S('font-size:11.5px;font-weight:800;color:#1F9D6B')}>${x.invite.invited} Joined</span>`}
+          </div>
+          <span style=${S('font-size:12.5px;line-height:1.4;font-weight:600;color:#4A5275')}>${Lines('Friends who join with your code get 3 extra AI reads.\nSo do you, every time.')}</span>
+          <div style=${S('display:flex;gap:8px;align-items:center')}>
+            <span style=${S(`flex:1;height:46px;border-radius:14px;border:1.5px dashed rgba(27,61,184,.35);background:rgba(27,61,184,.06);color:#1B3DB8;${MONO};font-size:20px;font-weight:800;letter-spacing:.18em;display:flex;align-items:center;justify-content:center`)}>${x.invite.code}</span>
+            <button onClick=${x.invite.share} style=${S('flex:none;height:46px;padding:0 18px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>Invite</button>
+          </div>
+        </div>`}
+        ${!x.on && html`
+        <form onSubmit=${x.redeem.go} style=${S('display:flex;flex-direction:column;gap:6px')}>
+          <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>Have A Code?</span>
+          <div style=${S('display:flex;gap:8px')}>
+            <input value=${x.redeem.draft} onInput=${x.redeem.onInput} placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" aria-label="Plus or invite code"
+              style=${S(`flex:1;min-width:0;height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;padding:0 14px;${MONO};font-size:15px;font-weight:700;letter-spacing:.08em`)}/>
+            <button type="submit" disabled=${x.redeem.busy} style=${S('flex:none;height:44px;padding:0 16px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${x.redeem.busy ? 'Checking…' : 'Use It'}</button>
+          </div>
+          ${x.redeem.msg && html`<span role="status" style=${S('font-size:12.5px;font-weight:700;color:#E8242C')}>${Lines(x.redeem.msg)}</span>`}
+        </form>`}
         ${x.msg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C;text-align:center')}>${Lines(x.msg)}</div>`}
         ${!x.on && html`<div style=${S(small)}>${Lines(x.fine)}</div>`}
         <div style=${S(small + ';display:flex;justify-content:center;gap:14px;flex-wrap:wrap')}>
