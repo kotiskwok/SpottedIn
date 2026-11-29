@@ -215,6 +215,15 @@ From the iPhone Claude app you can still change the code and the website; only t
 - Duplicate spots (same `gid`, or the same name within ~150 m on the same map) fold into one automatically (`dedupeSpots` / `foldDupes`): the most complete copy stays and fills gaps from the other; plans are repointed.
 - Google photos: `/api/photo` looks at the first 6 Google photos and Claude picks the one showing the food, drinks, goods or inside (not storefronts, menus or selfies), returned at up to 1600 px; cached a month on Vercel's CDN. Your own spot photos save at 1600×1200, list photos at 1000×1000.
 
+### Spotted In Plus (paid tier)
+- **Free:** 10 AI reads a month and 3 lists you own. **Plus** ($3.99 a month or $29.99 a year, 7-day free trial on yearly): unlimited AI reads (a hidden fair-use ceiling of 500 a month) and unlimited lists. Joining friends' lists, saving by name, maps, Explore, Route, friends and reviews are free for everyone.
+- **AI reads** = paste a link, Share → Spotted In, From A Video, Search The Web, Vibe Search, Find What To Order, Find Their Booking Page. A read counts only when it works; the meter resets on the 1st (UTC). Counted in `nyc_ai_usage` (`supabase/plus.sql`, functions `nyc_ai_used` / `nyc_ai_add`; nobody can lower a count).
+- **Server:** `api/_plus.js`. `aiGate()` runs right after `requireUser` in `extract`, `find`, `vibe` and `booking` (and `aiCheck()` in `_share.js` and `transcribe`); over the limit it answers **402** `{plus:'ai'}`. `POST /api/account {action:'plus'}` returns `{plus, used, limit, lists, enforce, web, until, store, renews, trial}`. Who has Plus comes from RevenueCat (`GET /v1/subscribers/<supabase user id>`, entitlement **plus**).
+- **Switch:** nothing is blocked until `PLUS_ENFORCE=1` in Vercel. Until then reads are counted only.
+- **App:** `src/plus.js` (loaded before `view.js`): `NYCPlus` (RevenueCat Capacitor plugin on iPhone), `plusVals()`, `PlusSheet` (the paywall) and `PlusRow` (Your Account → Get Spotted In Plus). Any AI answer with `plus` opens the paywall (`plusHit`). The list limit wraps `openNewTrip` and `createTrip` and is checked in the app only.
+- **Buying:** iPhone = Apple in-app purchase through RevenueCat (`@revenuecat/purchases-capacitor` in `native/package.json`, public key `revenueCatIos` in `config.js`). Website = RevenueCat Web Purchase Link (`PLUS_WEB_LINK`), with **I Paid. Turn On Plus** to refresh. The RevenueCat app user id is always the Supabase user id.
+- **Vercel variables:** `REVENUECAT_SECRET_KEY`, `PLUS_WEB_LINK`, `PLUS_ENFORCE`, optional `PLUS_FREE_AI` (10) and `PLUS_FAIR_AI` (500).
+
 ### Default categories
 ☕ Coffee Shop (orange) · 💻 Coffee Shop To Work At (blue) · 🍽️ Restaurant (red) · 🥐 Bakery (yellow) · 🧀 Gourmet Grocery (green) · 🛍️ Cute Shop (pink). New accounts start empty; example spots only show when no one is signed in.
 

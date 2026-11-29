@@ -8,6 +8,7 @@
 // If anything fails, the job is marked failed and the app falls back to opening Add A Spot with the link, as before.
 const { send, CITIES } = require('./_shared');
 const { apnsSendAll } = require('./_apns');
+const { aiCheck } = require('./_plus');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co';
 const ANON = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg';
 const SITE = 'https://nyc-lovat.vercel.app';
@@ -39,6 +40,13 @@ module.exports = async (req, res, body, extractCore) => {
   const cats = (Array.isArray(info.cats) ? info.cats : []).filter(c => c && c.id && c.name).map(c => ({ id: c.id, name: c.name }));
   const finish = (status, result) => rpc('nyc_share_finish', { k: key, job: info.job, st: status, res: result }).catch(() => {});
 
+  // Spotted In Plus: the share sheet counts toward the free AI reads too (api/_plus.js).
+  const meter = await aiCheck({ shareKey: key });
+  if (meter.blocked) {
+    await finish('failed', { message: meter.message, plus: 'ai' });
+    await apnsSendAll(tokens, { aps: { alert: { title: 'Out Of Free AI Reads', body: meter.message }, sound: 'default', 'thread-id': 'share' }, job: info.job }, 'share-' + info.job).catch(() => {});
+    return send(res, 200, { ok: false, job: info.job, plus: 'ai' });
+  }
   let status = 500, json = null;
   try { [status, json] = await extractCore({ url, categories: cats, city: CITIES[info.city] ? info.city : 'nyc' }); } catch (e) {}
   const places = (json && Array.isArray(json.places) ? json.places : []).filter(p => p && p.name && isFinite(p.lat) && isFinite(p.lng));
@@ -63,6 +71,7 @@ module.exports = async (req, res, body, extractCore) => {
     text = places.length === 2 ? places[0].name + ' and ' + places[1].name + '.' : places[0].name + ', ' + places[1].name + ' and ' + (places.length - 2) + ' more.';
   }
   await finish('done', { places, city, source: json.source || '', title, text });
+  await meter.use();
   const payload = { aps: { alert: { title, body: text }, sound: 'default', 'thread-id': 'share', category: places.length === 1 ? 'SPOTTED' : 'SPOTTED_MANY', 'mutable-content': 1 },
     job: info.job, ...(places.length === 1 ? { photo: photoUrl(p, city) } : {}) };
   await apnsSendAll(tokens, payload, 'share-' + info.job).catch(() => {});

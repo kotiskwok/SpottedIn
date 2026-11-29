@@ -9,5 +9,8 @@ window.NYC_CONFIG = {
   // The live website. The iPhone app calls its /api functions and uses it for invite and email links.
   siteUrl: 'https://nyc-lovat.vercel.app',
   // The address used in shared links and QR codes (from the iPhone app and the vercel.app addresses).
-  linkUrl: 'https://www.spottedinapp.com'
+  linkUrl: 'https://www.spottedinapp.com',
+  // Spotted In Plus on the iPhone: RevenueCat → Project → API keys → the Apple App Store public key (appl_…).
+  // Public by design. Empty = the paywall says "Plus is almost here" in the app.
+  revenueCatIos: ''
 };
