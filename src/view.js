@@ -2131,7 +2131,7 @@ function Tour(v) {
       <div style=${S('margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:4px')}>
         ${i > 0 && html`<button onClick=${() => v.tourGo(i - 1)} aria-label="Back" style=${S('width:54px;height:54px;flex:none;border-radius:50%;border:1.5px solid rgba(16,24,63,.16);background:transparent;color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${Ico(BACK, 20, 'currentColor', 2.4)}</button>`}
         <button onClick=${last ? v.tourClose : () => v.tourGo(i + 1)} style=${S(`flex:1;min-width:0;height:54px;border-radius:999px;border:0;background:${last ? '#FF6B1A' : '#10183F'};color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 22px`)}>
-          <span style=${S('overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${last ? 'Start spotting' : 'Next: ' + nx.label.toLowerCase()}</span>
+          <span style=${S('overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${last ? 'Start Spotting' : 'Next: ' + nx.label}</span>
           <span aria-hidden="true" style=${S(`width:36px;height:36px;flex:none;border-radius:50%;background:${last ? '#FFFFFF' : nx.col};color:${last ? '#FF6B1A' : '#FFFFFF'};display:flex;align-items:center;justify-content:center`)}>${Ico('M5 12h14M13 6l6 6-6 6', 18, 'currentColor', 2.6)}</span>
         </button>
       </div>
