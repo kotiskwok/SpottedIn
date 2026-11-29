@@ -1760,6 +1760,7 @@ function AccountSheet(v) {
         <span style=${S('display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#3C4466')}><span style=${S(`width:9px;height:9px;border-radius:50%;background:${v.syncDot}`)}></span>${v.syncLabel}</span>
       </div>
       <div style=${S('font-size:13px;line-height:1.4;color:#3C4466')}>Your spots, categories, home and day plan sync to every device you sign in on.</div>
+      ${PlusRow(v)}
       <button onClick=${v.openTour} style=${S(`${ROW};height:52px;border-radius:18px;padding:0 10px 0 14px;display:flex;align-items:center;gap:12px;color:#10183F;font-family:inherit;cursor:pointer;text-align:left`)}>
         <span style=${S(`width:34px;height:34px;flex:none;border-radius:50%;background:${tintOf('#1B3DB8')};color:${inkOf('#1B3DB8')};display:flex;align-items:center;justify-content:center`)}>${Ico('M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5 M12 17h.01 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 18, 'currentColor', 2.2)}</span>
         <span style=${S('flex:1;font-size:15px;font-weight:800')}>How To Use Spotted In</span>
@@ -2083,7 +2084,7 @@ function DeskApp(v) {
     ['explore', 'Explore', v.goExplore, 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M15.5 8.5l-2 5-5 2 2-5z', v.tabExFg],
     ['plan', 'Route', v.goPlan, 'M6 19a2 2 0 1 0 0-4a2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4a2 2 0 0 0 0 4z M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7', v.tabPlanFg],
     ['lists', 'Lists', v.goLists, 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', v.tabListFg]];
-  const sheetOpen = v.pickerOpen || v.acctOpen || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.tourOpen || v.frNeedUser || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
+  const sheetOpen = v.pickerOpen || v.acctOpen || v.plusSheet || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.tourOpen || v.frNeedUser || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
   return html`
   <div class="desk" style=${S('position:fixed;inset:0;overflow:hidden;background:var(--bgfx)')}>
     ${MapScreen(v)}
@@ -2121,7 +2122,7 @@ function DeskApp(v) {
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
       ${v.frNeedUser && UsernameGate(v)}
-      ${v.acctOpen && AccountSheet(v)}
+      ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}
       ${v.tripEdit && EditTripSheet(v)}
       ${v.tripPick && TripPicker(v)}
@@ -2165,7 +2166,7 @@ function App(v) {
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
         ${v.frNeedUser && UsernameGate(v)}
-        ${v.acctOpen && AccountSheet(v)}
+        ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}
         ${v.tripEdit && EditTripSheet(v)}
         ${v.tripPick && TripPicker(v)}

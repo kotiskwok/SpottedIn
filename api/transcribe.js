@@ -6,6 +6,7 @@
 //   OPENAI_TRANSCRIBE_MODEL    (optional) defaults to gpt-4o-mini-transcribe, falls back to whisper-1
 
 const { cors, send, requireUser, readRaw, cityFor, localize } = require('./_shared');
+const { aiCheck } = require('./_plus');
 
 const MODEL = process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe';
 const HINT = 'A short New York City food and shopping video. Expect names of restaurants, cafes, bakeries, bars, shops, streets and neighborhoods.';
@@ -29,6 +30,8 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
   if (!process.env.OPENAI_API_KEY) return send(res, 503, { error: 'Listening to videos isn’t set up yet. Add OPENAI_API_KEY in Vercel.' });
   if (!(await requireUser(req, res))) return;
+  // Spotted In Plus: listening is free, but not once the month's AI reads are used up (the read that follows would be refused).
+  { const g = await aiCheck({ token: String(req.headers.authorization || '').replace(/^Bearer\s+/i, '') }); if (g.blocked) return send(res, 402, { plus: 'ai', used: g.used, limit: g.limit, error: g.message }); }
 
   let buf;
   try { buf = await readRaw(req); } catch (e) { return send(res, 400, { error: 'Couldn’t read the audio.' }); }

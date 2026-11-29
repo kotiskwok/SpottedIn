@@ -542,7 +542,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     let j=null,ok=false;try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),30000);
       const r=await fetch(API('/api/vibe'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
         body:JSON.stringify({q,city:CUR.id,spots:s.places.map(p=>({id:p.id,n:p.name,c:cat[p.cat]||'',a:p.area,s:p.address||'',note:p.note||'',price:p.price||0,v:!!p.visited}))})});
-      clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;}catch(e){}
+      clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;this.plusHit(j);}catch(e){}
     if(this.state.exQuery.trim()!==q){this.setState({vibeBusy:false});return;}
     if(!ok){this.setState({vibeBusy:false,vibeMsg:(j&&j.error)||'Couldn’t reach vibe search. Check your connection?'});return;}
     const m=(j&&j.matches)||[];
@@ -776,7 +776,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     let j=null;try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),65000);
       const r=await fetch(API('/api/find'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
         body:JSON.stringify({q,categories:s.cats.map(c=>({id:c.id,name:c.name})),neighborhoods:areas().map(a=>a.name),city:CUR.id})});
-      clearTimeout(t);j=await r.json().catch(()=>null);if(!r.ok){this.setState({webBusy:false,webMsg:(j&&j.error)||'Web search isn’t available right now.'});return;}}
+      clearTimeout(t);j=await r.json().catch(()=>null);if(!r.ok){this.plusHit(j);this.setState({webBusy:false,webMsg:(j&&j.error)||'Web search isn’t available right now.'});return;}}
     catch(e){this.setState({webBusy:false,webMsg:'Couldn’t reach web search. Check your connection?'});return;}
     if(this.state.form.name.trim()!==q){this.setState({webBusy:false});return;}
     const places=(j&&j.places)||[];
@@ -815,7 +815,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     let j=null;try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),45000);
       const r=await fetch(API('/api/extract'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
         body:JSON.stringify({url,notes:f.note.trim(),categories:this.state.cats.map(c=>({id:c.id,name:c.name})),neighborhoods:areas().map(a=>a.name),city:CUR.id})});
-      clearTimeout(t);j=await r.json().catch(()=>null);if(!r.ok){this.setState({aiBusy:false,aiMsg:(j&&j.error)||'AI fill isn’t available right now.'});return;}}
+      clearTimeout(t);j=await r.json().catch(()=>null);if(!r.ok){this.plusHit(j);this.setState({aiBusy:false,aiMsg:(j&&j.error)||'AI fill isn’t available right now.'});return;}}
     catch(e){this.setState({aiBusy:false,aiMsg:'Couldn’t reach AI fill. Check your connection?'});return;}
     const places=(j&&j.places)||[];
     if(this.state.form.url.trim()!==url&&url){this.setState({aiBusy:false});return;}
@@ -847,7 +847,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.setState({aiStage:'✨ Finding the places…'});
     let j=null;try{const r=await fetch(API('/api/extract'),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},
         body:JSON.stringify({url,notes:f.note.trim(),transcript:transcript.trim(),frames,categories:this.state.cats.map(c=>({id:c.id,name:c.name})),neighborhoods:areas().map(a=>a.name),city:CUR.id})});
-      j=await r.json().catch(()=>null);if(!r.ok){this.setState({aiBusy:false,aiStage:'',aiMsg:(j&&j.error)||'AI fill isn’t available right now.'});return;}}
+      j=await r.json().catch(()=>null);if(!r.ok){this.plusHit(j);this.setState({aiBusy:false,aiStage:'',aiMsg:(j&&j.error)||'AI fill isn’t available right now.'});return;}}
     catch(e){this.setState({aiBusy:false,aiStage:'',aiMsg:'Couldn’t reach AI fill. Check your connection?'});return;}
     const places=(j&&j.places)||[];
     if(!places.length){this.setState({aiBusy:false,aiStage:'',aiMsg:'No specific places in this video, sadly.'+(heardNote?' '+heardNote:'')});return;}
@@ -987,7 +987,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.setState({orderBusy:id});let j=null,ok=false;
     try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),55000);
       const r=await fetch(API('/api/booking'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
-        body:JSON.stringify({kind:'order',name:p.name,address:p.address||'',area:p.area||'',city:cityOf(p),cat:(s.cats.find(c=>c.id===p.cat)||{}).name||'',note:p.note||''})});clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;}catch(e){}
+        body:JSON.stringify({kind:'order',name:p.name,address:p.address||'',area:p.area||'',city:cityOf(p),cat:(s.cats.find(c=>c.id===p.cat)||{}).name||'',note:p.note||''})});clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;this.plusHit(j);}catch(e){}
     if(!ok||!j){this.setState({orderBusy:null});this.toast((j&&j.error)||'Couldn’t look it up. Check your connection?');return;}
     const items=orderList(j.items||[]),t0=Date.now();
     this.setState(st=>({orderBusy:null,places:st.places.map(x=>x.id!==id?x:items.length?{...x,order:items,orderChk:null}:{...x,orderChk:{t:t0}})}));
@@ -998,7 +998,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.setState({bookBusy:id});let j=null,ok=false;
     try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),55000);
       const r=await fetch(API('/api/booking'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
-        body:JSON.stringify({name:p.name,address:p.address||'',area:p.area||'',city:cityOf(p),ll:[p.lat,p.lng]})});clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;}catch(e){}
+        body:JSON.stringify({name:p.name,address:p.address||'',area:p.area||'',city:cityOf(p),ll:[p.lat,p.lng]})});clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;this.plusHit(j);}catch(e){}
     if(!ok||!j){this.setState({bookBusy:null});this.toast((j&&j.error)||'Couldn’t look it up. Check your connection?');return;}
     const t0=Date.now();this.setState(st=>({bookBusy:null,places:st.places.map(x=>x.id!==id?x:j.url?{...x,reserve:j.url,reserveChk:null}:{...x,reserveChk:{t:t0,r:j.reason==='walkin'?'walkin':'notfound'}})}));
     this.toast(j.url?'Found it on '+(j.platform==='Website'?'their website':j.platform)+'. Tap to book.':j.reason==='walkin'?'Walk-in only. Just show up!':'No online booking. Maybe call them?');}
@@ -1373,6 +1373,6 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       priceChips:PRICES.map((lb,i)=>{const on=f.price===i+1;return {label:lb,bg:on?C.green:'#fff',fg:on?'#fff':C.navy,border:on?C.green:'rgba(16,24,63,.14)',onClick:()=>this.setForm({price:on?0:i+1})};}),
       exShowPrice:!s.exCats.length||s.exCats.some(id=>this.priced(id)),clearPrices:()=>this.setState({exPrices:[]}),clearPricesLabel:s.exPrices.length?'Clear':'',
       exPriceChips:PRICES.map((lb,i)=>{const on=s.exPrices.includes(i+1),n=s.places.filter(p=>this.priced(p.cat)&&p.price===i+1).length;return {on,label:lb,count:n+(n===1?' Spot':' Spots'),bg:on?C.green:'#fff',fg:on?'#fff':C.navy,border:on?C.green:'rgba(16,24,63,.12)',onClick:()=>this.toggle('exPrices',i+1)};}),
-      ...this.listVals(),...this.friendVals()};
+      ...this.listVals(),...this.friendVals(),...this.plusVals()};
   }
 }

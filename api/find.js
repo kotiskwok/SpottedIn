@@ -4,6 +4,7 @@
 // Only signed-in users of this app can call it. Costs a few cents per call, so the app only calls it on a tap.
 
 const { cors, send, requireUser, readJson, cityFor, localize, localizeObj } = require('./_shared');
+const { aiGate } = require('./_plus');
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
 const TOOL = {
@@ -38,6 +39,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
   if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'AI isn’t set up yet. Add ANTHROPIC_API_KEY in Vercel.' });
   if (!(await requireUser(req, res))) return;
+  if (!(await aiGate(req, res))) return; // Spotted In Plus: free AI reads a month (api/_plus.js)
   let body; try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
   const q = String(body.q || '').trim().slice(0, 120);
   if (q.length < 2) return send(res, 400, { error: 'Type a place name first.' });

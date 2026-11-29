@@ -9,6 +9,7 @@
 // Only signed-in users of this app can call it. Costs a few cents, so the app calls it on a tap and saves the answer.
 
 const { cors, send, requireUser, readJson, cityFor } = require('./_shared');
+const { aiGate } = require('./_plus');
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
 const BOOK_HOSTS = /(^|\.)(resy\.com|opentable\.[a-z.]{2,6}|exploretock\.com|tock\.com|sevenrooms\.com|chope\.co|tablecheck\.com|resdiary\.com|thefork\.[a-z.]{2,6}|quandoo\.[a-z.]{2,6}|yelp\.com|inline\.app|eatigo\.com|bookatable\.[a-z.]{2,6}|toasttab\.com|bentobox\.com|getbento\.com)$/i;
@@ -49,6 +50,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
   if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'AI isn’t set up yet. Add ANTHROPIC_API_KEY in Vercel.' });
   if (!(await requireUser(req, res))) return;
+  if (!(await aiGate(req, res))) return; // Spotted In Plus: free AI reads a month (api/_plus.js)
   let body; try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
   if (body && body.kind === 'order') return require('./_order')(res, body);
   const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
