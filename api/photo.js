@@ -41,7 +41,7 @@ async function media(name, w, key) {
   return { type: (r.headers.get('content-type') || 'image/jpeg').split(';')[0], buf: Buffer.from(await r.arrayBuffer()) };
 }
 
-const okHost = h => h === 'nyc-lovat.vercel.app' || h === 'spottedinapp.com' || h === 'www.spottedinapp.com' || /^nyc-[a-z0-9-]+-kotis1\.vercel\.app$/.test(h) || h === 'localhost' || h === '127.0.0.1';
+const okHost = h => h === 'nyc-lovat.vercel.app' || h === 'spottedinapp.com' || h === 'www.spottedinapp.com' || h === 'preview.spottedinapp.com' || /^nyc-[a-z0-9-]+-kotis1\.vercel\.app$/.test(h) || h === 'localhost' || h === '127.0.0.1';
 // The iPhone app's pages live at capacitor://localhost, and WebKit sends no Referer or Origin from there for <img>,
 // so it's recognized by the app's own image links (&app=ios, from build 5) or, for older builds, by the in-app
 // web view's user agent (iPhone WebKit without "Safari", which Safari itself always includes).
@@ -73,7 +73,10 @@ module.exports = async (req, res) => {
     const body = { textQuery: q, maxResultCount: 1 };
     if (isFinite(lat) && isFinite(lng) && lat && lng) body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 400 } };
     const r = await g('places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-FieldMask': 'places.photos,places.displayName,places.primaryTypeDisplayName' }, body: JSON.stringify(body) }, key);
-    const d = r.ok ? await r.json() : null, place = d && d.places && d.places[0], photos = ((place && place.photos) || []).slice(0, CANDIDATES);
+    // Google failing (daily quota used up, key or billing problem) is not "this spot has no photo":
+    // answer 502 without caching, so photos come back as soon as Google works again.
+    if (!r.ok) { const e = await r.json().catch(() => ({})); console.error('photo search', r.status, (e.error && e.error.message) || ''); return send(res, 502, { error: 'Photo unavailable.' }); }
+    const d = await r.json(), place = d && d.places && d.places[0], photos = ((place && place.photos) || []).slice(0, CANDIDATES);
     // No photo: cache the 404 too, so a spot without photos isn't looked up again on every view.
     if (!photos.length) { res.statusCode = 404; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'public, max-age=86400, s-maxage=604800'); return res.end('{"error":"No Photo."}'); }
     let pick = 0;

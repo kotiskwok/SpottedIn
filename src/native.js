@@ -88,7 +88,7 @@ const NYCNative = (() => {
     // Ask once (iOS's own prompt) so saves from the share sheet can show a real banner. Never asks twice.
     askNotify() { try { if (localStorage.getItem('nycList.notifyAsked')) return; localStorage.setItem('nycList.notifyAsked', '1'); (Push ? Push.requestPermissions().then(p => { if (p && p.receive === 'granted') pushRegister(); }) : Inbox && Inbox.notifications && Inbox.notifications({ ask: true })).catch(() => {}); } catch (e) {} },
     // Share → Spotted In read straight away: this phone's share key (empty when signed out) and the links it sent.
-    setShareKey(key) { try { return Inbox && Inbox.setShareKey ? Inbox.setShareKey({ key: key || '', site: SITE() }) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } },
+    setShareKey(key) { try { return Inbox && Inbox.setShareKey ? Inbox.setShareKey({ key: key || '', site: API_SITE() }) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } },
     takeSent() { try { return Inbox && Inbox.takeSent ? Inbox.takeSent().then(r => (r && r.sent) || {}).catch(() => ({})) : Promise.resolve({}); } catch (e) { return Promise.resolve({}); } },
     setCity(short) { try { Inbox && Inbox.setCity && Inbox.setCity({ city: short }); } catch (e) {} }
   };

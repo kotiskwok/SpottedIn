@@ -146,11 +146,11 @@ From the iPhone Claude app you can still change the code and the website; only t
 ### Lists tab (shared trip lists, e.g. "Sonia's Visit")
 - **Title:** "<First Name>'s Lists" ("Kotis' Lists" when the name ends in s), with a navy **+ New** pill.
 - **Tabs:** **Upcoming** (dated, not over), **Anytime** (no dates, or done), **Shared** (with or from friends).
-- **Boarding-pass wallet:** the front list is a pass with its photo on top (and a **Photo** button), a three-letter code (SON), name and countdown; then arrive/depart dates, Spots / Days / Travel, a torn perforation, and a stub with the people, "Sonia Is Here · Editing" when someone has it open, and a barcode. Lists behind show as colour tabs with their code and countdown. **Hold a pass and drag to reorder** (haptics on iPhone); the order syncs.
+- **Boarding-pass wallet:** the front list is a pass with its photo on top (and a **Photo** button), a three-letter code (SON), name and countdown; then arrive/depart dates, Spots / Days / Travel, a torn perforation, and a stub with the people, "Sonia Is Here · Editing" when someone has it open, and a code: on your own lists a **QR code of the invite link** (tap it to open Share & Invite with a large QR to scan); on lists shared with you, a decorative barcode. Lists behind show as colour tabs with their code and countdown. **Hold a pass and drag to reorder** (haptics on iPhone); the order syncs.
 - **Live line** below the wallet: the latest spot a friend added in the last 3 days ("Sonia added Lucali to Day 1 · 2 MIN"), or Up Next.
 - **Inside a list ("Day Timeline", design LS4):** a slim header (back, the list name and dates (tap to **Edit** name, days, start date, photo), a map button, the people (tap to **Share & Invite**)). The days run down a timeline, each with its date, **Route ↗**, its stops (photo, area, who added it, "2 IN" tallies) with travel time between them, and a dashed **Add To Day N** slot. Spots on no day sit under **Whenever**; **Add Day N** / **Sort Into Days** ends the timeline. Tap a stop to move it between days (day chips) or reorder it (↑ ↓). The **From My Map** picker adds straight to the chosen day and has **Paste A Link Or Search** for a new spot.
 - **Per stop:** **I'm In / Skip It** votes with counts and who's in, and one **note per person** for the group ("Add Your Note For The Group").
-- **Share & Invite** (owner): **Just This List** (friends can add, sort, remove), **Just My Map** (view-only, never your home) or **Both**, by invite link `/?join=<code>`. Friends sign up with a name and land on the list. Edits sync within about a second.
+- **Share & Invite** (owner): **Just This List** (friends can add, sort, remove), **Just My Map** (view-only, never your home) or **Both**, by invite link `/?join=<code>`, shown as a link and a QR code (`QR()` in `view.js`, `vendor/qrcode.js`). Friends sign up with a name and land on the list. Edits sync within about a second.
 
 ### Add A Spot (+)
 - **Paste A Link** (TikTok, Instagram, Threads, Google Maps, any site). AI fills in the spot:
@@ -334,7 +334,7 @@ Endpoints check the caller's Supabase token, except `photo`, `geocode`, `bus` an
 ## 8. iPhone app
 
 - **Capacitor 8** project in `native/`. Bundle IDs `com.kotiskwok.nyclist` (app) and `com.kotiskwok.nyclist.share` (Share extension). Team `KQ79GMTSY2`. iOS 15+, iPhone, portrait. App group `group.com.kotiskwok.nyclist`, URL scheme `nyclist://`.
-- The app bundles its own copy of the website (`native/www` → `native/ios/App/App/public`). In the app `NATIVE` is true: use `API('/api/...')` for server calls and `SITE()` for shareable links.
+- The app bundles its own copy of the website (`native/www` → `native/ios/App/App/public`). In the app `NATIVE` is true: use `API('/api/...')` for server calls and `SITE()` for shareable links. `SITE()` uses `linkUrl` in `config.js` (www.spottedinapp.com) in the app, on *.vercel.app and on preview.spottedinapp.com, so invites, their QR codes, friend links and public maps always show the spottedinapp.com address; `/api` calls still go to `siteUrl`.
 - **`src/native.js`:** native location, share sheet, status bar style (`NYCNative.statusBar(dark)`), haptics (`NYCNative.tap()`), the share inbox (`AppGroup.takeLinks`), and telling the share card the current map (`NYCNative.setCity`).
 - **Share extension:** `native/ios/App/ShareExtension/ShareViewController.swift` (SwiftUI ticket card, iOS 15 APIs only). Links wait in the app group under `pendingLinks`; the current map's short name under `currentCity` (`AppGroupPlugin.swift`).
 - **Icon and launch screen:** `AppIcon.appiconset/AppIcon-512@2x.png` (1024², no transparency), `Splash.imageset` (2732²); website icons in `icons/`.
@@ -427,7 +427,7 @@ Screenshots are the best!
 ```
 - Apps with posts from other people (reviews) need report/block (built) and terms of use that forbid abusive content (`terms.html`, agreed to at sign-up).
 
-- **Current build number:** 26 (`CURRENT_PROJECT_VERSION`; New Jersey map and Coming Soon cities). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 26 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
+- **Current build number:** 26 (`CURRENT_PROJECT_VERSION`; New Jersey map, Coming Soon cities and the one-time AI permission prompt). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 26 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
 
 ### Shipping a new build
 1. **Bump the build number** (Claude, in the repo): `CURRENT_PROJECT_VERSION` in `native/ios/App/App.xcodeproj/project.pbxproj`, all six lines. Push it.
@@ -464,7 +464,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `index.html` | Page shell, global CSS (light and dark tokens), fonts, script order |
 | `src/logic.js` | Behaviour: maps (`CITIES`, `TZ`), categories, Leaflet/Apple maps and layers, travel estimates, opening hours (`openInfo`), Explore (greeting, vibe chips, vibe search, deck), plan, Add A Spot and AI fill, reservations (`findBooking`), reviews, theme switching, `renderVals()` |
 | `src/view.js` | All screens; theme engine (`THEME`, `darkVal`, `S()`); glass styles; `Lines()`; flat-button helpers (`tintOf`, `inkOf`); `PlaceCard`, `Reviews`, `ReviewSheet`, `Tour` (`TOUR` copy), `RouteSheet`, `DeckCard`, the logo |
-| `src/lists.js` | Shared lists (`NYCLists`), boarding-pass wallet and reorder, tabs, list codes and barcodes, votes and notes, invites, presence |
+| `src/lists.js` | Shared lists (`NYCLists`), boarding-pass wallet and reorder, tabs, list codes, barcodes and invite QR codes, votes and notes, invites, presence |
 | `src/friends.js` | Friends: friend links and requests, the activity feed, friend profiles, what friends see |
 | `src/sync.js` | Supabase client, sign-in, three-way merge sync |
 | `src/native.js` | iPhone-only bridges |
@@ -493,6 +493,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - **Bump `CACHE` in `sw.js`** whenever `src/` or `data/` changes. **Bump the iPhone build** for any change that needs one.
 - **Secrets only in Vercel.**
 - **`vercel.json` header sources** use `/path/:path*` patterns.
+- **preview.spottedinapp.com** is a Vercel domain on project nyc tied to one git branch (Vercel → Domains → edit its branch to preview a different one). DNS: Squarespace CNAME `preview` → Vercel's value. It's in `okHost` and uses `linkUrl` for shared links, so it isn't in Supabase's redirect URLs.
 - **Adding a web address** (a new domain): add it in Vercel → Domains, in Supabase → Authentication → URL Configuration, and to `okHost` in `api/photo.js` and `api/mapkit-token.js` (otherwise photos and Apple Maps are refused there). For saved passwords in the iPhone app, also add `webcredentials:<domain>` to `App.entitlements` (needs a new build).
 - **Copy:** follow §3 for every new string.
 - **Styles:** use the palette and glass tokens in §5 so dark mode keeps working.
