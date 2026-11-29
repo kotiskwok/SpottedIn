@@ -90,7 +90,7 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug=(location.pathname.match(/^\/m\/([a-z0-9-]{3,40})\/?$/)||[])[1]||new URLSearchParams(location.search).get('u')||'';
 let D=null,cats={},city='nyc',catOn='',sel=null,map=null,marks=[];
-const photo=p=>p.photo||('/api/photo?q='+encodeURIComponent([p.name,p.area,(CITY[p.city]||CITY.nyc)[3]].filter(Boolean).join(', '))+'&ll='+(+p.lat).toFixed(5)+','+(+p.lng).toFixed(5)+'&v=2');
+const photo=p=>p.photo||('/api/photo?q='+encodeURIComponent([p.name,p.area,(CITY[p.city]||CITY.nyc)[3]].filter(Boolean).join(', '))+'&ll='+(+p.lat).toFixed(5)+','+(+p.lng).toFixed(5)+'&v=3');
 const fg=c=>{const h=String(c||'#888').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>160?'#10183F':'#fff';};
 const evOver=e=>{if(!e||!e.d1)return false;const t=new Date().toISOString().slice(0,10);return (e.d2||e.d1)<t;};
 const evWhen=e=>{const d=x=>new Date(x+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});return d(e.d1)+(e.d2&&e.d2!==e.d1?' – '+d(e.d2).replace(/^\w+, /,''):'')+(e.tm?' · '+e.tm:'');};

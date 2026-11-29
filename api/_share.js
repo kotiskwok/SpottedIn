@@ -28,7 +28,7 @@ function travel(home, p, city) {
   return r < 60 ? r + ' min' : Math.floor(r / 60) + ' hr' + (r % 60 >= 5 ? ' ' + (r % 60) + ' min' : '');
 }
 const photoUrl = (p, city) => SITE + '/api/photo?q=' + encodeURIComponent([p.name, p.address || p.neighborhood, (CITIES[city] || CITIES.nyc).name].filter(Boolean).join(', '))
-  + '&ll=' + (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5) + '&v=2&app=ios';
+  + '&ll=' + (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5) + '&v=3&app=ios';
 
 module.exports = async (req, res, body, extractCore) => {
   const key = String(body.share_key || ''), url = String(body.url || '').trim();
