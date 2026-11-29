@@ -124,9 +124,9 @@ const shrinkImage=(file,w,h)=>new Promise((res,rej)=>{if(!file)return rej(new Er
     c.getContext('2d').drawImage(img,(W-sw)/2,(H-sh)/2,sw,sh,0,0,w,h);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('That Photo Couldn\u2019t Be Read.')),'image/jpeg',.86);};
   img.src=url;});
 const photoErr=e=>e==='setup'?'Photos need one setup step. Run supabase/avatars.sql in Supabase.':(e||'Couldn\u2019t Save The Photo.');
-// A spot's picture: the photo you added, else (once GOOGLE_MAPS_API_KEY is set) its best Google Maps photo via /api/photo (AI picks the food or the inside, up to 1600 px).
+// A spot's picture: the photo you added, else (once GOOGLE_MAPS_API_KEY is set) its best Google Maps photo via /api/photo (AI picks the food or the inside, up to 1600 px). The &v= number is part of the cache key: bump it to skip photo answers browsers and the CDN cached earlier (v=3 skips the "No Photo." misses cached while Google's quota was used up on 2026-11-29).
 const GPHOTO={on:false};
-const placeImg=p=>!p?null:p.photo?p.photo:(GPHOTO.on&&p.name&&isFinite(p.lat)&&isFinite(p.lng)?API('/api/photo?q='+encodeURIComponent([p.name,p.address||p.area,CITIES[cityOf(p)].q].filter(Boolean).join(', '))+'&ll='+(+p.lat).toFixed(5)+','+(+p.lng).toFixed(5)+'&v=2'+(NATIVE?'&app=ios':'')):null);
+const placeImg=p=>!p?null:p.photo?p.photo:(GPHOTO.on&&p.name&&isFinite(p.lat)&&isFinite(p.lng)?API('/api/photo?q='+encodeURIComponent([p.name,p.address||p.area,CITIES[cityOf(p)].q].filter(Boolean).join(', '))+'&ll='+(+p.lat).toFixed(5)+','+(+p.lng).toFixed(5)+'&v=3'+(NATIVE?'&app=ios':'')):null);
 // What to order: a short list of dishes, drinks or products, typed as "Vodka Pizza, Tiramisu" in the Edit sheet.
 const orderList=t=>(Array.isArray(t)?t:String(t||'').split(/[,\n;·•]+/)).map(x=>String(x).trim().replace(/\s+/g,' ')).filter(x=>x.length>1).slice(0,6);
 const ORDER_TTL=30*864e5;
