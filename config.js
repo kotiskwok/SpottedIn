@@ -12,7 +12,7 @@ window.NYC_CONFIG = {
   linkUrl: 'https://www.spottedinapp.com',
   // Spotted In Plus on the iPhone: RevenueCat → Project → API keys → the Apple App Store public key (appl_…).
   // Public by design. Empty = the paywall says "Plus is almost here" in the app.
-  revenueCatIos: '',
+  revenueCatIos: 'appl_VCQAKjGdLGEypywfYgWugywPIsR',
   // Spotted In Plus on Android: RevenueCat → Project → API keys → the Google Play public key (goog_…). Public by design.
   revenueCatAndroid: ''
 };
