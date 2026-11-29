@@ -6,9 +6,11 @@
 window.NYC_CONFIG = {
   supabaseUrl: 'https://octgaltlmqwcqewbxocb.supabase.co',
   supabaseAnonKey: 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg',
-  // The live website. The iPhone app calls its /api functions and uses it for invite and email links.
+  // The live website. The iPhone and Android apps call its /api functions and uses it for invite and email links.
   siteUrl: 'https://nyc-lovat.vercel.app',
   // Spotted In Plus on the iPhone: RevenueCat → Project → API keys → the Apple App Store public key (appl_…).
   // Public by design. Empty = the paywall says "Plus is almost here" in the app.
-  revenueCatIos: ''
+  revenueCatIos: '',
+  // Spotted In Plus on Android: RevenueCat → Project → API keys → the Google Play public key (goog_…). Public by design.
+  revenueCatAndroid: ''
 };

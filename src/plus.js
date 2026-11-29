@@ -3,13 +3,13 @@
 // month's AI reads and whether the limits are on (PLUS_ENFORCE). AI endpoints answer 402 { plus: 'ai' } when the month's
 // reads are used up, and the app opens the paywall.
 //
-// Buying: the iPhone app uses Apple in-app purchases through RevenueCat (@revenuecat/purchases-capacitor, public key
-// NYC_CONFIG.revenueCatIos). The website opens RevenueCat's Web Purchase Link (PLUS_WEB_LINK in Vercel). Both use the
+// Buying: the iPhone app uses Apple in-app purchases and the Android app Google Play Billing, both through RevenueCat
+// (@revenuecat/purchases-capacitor, public keys NYC_CONFIG.revenueCatIos and NYC_CONFIG.revenueCatAndroid). The website opens RevenueCat's Web Purchase Link (PLUS_WEB_LINK in Vercel). Both use the
 // Supabase user id as the RevenueCat app user id and the entitlement "plus", so one purchase counts everywhere.
 // Loaded after lists.js and before view.js: mixes its methods into Component and wraps a few Lists-tab ones.
 "use strict";
 const PLUS_COPY = {
-  // Shown on the website, where the checkout page has the real prices; the iPhone app shows the App Store's.
+  // Shown on the website, where the checkout page has the real prices; the apps show the App Store's or Google Play's.
   yearly: '$29.99', monthly: '$3.99', yearlyPerMonth: '$2.50', trialDays: 7,
   why: { ai: 'You’ve used your free AI reads for this month.', lists: 'Free accounts can make 3 lists.', fair: 'That’s our fair-use limit for this month.\nIt resets on the 1st.' }
 };
@@ -17,7 +17,8 @@ const NYCPlus = (() => {
   let P = null;
   if (NATIVE && window.Capacitor) { try { P = (Capacitor.Plugins && Capacitor.Plugins.Purchases) || null; } catch (e) {} }
   let configured = null;
-  const key = () => (window.NYC_CONFIG && NYC_CONFIG.revenueCatIos) || '';
+  const android = !!(NATIVE && window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
+  const key = () => (window.NYC_CONFIG && (android ? NYC_CONFIG.revenueCatAndroid : NYC_CONFIG.revenueCatIos)) || '';
   async function ready(uid) {
     if (!P || !key() || !uid) return false;
     try {
@@ -29,8 +30,12 @@ const NYCPlus = (() => {
   const active = info => !!(info && info.entitlements && info.entitlements.active && info.entitlements.active.plus);
   return {
     native: !!P,
+    android,
+    // Which store's words to use: "App Store" / "Apple ID" on iPhone, "Google Play" / "Google account" on Android.
+    store: android ? { name: 'Google Play', account: 'Google account', cancel: 'Google Play → Profile → Payments & subscriptions → Subscriptions' }
+      : { name: 'the App Store', account: 'Apple ID', cancel: 'Settings → Apple ID → Subscriptions' },
     ready,
-    // The App Store's packages: { yearly, monthly } with localized prices, or null when nothing is set up yet.
+    // The store's packages (App Store or Google Play): { yearly, monthly } with localized prices, or null when nothing is set up yet.
     async offer(uid) {
       if (!(await ready(uid))) return null;
       try {
@@ -86,7 +91,7 @@ Object.assign(Component.prototype, {
     const uid = window.NYCLists && NYCLists.uid && NYCLists.uid();
     if (!uid) { this.setState({ plusMsg: 'Sign in first, then get Plus.' }); return; }
     if (NYCPlus.native) {
-      const pkg = s.plusOffer && s.plusOffer[which]; if (!pkg) { this.setState({ plusMsg: 'Plus isn’t ready in the App Store yet.\nCheck back soon.' }); return; }
+      const pkg = s.plusOffer && s.plusOffer[which]; if (!pkg) { this.setState({ plusMsg: 'Plus isn’t ready in ' + NYCPlus.store.name + ' yet.\nCheck back soon.' }); return; }
       this.setState({ plusBusy: which, plusMsg: '' });
       try {
         const ok = await NYCPlus.buy(uid, pkg);
@@ -109,7 +114,7 @@ Object.assign(Component.prototype, {
     const uid = NYCLists.uid(); this.setState({ plusBusy: 'restore', plusMsg: '' });
     let ok = false; try { ok = await NYCPlus.restore(uid); } catch (e) {}
     await this.plusLoad(true);
-    this.setState({ plusBusy: '', plusMsg: ok || this.plusOn() ? '' : 'No Plus purchase found on this Apple ID.' });
+    this.setState({ plusBusy: '', plusMsg: ok || this.plusOn() ? '' : 'No Plus purchase found on this ' + NYCPlus.store.account + '.' });
     if (ok || this.plusOn()) { this.setState({ plusOpen: false }); this.toast('Plus Restored. Welcome back!'); }
   },
   async plusCheckPaid() {
@@ -144,7 +149,8 @@ Object.assign(Component.prototype, {
       plusSheet: s.plusOpen && signedIn ? {
         on, why: on ? (s.plusWhy === 'fair' ? PLUS_COPY.why.fair : '') : (PLUS_COPY.why[s.plusWhy] || ''), meter,
         until: on && p.until ? new Date(p.until).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '', renews: on ? p.renews !== false : false,
-        manage: on ? (p.store === 'app_store' || p.store === 'mac_app_store' ? 'https://apps.apple.com/account/subscriptions' : p.manage || '') : '',
+        manage: on ? (p.store === 'app_store' || p.store === 'mac_app_store' ? 'https://apps.apple.com/account/subscriptions'
+          : p.store === 'play_store' ? 'https://play.google.com/store/account/subscriptions?package=com.kotiskwok.nyclist' : p.manage || '') : '',
         native: NYCPlus.native, loadingOffer: NYCPlus.native && s.plusOffer === undefined,
         soon: NYCPlus.native ? s.plusOffer === false : !(p && p.web),
         plans: plans.map(x => ({ ...x, on: x.key === sel, pick: () => this.setState({ plusPick: x.key }) })),
@@ -152,7 +158,7 @@ Object.assign(Component.prototype, {
         buy: () => this.plusBuy(sel), restore: NYCPlus.native ? () => this.plusRestore() : null, restoring: s.plusBusy === 'restore',
         paying: !!s.plusPaying && !NYCPlus.native, checkPaid: () => this.plusCheckPaid(), checking: s.plusBusy === 'check',
         msg: s.plusMsg || '',
-        fine: NYCPlus.native ? 'Plus renews automatically until you cancel.\nCancel anytime in Settings → Apple ID → Subscriptions, at least 24 hours before it renews.'
+        fine: NYCPlus.native ? 'Plus renews automatically until you cancel.\nCancel anytime in ' + NYCPlus.store.cancel + (NYCPlus.android ? '.' : ', at least 24 hours before it renews.')
           : 'Plus renews automatically until you cancel.\nCancel anytime from the link in your receipt email.',
         terms: SITE() + '/terms.html', privacy: SITE() + '/privacy.html',
         close: () => this.setState({ plusOpen: false, plusMsg: '', plusPaying: false }) } : null
