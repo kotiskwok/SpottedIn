@@ -22,6 +22,12 @@
         "alert",
         "sound"
       ]
+    },
+    "SystemBars": {
+      "insetsHandling": "css"
     }
+  },
+  "android": {
+    "backgroundColor": "#FFF3DF"
   }
 }
