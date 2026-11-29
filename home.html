@@ -62,6 +62,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:300px;height:620px;border-radius:46px;background:#060B26;padding:10px;border:1px solid rgba(255,255,255,.16)}
 .scr{width:100%;height:100%;border-radius:37px;overflow:hidden;background:#F1EFEA;position:relative;color:var(--navy)}
 .scr>svg{position:absolute;inset:0}
+.demo-vid{display:block;width:100%;height:100%;object-fit:cover;background:#FFF3DF}
 .head{position:absolute;top:40px;left:12px;right:12px;background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px}
 .head b{font-size:34px;font-weight:300;line-height:1}
 .head .h1{display:block;font-weight:800;font-size:14px}.head .h2{display:block;font-size:10px;color:var(--ink3)}
@@ -126,6 +127,16 @@ h2{margin:0;font-size:clamp(32px,3.8vw,46px);line-height:1.05;letter-spacing:-.0
 .city span{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
 .more{margin:16px 0 0;font-size:15px;color:var(--ink3)}
 
+.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.dm{display:flex;gap:28px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;overflow:hidden}
+.mini{flex:none;width:220px;height:452px;border-radius:36px;background:#060B26;padding:8px}
+.mini video{display:block;width:100%;height:100%;object-fit:cover;border-radius:28px;background:var(--cream)}
+.dm-copy{display:flex;flex-direction:column;gap:10px}
+.dm-copy .n{font-size:13px;color:var(--orange);font-weight:700}
+.dm-copy h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.dm-copy p{margin:0;color:var(--ink2);font-size:16px;line-height:1.55}
+@media (max-width:1060px){.demos{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.dm{flex-direction:column;align-items:flex-start}.mini{width:100%;max-width:260px;height:534px;align-self:center}}
 .cta{background:var(--blue);color:#fff;position:relative;overflow:hidden}
 .cta .map{position:absolute;inset:0;width:100%;height:100%}
 .cta .wrap{position:relative}
@@ -159,29 +170,12 @@ footer small{font-size:12px;color:var(--ink3)}
 .toast .tic{width:26px;height:26px;border-radius:7px;background:var(--navy);flex:none}
 .toast b{display:block;font-size:11px}.toast span{display:block;font-size:10px;color:var(--ink3)}
 @media (prefers-reduced-motion:no-preference){
-  .post .shr{animation:shr 10s infinite}
-  .link{transform-origin:left center}.l2{transform-origin:right center}
-  .l1{animation:l1 10s infinite}
-  .toast{animation:toast 10s infinite}
-  .mp.on{animation:pin 10s infinite}
-  .sheet{animation:sheet 10s infinite}
-  .l2{animation:l2 10s infinite}
-  .card{animation:card 10s infinite}
-  .top .pass{animation:pass 10s infinite}
   .tap{animation:tap 6s infinite}
   .app.me b{animation:press 6s infinite}
   .json .ln{animation:type 8s calc(var(--i) * .35s) infinite both}
   .row{animation:row 7s calc(var(--i) * .5s) infinite both}
   .tick{animation:tick 7s infinite both}
 }
-@keyframes shr{0%,4%{opacity:.4}8%,12%{opacity:1;transform:scale(1.06)}16%,100%{opacity:1;transform:none}}
-@keyframes l1{0%,10%{transform:scaleX(0)}20%,92%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-@keyframes toast{0%,18%{opacity:0;transform:translateY(-120%)}22%,34%{opacity:1;transform:none}40%,100%{opacity:0;transform:translateY(-120%)}}
-@keyframes pin{0%,22%{opacity:0;transform:translateY(-60px)}28%{opacity:1;transform:translateY(4px)}31%,92%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes sheet{0%,32%{transform:translateY(105%)}40%,92%{transform:none}100%{transform:translateY(105%)}}
-@keyframes l2{0%,42%{transform:scaleX(0)}50%,92%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-@keyframes card{0%,48%{opacity:0;transform:translateY(12px)}55%,92%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes pass{0%,60%{opacity:0;transform:translateY(16px) rotate(-3deg)}68%,92%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes tap{0%,30%{opacity:0;transform:scale(1.4)}38%{opacity:1;transform:scale(1)}48%,100%{opacity:0;transform:scale(1)}}
 @keyframes press{0%,36%,46%,100%{transform:none}40%{transform:scale(.9)}}
 @keyframes type{0%{clip-path:inset(0 100% 0 0)}8%,85%{clip-path:inset(0 0 0 0)}95%,100%{clip-path:inset(0 100% 0 0)}}
@@ -215,27 +209,21 @@ footer small{font-size:12px;color:var(--ink3)}
       <a class="btn btn-orange store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
       <a class="btn btn-ghost" href="/app">Open the web app</a>
     </div>
-    <div class="stage" role="img" aria-label="A TikTok post shared to Spotted In becomes a pin on the map, with Lucali's details and a shared list called Sonia's visit">
+    <div class="stage">
       <div class="post">
         <div class="vid"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" opacity=".75" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
-        <span class="mono cap">“the calzone at lucali is unreal”</span>
+        <span class="mono cap">“new la cabra location in chelsea”</span>
         <span class="shr">Share → Spotted In</span>
       </div>
       <div class="link l1" aria-hidden="true"></div>
       <div class="phone"><div class="scr">
-        <svg viewBox="0 0 280 600" width="280" height="600" aria-hidden="true"><rect width="280" height="600" fill="#F1EFEA"/><path d="M215 0C200 150 250 300 225 600H280V0Z" fill="#A9D2EE"/><rect x="70" y="140" width="50" height="90" rx="5" fill="#CFE8C2"/><g stroke="#fff" stroke-width="4"><path d="M0 130L215 100M0 210L220 180M0 290L225 260M30 0L60 600M110 0L140 600M180 0L205 600"/></g><path d="M40 600L60 300L120 0" stroke="#FF6319" stroke-width="3" opacity=".5" fill="none"/></svg>
-        <div class="toast" aria-hidden="true"><span class="tic"></span><div><b>Spotted Lucali on the map</b><span>Carroll Gardens · get the calzone</span></div></div>
-        <div class="head"><b>14</b><div><span class="h1">Spots to Try</span><span class="mono h2">NYC · 4 in plan</span></div></div>
-        <span class="mp" style="left:150px;top:150px;background:#FF6B1A"></span>
-        <span class="mp" style="left:40px;top:250px;background:#1F9D6B"></span>
-        <span class="mp on" style="left:96px;top:205px"></span>
-        <div class="sheet"><span class="mono" style="font-size:10px;color:#5A6283">Restaurant · Carroll Gardens</span><span style="font-size:24px;font-weight:800;letter-spacing:-.02em">Lucali</span><span style="font-size:13px">Get the calzone and a plain pie.</span><span style="font-size:12px;display:flex;align-items:center;gap:4px"><span class="line" style="background:#FF6319">F</span><span class="line" style="background:#6CBE45">G</span> 18 min</span></div>
+        <video class="demo-vid" src="/media/hero-demo.mp4" poster="/media/hero-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording of Spotted In: a TikTok about La Cabra is read, pinned on the NYC map, and opened with what to order and how to get there"></video>
       </div></div>
       <div class="link l2" aria-hidden="true"></div>
       <div class="card">
         <span class="mono" style="font-size:11px;color:var(--ink3)">Read from the post · just now</span>
-        <span style="font-size:24px;font-weight:800;letter-spacing:-.02em">Lucali</span>
-        <dl class="kv mono"><dt>Area</dt><dd>Carroll Gardens</dd><dt>Order</dt><dd>Calzone, plain pie</dd><dt>Train</dt><dd><span class="line" style="background:#FF6319">F</span> <span class="line" style="background:#6CBE45">G</span> 18 min</dd></dl>
+        <span style="font-size:24px;font-weight:800;letter-spacing:-.02em">La Cabra</span>
+        <dl class="kv mono"><dt>Type</dt><dd>Coffee shop</dd><dt>Area</dt><dd>Chelsea</dd><dt>Order</dt><dd>Iced latte, croissant</dd><dt>Train</dt><dd><span class="line" style="background:#0039A6">A</span> <span class="line" style="background:#0039A6">C</span> 14 St · 11 min</dd></dl>
       </div>
       <div class="pass">
         <div class="ptop mono"><span>List</span><span>Dec 12 – 14</span></div>
@@ -276,19 +264,44 @@ footer small{font-size:12px;color:var(--ink3)}
         <span class="n mono">02 · Spot</span>
         <h3>It Reads the Post</h3>
         <p>Spotted In watches the video, finds the place and pulls out what to order.</p>
-        <div class="demo"><pre class="json"><span class="ln" style="--i:0"><span class="c">// read from the video</span></span><span class="ln" style="--i:1">{</span><span class="ln" style="--i:2">  <span class="k">"place"</span>: <span class="s">"Lucali"</span>,</span><span class="ln" style="--i:3">  <span class="k">"area"</span>:  <span class="s">"Carroll Gardens"</span>,</span><span class="ln" style="--i:4">  <span class="k">"order"</span>: [<span class="s">"calzone"</span>, <span class="s">"plain pie"</span>],</span><span class="ln" style="--i:5">  <span class="k">"train"</span>: <span class="s">"F, G · 18 min"</span></span><span class="ln" style="--i:6">}</span></pre></div>
+        <div class="demo"><pre class="json"><span class="ln" style="--i:0"><span class="c">// read from the video</span></span><span class="ln" style="--i:1">{</span><span class="ln" style="--i:2">  <span class="k">"place"</span>: <span class="s">"La Cabra"</span>,</span><span class="ln" style="--i:3">  <span class="k">"area"</span>:  <span class="s">"Chelsea"</span>,</span><span class="ln" style="--i:4">  <span class="k">"order"</span>: [<span class="s">"iced latte"</span>, <span class="s">"croissant"</span>],</span><span class="ln" style="--i:5">  <span class="k">"train"</span>: <span class="s">"A, C · 14 St · 11 min"</span></span><span class="ln" style="--i:6">}</span></pre></div>
       </article>
       <article class="step">
         <span class="n mono">03 · Go</span>
         <h3>Plan It, Then Go</h3>
         <p>Build a day, share the list with friends, and mark places as been there.</p>
         <div class="demo"><div class="rows">
-          <div class="row" style="--i:0"><span class="dot" style="background:#E5402B"></span><b>Lucali</b><span class="tick mono">Been there</span></div>
+          <div class="row" style="--i:0"><span class="dot" style="background:#E5402B"></span><b>La Cabra</b><span class="tick mono">Been there</span></div>
           <div class="row" style="--i:1"><span class="dot" style="background:#1B3DB8"></span><b>Books Are Magic</b><span class="t mono">Sat 2:00</span></div>
           <div class="row" style="--i:2"><span class="dot" style="background:#FF6B1A"></span><b>Coffee on Court St</b><span class="t mono">Sat 4:30</span></div>
         </div></div>
       </article>
     </div>
+  </div>
+</section>
+
+<section class="wrap sec" id="demo">
+  <div class="sec-head">
+    <h2>See It in Action</h2>
+    <p>Real recordings from the iPhone app.</p>
+  </div>
+  <div class="demos">
+    <article class="dm">
+      <div class="mini"><video src="/media/explore-demo.mp4" poster="/media/explore-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: swiping through saved spots in Explore"></video></div>
+      <div class="dm-copy">
+        <span class="n mono">Explore</span>
+        <h3>Swipe Through Your Saves</h3>
+        <p>Every spot you’ve saved, as a deck. Skip what you’re not in the mood for and plan the rest.</p>
+      </div>
+    </article>
+    <article class="dm">
+      <div class="mini"><video src="/media/directions-demo.mp4" poster="/media/directions-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: La Cabra's details, what to order, and subway directions"></video></div>
+      <div class="dm-copy">
+        <span class="n mono">Get there</span>
+        <h3>Know What to Order and How to Get There</h3>
+        <p>Open a spot to see what the post said to get, when it closes, and the train or walk from where you are.</p>
+      </div>
+    </article>
   </div>
 </section>
 
