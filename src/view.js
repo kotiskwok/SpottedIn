@@ -2061,23 +2061,23 @@ function Onboarding(v) {
 // How-to tour: five stops on one line (Save, Map, Explore, Plan, Lists), each with a real screenshot from the app.
 // Drawn like Your Account: flat cream page, a transit line for the steps, white cards with hairlines. Swipe or tap Next.
 const TOUR = [
-  { key: 'save', col: '#FF6B1A', label: 'Save', title: 'Save A Spot', img: '/img/tour/save.jpg', alt: 'The Add A Spot sheet with Paste A Link, From A Video and By Name',
+  { key: 'save', col: '#FF6B1A', label: 'Save', title: 'Save A Spot', img: '/img/tour/save.webp', at: 'top', alt: 'The Add A Spot sheet with Paste A Link, From A Video and By Name',
     lines: [['M7 17L17 7M9 7h8v8', 'Share a TikTok, Instagram, Threads or Google Maps post to Spotted In, or tap + and paste the link.'],
       ['M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z', 'AI reads the post, even the video, and fills in the name, address and neighborhood.'],
       ['M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z', 'Check it, pick a category, and it’s pinned on your map.']] },
-  { key: 'map', col: '#1B3DB8', label: 'Map', title: 'Your Map', img: '/img/tour/map.jpg', alt: 'The map of New York with saved spots pinned and category filters on top',
+  { key: 'map', col: '#1B3DB8', label: 'Map', title: 'Your Map', img: '/img/tour/map.webp', at: 'top', alt: 'The map of New York with saved spots pinned and category filters on top',
     lines: [['M4 6h16M7 12h10M10 18h4', 'Filter by category, or tap Open Now to see what’s open right now.'],
       ['M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'Tap a pin for travel time, the nearest subway, hours, price and your notes.'],
       ['M5 12h14M13 6l6 6-6 6', 'Get There shows routes; restaurants get Reserve A Table.']] },
-  { key: 'explore', col: '#7A4FD6', label: 'Explore', title: 'Where To Today?', img: '/img/tour/explore.jpg', alt: 'The Explore deck showing a saved cafe card with skip and plan buttons',
+  { key: 'explore', col: '#7A4FD6', label: 'Explore', title: 'Where To Today?', img: '/img/tour/explore.webp', at: 'top', alt: 'The Explore deck showing a saved cafe card with skip and plan buttons',
     lines: [['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-3.5-3.5', 'Search your spots, or type a vibe like “cozy cafe to work” and tap ✨ Vibe Search.'],
       ['M5 12h14M13 6l6 6-6 6', 'Swipe the deck: right adds a spot to today’s plan, left skips it.'],
       ['M5 12l5 5 9-10', 'Hide spots you’ve visited, and filter by price or neighborhood.']] },
-  { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.jpg', alt: 'A day of stops in order with the subway time between them',
+  { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.webp', at: 'bottom', alt: 'Get There showing the subway ride and walking times to a spot',
     lines: [['M12 5v14M5 12h14', 'Tap + Plan on any spot to add it to your day.'],
       ['M8 6h13M8 12h13M8 18h13', 'Start from home, where you are, or the first stop, then reorder the stops.'],
       ['M5 12h14M13 6l6 6-6 6', 'See the whole route with subway lines and walking times between stops.']] },
-  { key: 'lists', col: '#F45FA0', label: 'Lists', title: 'Lists With Friends', img: '/img/tour/lists.jpg', alt: 'A list drawn as a transit pass, with its dates, spots and the next stop',
+  { key: 'lists', col: '#F45FA0', label: 'Lists', title: 'Lists With Friends', img: '/img/tour/lists.webp', at: 'top', alt: 'A list drawn as a transit pass, with its dates, spots and the next stop',
     lines: [['M12 5v14M5 12h14', 'Make a list for a trip, a birthday or a friend’s visit, with dates if you like.'],
       ['M16 11a3 3 0 1 0 0-.01 M8 11a3 3 0 1 0 0-.01 M3 20a5 5 0 0 1 10 0 M11 20a5 5 0 0 1 10 0', 'Invite friends: they add spots, and you see when they’re editing.'],
       ['M4 8h3l2-3h6l2 3h3v11H4z', 'Give each list a photo; hold a pass to reorder your wallet.']] }
@@ -2109,9 +2109,8 @@ function Tour(v) {
         </button>`)}
       </div>
 
-      <figure style=${S('position:relative;margin:0;flex:none;height:clamp(210px,38vh,400px);border-radius:20px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.09)')}>
-        ${TOUR.map((s, k) => html`<img key=${s.key} src=${s.img} alt=${k === i ? s.alt : ''} aria-hidden=${k === i ? undefined : 'true'} draggable="false" decoding="async" style=${S(`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:${k === i ? 'block' : 'none'}`)}/>`)}
-        <span aria-hidden="true" style=${S(`position:absolute;left:0;right:0;bottom:0;height:6px;background:${t.col}`)}></span>
+      <figure style=${S(`position:relative;margin:0;flex:none;height:clamp(220px,40vh,420px);border-radius:20px;overflow:hidden;background:${tintOf(t.col)}`)}>
+        ${TOUR.map((s, k) => html`<img key=${s.key} src=${s.img} alt=${k === i ? s.alt : ''} aria-hidden=${k === i ? undefined : 'true'} draggable="false" decoding="async" style=${S(`position:absolute;left:50%;${s.at === 'bottom' ? 'bottom:22px' : 'top:22px'};transform:translateX(-50%);width:min(72%,300px);height:auto;filter:drop-shadow(0 14px 22px rgba(16,24,63,.18));display:${k === i ? 'block' : 'none'}`)}/>`)}
       </figure>
 
       <div style=${S('display:flex;align-items:center;gap:10px;padding:0 2px')}>
