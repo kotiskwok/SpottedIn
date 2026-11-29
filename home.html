@@ -149,6 +149,44 @@ footer small{font-size:12px;color:var(--ink3)}
   .nav .navlink{display:none}
   .sec{padding-top:64px;padding-bottom:64px}
 }
+
+/* Looping "how it works" animation. Every element's resting state is the finished frame,
+   so with reduced motion (or no animation support) the page shows the end of the sequence. */
+.json .ln{display:block;white-space:pre}
+.app.me b{position:relative}
+.tap{position:absolute;inset:-6px;border-radius:14px;border:2px solid var(--orange);opacity:0;pointer-events:none}
+.toast{position:absolute;left:10px;right:10px;top:38px;z-index:3;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:14px;padding:9px 10px;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-120%)}
+.toast .tic{width:26px;height:26px;border-radius:7px;background:var(--navy);flex:none}
+.toast b{display:block;font-size:11px}.toast span{display:block;font-size:10px;color:var(--ink3)}
+@media (prefers-reduced-motion:no-preference){
+  .post .shr{animation:shr 10s infinite}
+  .link{transform-origin:left center}.l2{transform-origin:right center}
+  .l1{animation:l1 10s infinite}
+  .toast{animation:toast 10s infinite}
+  .mp.on{animation:pin 10s infinite}
+  .sheet{animation:sheet 10s infinite}
+  .l2{animation:l2 10s infinite}
+  .card{animation:card 10s infinite}
+  .top .pass{animation:pass 10s infinite}
+  .tap{animation:tap 6s infinite}
+  .app.me b{animation:press 6s infinite}
+  .json .ln{animation:type 8s calc(var(--i) * .35s) infinite both}
+  .row{animation:row 7s calc(var(--i) * .5s) infinite both}
+  .tick{animation:tick 7s infinite both}
+}
+@keyframes shr{0%,4%{opacity:.4}8%,12%{opacity:1;transform:scale(1.06)}16%,100%{opacity:1;transform:none}}
+@keyframes l1{0%,10%{transform:scaleX(0)}20%,92%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes toast{0%,18%{opacity:0;transform:translateY(-120%)}22%,34%{opacity:1;transform:none}40%,100%{opacity:0;transform:translateY(-120%)}}
+@keyframes pin{0%,22%{opacity:0;transform:translateY(-60px)}28%{opacity:1;transform:translateY(4px)}31%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes sheet{0%,32%{transform:translateY(105%)}40%,92%{transform:none}100%{transform:translateY(105%)}}
+@keyframes l2{0%,42%{transform:scaleX(0)}50%,92%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes card{0%,48%{opacity:0;transform:translateY(12px)}55%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes pass{0%,60%{opacity:0;transform:translateY(16px) rotate(-3deg)}68%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes tap{0%,30%{opacity:0;transform:scale(1.4)}38%{opacity:1;transform:scale(1)}48%,100%{opacity:0;transform:scale(1)}}
+@keyframes press{0%,36%,46%,100%{transform:none}40%{transform:scale(.9)}}
+@keyframes type{0%{clip-path:inset(0 100% 0 0)}8%,85%{clip-path:inset(0 0 0 0)}95%,100%{clip-path:inset(0 100% 0 0)}}
+@keyframes row{0%{opacity:0;transform:translateX(-10px)}8%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
+@keyframes tick{0%,45%{opacity:0;transform:scale(.6)}52%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -186,6 +224,7 @@ footer small{font-size:12px;color:var(--ink3)}
       <div class="link l1" aria-hidden="true"></div>
       <div class="phone"><div class="scr">
         <svg viewBox="0 0 280 600" width="280" height="600" aria-hidden="true"><rect width="280" height="600" fill="#F1EFEA"/><path d="M215 0C200 150 250 300 225 600H280V0Z" fill="#A9D2EE"/><rect x="70" y="140" width="50" height="90" rx="5" fill="#CFE8C2"/><g stroke="#fff" stroke-width="4"><path d="M0 130L215 100M0 210L220 180M0 290L225 260M30 0L60 600M110 0L140 600M180 0L205 600"/></g><path d="M40 600L60 300L120 0" stroke="#FF6319" stroke-width="3" opacity=".5" fill="none"/></svg>
+        <div class="toast" aria-hidden="true"><span class="tic"></span><div><b>Spotted Lucali on the map</b><span>Carroll Gardens · get the calzone</span></div></div>
         <div class="head"><b>14</b><div><span class="h1">Spots to Try</span><span class="mono h2">NYC · 4 in plan</span></div></div>
         <span class="mp" style="left:150px;top:150px;background:#FF6B1A"></span>
         <span class="mp" style="left:40px;top:250px;background:#1F9D6B"></span>
@@ -227,7 +266,7 @@ footer small{font-size:12px;color:var(--ink3)}
           <span class="url mono">tiktok.com/@…/video/7431…</span>
           <div class="apps">
             <span class="app"><b></b>Messages</span>
-            <span class="app me"><b><svg width="14" height="20" viewBox="0 0 100 150" aria-hidden="true"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"/><circle cx="50" cy="50" r="19" fill="#1B3DB8"/></svg></b>Spotted In</span>
+            <span class="app me"><b><i class="tap" aria-hidden="true"></i><svg width="14" height="20" viewBox="0 0 100 150" aria-hidden="true"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"/><circle cx="50" cy="50" r="19" fill="#1B3DB8"/></svg></b>Spotted In</span>
             <span class="app"><b></b>Notes</span>
             <span class="app"><b></b>Mail</span>
           </div>
@@ -237,22 +276,16 @@ footer small{font-size:12px;color:var(--ink3)}
         <span class="n mono">02 · Spot</span>
         <h3>It Reads the Post</h3>
         <p>Spotted In watches the video, finds the place and pulls out what to order.</p>
-        <div class="demo"><pre class="json"><span class="c">// read from the video</span>
-{
-  <span class="k">"place"</span>: <span class="s">"Lucali"</span>,
-  <span class="k">"area"</span>:  <span class="s">"Carroll Gardens"</span>,
-  <span class="k">"order"</span>: [<span class="s">"calzone"</span>, <span class="s">"plain pie"</span>],
-  <span class="k">"train"</span>: <span class="s">"F, G · 18 min"</span>
-}</pre></div>
+        <div class="demo"><pre class="json"><span class="ln" style="--i:0"><span class="c">// read from the video</span></span><span class="ln" style="--i:1">{</span><span class="ln" style="--i:2">  <span class="k">"place"</span>: <span class="s">"Lucali"</span>,</span><span class="ln" style="--i:3">  <span class="k">"area"</span>:  <span class="s">"Carroll Gardens"</span>,</span><span class="ln" style="--i:4">  <span class="k">"order"</span>: [<span class="s">"calzone"</span>, <span class="s">"plain pie"</span>],</span><span class="ln" style="--i:5">  <span class="k">"train"</span>: <span class="s">"F, G · 18 min"</span></span><span class="ln" style="--i:6">}</span></pre></div>
       </article>
       <article class="step">
         <span class="n mono">03 · Go</span>
         <h3>Plan It, Then Go</h3>
         <p>Build a day, share the list with friends, and mark places as been there.</p>
         <div class="demo"><div class="rows">
-          <div class="row"><span class="dot" style="background:#E5402B"></span><b>Lucali</b><span class="tick mono">Been there</span></div>
-          <div class="row"><span class="dot" style="background:#1B3DB8"></span><b>Books Are Magic</b><span class="t mono">Sat 2:00</span></div>
-          <div class="row"><span class="dot" style="background:#FF6B1A"></span><b>Coffee on Court St</b><span class="t mono">Sat 4:30</span></div>
+          <div class="row" style="--i:0"><span class="dot" style="background:#E5402B"></span><b>Lucali</b><span class="tick mono">Been there</span></div>
+          <div class="row" style="--i:1"><span class="dot" style="background:#1B3DB8"></span><b>Books Are Magic</b><span class="t mono">Sat 2:00</span></div>
+          <div class="row" style="--i:2"><span class="dot" style="background:#FF6B1A"></span><b>Coffee on Court St</b><span class="t mono">Sat 4:30</span></div>
         </div></div>
       </article>
     </div>
