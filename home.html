@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spotted In · Your saved posts, turned into plans</title>
-<meta name="description" content="Share a TikTok, Reel or Threads post. Spotted In finds the place, pins it on your map and saves what to order. Free on iPhone and on the web.">
+<meta name="description" content="Share a TikTok, Reel or Threads post. Spotted In finds the place, pins it on your map and saves what to order. Free on iPhone and the web. Android is coming soon.">
 <meta property="og:title" content="Spotted In · Your saved posts, turned into plans">
 <meta property="og:description" content="Every spot from your feed on one map, with what to order. Plan the day and go with friends.">
 <meta property="og:image" content="https://spottedinapp.com/icons/icon-512.png">
@@ -41,6 +41,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .btn-sm{height:40px;padding:0 16px;font-size:14px;border-radius:8px}
 .store small{display:block;font-size:11px;font-weight:500;line-height:1;opacity:.8}
 .store span{display:block;font-size:17px;line-height:1.1}
+.soon{cursor:default;opacity:.75}
+.btn-onblue{border-color:rgba(255,255,255,.45);color:#fff}
 
 /* Hero: navy, drawn over a faint transit map, with the app in a phone in the middle. */
 .top{background:var(--navy);color:#fff;position:relative;overflow:hidden}
@@ -202,11 +204,12 @@ footer small{font-size:12px;color:var(--ink3)}
 <nav aria-label="Main"><a class="navlink" href="#how">How it works</a><a class="navlink" href="#cities">Cities</a><a class="btn btn-sm btn-yellow" href="/app">Open the app</a></nav>
   </header>
   <section class="wrap hero">
-    <span class="tag mono"><i aria-hidden="true"></i>Now in 6 cities · iPhone and web</span>
+    <span class="tag mono"><i aria-hidden="true"></i>On iPhone and web · Android soon</span>
     <h1>Your Saved Posts, Turned into <em>Plans</em>.</h1>
     <p class="lede">Share a TikTok, Reel or Threads post.<br>Spotted In finds the place, pins it on your map with the closest train and saves what to order.</p>
     <div class="ctas">
       <a class="btn btn-orange store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
+      <span class="btn btn-ghost store soon" aria-label="Google Play: coming soon"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><path d="M1.2.4 11.6 10.9 1.2 21.4c-.4-.2-.7-.7-.7-1.3V1.7c0-.6.3-1.1.7-1.3zM13 9.5l2.9-2.9 3.2 1.8c.9.5.9 1.8 0 2.3l-3.2 1.8L13 9.5zm-.6.6 2.5 2.5L3 19.4l9.4-9.3zM3 1.6l11.9 6.8-2.5 2.5L3 1.6z"/></svg><div><small>Coming soon to</small><span>Google Play</span></div></span>
       <a class="btn btn-ghost" href="/app">Open the web app</a>
     </div>
     <div class="stage">
@@ -217,7 +220,7 @@ footer small{font-size:12px;color:var(--ink3)}
       </div>
       <div class="link l1" aria-hidden="true"></div>
       <div class="phone"><div class="scr">
-        <video class="demo-vid" src="/media/hero-demo.mp4" poster="/media/hero-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording of Spotted In: a TikTok about La Cabra is read, pinned on the NYC map, and opened with what to order and how to get there"></video>
+        <video class="demo-vid" src="/media/hero-demo.mp4" poster="/media/hero-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Spotted In walkthrough: add a spot from a link, see it on the NYC map, swipe through saves in Explore, get subway directions, and share a list"></video>
       </div></div>
       <div class="link l2" aria-hidden="true"></div>
       <div class="card">
@@ -283,11 +286,11 @@ footer small{font-size:12px;color:var(--ink3)}
 <section class="wrap sec" id="demo">
   <div class="sec-head">
     <h2>See It in Action</h2>
-    <p>Real recordings from the iPhone app.</p>
+    <p>Straight from the app.</p>
   </div>
   <div class="demos">
     <article class="dm">
-      <div class="mini"><video src="/media/explore-demo.mp4" poster="/media/explore-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: swiping through saved spots in Explore"></video></div>
+      <div class="mini"><video src="/media/explore-demo.mp4" poster="/media/explore-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Explore: a deck of saved spots, then the nearest one on the map"></video></div>
       <div class="dm-copy">
         <span class="n mono">Explore</span>
         <h3>Swipe Through Your Saves</h3>
@@ -295,7 +298,7 @@ footer small{font-size:12px;color:var(--ink3)}
       </div>
     </article>
     <article class="dm">
-      <div class="mini"><video src="/media/directions-demo.mp4" poster="/media/directions-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: La Cabra's details, what to order, and subway directions"></video></div>
+      <div class="mini"><video src="/media/directions-demo.mp4" poster="/media/directions-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Get There: subway and walking times to La Cabra"></video></div>
       <div class="dm-copy">
         <span class="n mono">Get there</span>
         <h3>Know What to Order and How to Get There</h3>
@@ -310,10 +313,11 @@ footer small{font-size:12px;color:var(--ink3)}
   <div class="wrap">
     <div>
       <h2>Your Next Plan Is Already Saved.</h2>
-      <p>Free on iPhone and on the web.</p>
+      <p>Free on iPhone and the web. Android is coming soon.</p>
     </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <a class="btn btn-dark store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
+      <span class="btn btn-onblue store soon" aria-label="Google Play: coming soon"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true"><path d="M1.2.4 11.6 10.9 1.2 21.4c-.4-.2-.7-.7-.7-1.3V1.7c0-.6.3-1.1.7-1.3zM13 9.5l2.9-2.9 3.2 1.8c.9.5.9 1.8 0 2.3l-3.2 1.8L13 9.5zm-.6.6 2.5 2.5L3 19.4l9.4-9.3zM3 1.6l11.9 6.8-2.5 2.5L3 1.6z"/></svg><div><small>Coming soon to</small><span>Google Play</span></div></span>
       <a class="btn btn-line" href="/app">Open the web app</a>
     </div>
   </div>
