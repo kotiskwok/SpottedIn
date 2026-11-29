@@ -1,16 +1,20 @@
 {
   "name": "nyc-list-ios",
   "private": true,
-  "description": "The My NYC List iPhone app (Capacitor wrapper around the website in the folder above).",
+  "description": "The Spotted In iPhone and Android apps (Capacitor wrapper around the website in the folder above).",
   "scripts": {
     "web": "node scripts/copy-web.mjs",
     "sync": "node scripts/copy-web.mjs && npx cap sync ios",
-    "open": "npx cap open ios"
+    "open": "npx cap open ios",
+    "sync:android": "node scripts/copy-web.mjs && npx cap sync android",
+    "open:android": "npx cap open android",
+    "bundle:android": "node scripts/copy-web.mjs && npx cap sync android && cd android && ./gradlew bundleRelease"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.0",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.0",
     "@capacitor/geolocation": "8.2.4",

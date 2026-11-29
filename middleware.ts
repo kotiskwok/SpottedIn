@@ -10,7 +10,7 @@ const SITE_HOSTS = new Set(['spottedinapp.com', 'www.spottedinapp.com']);
 export default function middleware(request: Request) {
   const url = new URL(request.url);
   if (!SITE_HOSTS.has(url.hostname)) return;
-  // Invite, friend and share links (?join=, ?friend=, ?add=) go to the app.
-  if (/[?&](join|friend|add|url|code|text)=/.test(url.search)) return rewrite(new URL('/index.html' + url.search, request.url));
+  // Invite, friend, referral and share links (?join=, ?friend=, ?ref=, ?add=) go to the app.
+  if (/[?&](join|friend|add|url|code|text|ref)=/.test(url.search)) return rewrite(new URL('/index.html' + url.search, request.url));
   return rewrite(new URL('/home.html', request.url));
 }

@@ -222,6 +222,8 @@ From the iPhone Claude app you can still change the code and the website; only t
 - **Switch:** nothing is blocked until `PLUS_ENFORCE=1` in Vercel. Until then reads are counted only.
 - **App:** `src/plus.js` (loaded before `view.js`): `NYCPlus` (RevenueCat Capacitor plugin on iPhone), `plusVals()`, `PlusSheet` (the paywall) and `PlusRow` (Your Account → Get Spotted In Plus). Any AI answer with `plus` opens the paywall (`plusHit`). The list limit wraps `openNewTrip` and `createTrip` and is checked in the app only.
 - **Buying:** iPhone = Apple in-app purchase through RevenueCat (`@revenuecat/purchases-capacitor` in `native/package.json`, public key `revenueCatIos` in `config.js`). Website = RevenueCat Web Purchase Link (`PLUS_WEB_LINK`), with **I Paid. Turn On Plus** to refresh. The RevenueCat app user id is always the Supabase user id.
+- **Free Plus for people Kotis picks** (`supabase/referrals.sql`): beta testers go in `nyc_plus_comps` by email (`insert into public.nyc_plus_comps (email, note) values ('friend@example.com', 'Beta tester');`, optional `until` date). **Plus codes** for friends live in `nyc_plus_codes` (`insert into public.nyc_plus_codes (code, note, uses_left, months) values ('BESTIES', 'Best friends', 5, null);`); using one adds the person's email to `nyc_plus_comps`. Both work without RevenueCat (`plusOf` checks `comp` from `nyc_ai_used` first).
+- **Invite codes ("Give 3, Get 3"):** everyone gets a 6-letter code (`nyc_ref_code()`) and the link `/?ref=CODE` (kept in `localStorage['nycList.ref']` and used after sign-in; `middleware.ts` sends `?ref=` to the app). A new account (under 14 days old) that uses a code gets 3 extra AI reads this month, and so does the inviter (up to 10 invites a month). Extra reads are `nyc_ai_usage.bonus`. One code box in the Plus sheet takes both kinds (`nyc_code_redeem`).
 - **Vercel variables:** `REVENUECAT_SECRET_KEY`, `PLUS_WEB_LINK`, `PLUS_ENFORCE`, optional `PLUS_FREE_AI` (10) and `PLUS_FAIR_AI` (500).
 
 ### Default categories
@@ -265,6 +267,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 | `OPENAI_API_KEY` | ✅ set | Hearing what's said in videos and reels |
 | `MAPKIT_TEAM_ID`, `MAPKIT_KEY_ID`, `MAPKIT_PRIVATE_KEY` | ✅ set | Apple Maps base map |
 | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | ✅ set (key `3Q9S8GYR2F`) | List notifications. developer.apple.com → Keys → + → Apple Push Notifications service; Team ID comes from `MAPKIT_TEAM_ID`. |
+| `FCM_SERVICE_ACCOUNT` | not set yet | Android list notifications. Firebase → Project settings → Service accounts → Generate new private key; paste the whole JSON. |
 | `SUPABASE_SERVICE_ROLE_KEY` | not needed | Delete My Account works through `supabase/delete-account.sql` with the person's own sign-in. The key is only an optional fallback. |
 
 - **Public values** (safe, in `config.js` and as fallbacks in `api/_shared.js`): the Supabase URL and the publishable key `sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg`.
@@ -426,7 +429,7 @@ Screenshots are the best!
 ```
 - Apps with posts from other people (reviews) need report/block (built) and terms of use that forbid abusive content (`terms.html`, agreed to at sign-up).
 
-- **Current build number:** 26 (`CURRENT_PROJECT_VERSION`; New Jersey map, Coming Soon cities and the one-time AI permission prompt). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 26 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
+- **Current build number:** 27 (`CURRENT_PROJECT_VERSION`; everything up to 2026-11-29: New Jersey map, Coming Soon cities, the one-time AI permission prompt, QR codes on list passes, Spotted In Plus (inert until `PLUS_ENFORCE=1`) and the Android app's shared code). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 27 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
 
 ### Shipping a new build
 1. **Bump the build number** (Claude, in the repo): `CURRENT_PROJECT_VERSION` in `native/ios/App/App.xcodeproj/project.pbxproj`, all six lines. Push it.
@@ -440,27 +443,18 @@ Changes only in `api/` or `data/routes/` go live right away without a new build.
 
 ---
 
-## 8b. Android app (Google Play), planned, not built yet
+## 8b. Android app (Google Play)
 
-The plan is to publish Spotted In on Google Play from the same code, using Capacitor's Android platform next to the iPhone one.
+The same code as the iPhone app, with Capacitor's Android platform in `native/android/`. Full steps: `native/ANDROID.md` (build, upload key, Firebase, Plus on Google Play) and `native/PLAY_STORE.md` (listing, data safety, content rating).
 
-### What Claude builds (in the repo)
-- **`native/android/`**: `npx cap add android`, package id `com.kotiskwok.nyclist`, same app name, icon and launch screen, portrait.
-- **Share → Spotted In on Android:** an intent filter for shared text/links in `AndroidManifest.xml` plus a small plugin that hands the link to the app (the Android version of the iPhone share inbox). The ticket card is iPhone-only; Android shows a short "Saved To Spotted In" toast instead.
-- **`src/native.js`:** make location, haptics, status bar and the share inbox work on Android too (`Capacitor.getPlatform()` checks).
-- **A GitHub Action** that builds the signed `.aab` (the file Google Play wants), so no Android Studio is needed. It reads the signing key from GitHub secrets.
-- Version code in `native/android/app/build.gradle` (`versionCode`), bumped for each upload, like `CURRENT_PROJECT_VERSION` on iPhone.
-
-### What Kotis does
-- Make the Google Play developer account ($25 one-time, ID verification).
-- Create the upload signing key and add it and its password to GitHub → Settings → Secrets (Claude gives the exact commands but never handles the key or password).
-- Upload the first `.aab` in Play Console (Claude can then fill in the listing, privacy form and content rating in the built-in browser).
-
-### Google Play's testing rule
-New personal developer accounts must run a **closed test with at least 12 testers for 14 days in a row** before the app can go to production. Testers need an Android phone and must opt in through the Play test link. Android friends act as the Friends Beta for Android.
-
-### Listing
-Reuse `native/APP_STORE.md` text and `privacy.html` / `support.html`. Play also needs a 512² icon, a 1024×500 feature graphic and phone screenshots (Claude can make these). Data safety answers match the App Store privacy answers.
+- **Package** `com.kotiskwok.nyclist`, name Spotted In, the same icon and blue launch screen, portrait, Android 7+ (API 24), targets API 36.
+- **Share → Spotted In:** a `SEND text/plain` intent filter on `MainActivity`; `AppGroupPlugin.java` (the Android twin of `AppGroupPlugin.swift`, same methods) keeps the link until the app takes it with `takeLinks`, and Add A Spot opens with it. No share extension or ticket card on Android; the app opens.
+- **Saved sign-in:** `AppGroup.keep/recall/forget` use the app's private storage.
+- **Back button:** `backPressed()` in `logic.js` closes the top sheet, then goes back to the map, then leaves the app (`src/native.js`).
+- **Plus:** Google Play Billing through RevenueCat, public key `revenueCatAndroid` in `config.js`. Same entitlement **plus** and the same app user id, so one purchase counts on the website too. Wording ("Google Play", "Google account") comes from `NYCPlus.store`.
+- **List notifications:** Firebase Cloud Messaging (`api/_fcm.js`, called from `account.js` next to APNs). Needs `native/android/app/google-services.json` in the build and `FCM_SERVICE_ACCOUNT` in Vercel. Tokens are saved with platform `android`. Without Firebase the app never asks for a token (`AppGroup.pushReady`).
+- **Builds:** `npm run sync:android` + Android Studio, or GitHub **Actions → Build Android app** for a signed `.aab` (secrets listed in `native/ANDROID.md`). Bump `versionCode` in `native/android/app/build.gradle` for each upload (the Action uses its run number).
+- **Google Play's testing rule:** new personal developer accounts must run a **closed test with at least 12 testers for 14 days in a row** before production.
 
 ---
 
