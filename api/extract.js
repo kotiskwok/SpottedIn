@@ -13,6 +13,7 @@
 //   SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY (optional) default to the values in config.js
 
 const { cors, send, requireUser, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj } = require('./_shared');
+const { aiGate } = require('./_plus');
 const G = require('./_gmaps');
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const UA_BOT = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
@@ -398,6 +399,7 @@ module.exports = async (req, res) => {
   // From the iPhone's share sheet: no sign-in, only this phone's share key (see share.js).
   if (body && body.share_key) return require('./_share')(req, res, body, extractCore);
   if (!(await requireUser(req, res))) return;
+  if (!(await aiGate(req, res))) return; // Spotted In Plus: free AI reads a month (api/_plus.js)
   const [status, json] = await extractCore(body);
   send(res, status, json);
 };

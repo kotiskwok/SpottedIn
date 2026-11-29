@@ -1,5 +1,6 @@
 // POST /api/account  Account things that need the server, in one function (Vercel's plan allows 12).
 //   ?do=delete (also reached at /api/delete-account by a vercel.json rewrite) → Delete My Account, see _delete.js.
+//   { action: 'plus' } → Spotted In Plus status: { plus, used, limit, lists, enforce, web, … } (see _plus.js).
 //   { action: 'notify', trip, names: ['Lucali', …], day? } → tells everyone else on a shared list, with an iPhone
 //      notification, that you added spots: "Sonia added Lucali to Day 1". Uses only the caller's own sign-in:
 //      nyc_push_targets() (supabase/push.sql) hands back the other members' phones, and only for a list the caller is on.
@@ -61,6 +62,7 @@ module.exports = async (req, res) => {
   if (url.searchParams.get('do') === 'delete') return require('./_delete')(req, res, user);
   let body; try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
   if (body && body.action === 'delete') return require('./_delete')(req, res, user);
+  if (body && body.action === 'plus') return send(res, 200, await require('./_plus').status(req, user, !!body.fresh));
   if (body && body.action === 'notify') {
     try { return await notify(req, res, user, body); } catch (e) { return send(res, 200, { sent: 0, reason: 'error' }); }
   }
