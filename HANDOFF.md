@@ -324,7 +324,7 @@ Endpoints check the caller's Supabase token, except `photo`, `geocode`, `bus` an
 ## 8. iPhone app
 
 - **Capacitor 8** project in `native/`. Bundle IDs `com.kotiskwok.nyclist` (app) and `com.kotiskwok.nyclist.share` (Share extension). Team `KQ79GMTSY2`. iOS 15+, iPhone, portrait. App group `group.com.kotiskwok.nyclist`, URL scheme `nyclist://`.
-- The app bundles its own copy of the website (`native/www` → `native/ios/App/App/public`). In the app `NATIVE` is true: use `API('/api/...')` for server calls and `SITE()` for shareable links.
+- The app bundles its own copy of the website (`native/www` → `native/ios/App/App/public`). In the app `NATIVE` is true: use `API('/api/...')` for server calls and `SITE()` for shareable links. `SITE()` uses `linkUrl` in `config.js` (www.spottedinapp.com) in the app and on *.vercel.app, so invites, their QR codes, friend links and public maps always show the spottedinapp.com address; `/api` calls still go to `siteUrl`.
 - **`src/native.js`:** native location, share sheet, status bar style (`NYCNative.statusBar(dark)`), haptics (`NYCNative.tap()`), the share inbox (`AppGroup.takeLinks`), and telling the share card the current map (`NYCNative.setCity`).
 - **Share extension:** `native/ios/App/ShareExtension/ShareViewController.swift` (SwiftUI ticket card, iOS 15 APIs only). Links wait in the app group under `pendingLinks`; the current map's short name under `currentCity` (`AppGroupPlugin.swift`).
 - **Icon and launch screen:** `AppIcon.appiconset/AppIcon-512@2x.png` (1024², no transparency), `Splash.imageset` (2732²); website icons in `icons/`.

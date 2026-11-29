@@ -7,5 +7,7 @@ window.NYC_CONFIG = {
   supabaseUrl: 'https://octgaltlmqwcqewbxocb.supabase.co',
   supabaseAnonKey: 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg',
   // The live website. The iPhone app calls its /api functions and uses it for invite and email links.
-  siteUrl: 'https://nyc-lovat.vercel.app'
+  siteUrl: 'https://nyc-lovat.vercel.app',
+  // The address used in shared links and QR codes (from the iPhone app and the vercel.app addresses).
+  linkUrl: 'https://www.spottedinapp.com'
 };
