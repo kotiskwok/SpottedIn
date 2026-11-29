@@ -236,15 +236,3 @@ function PlusSheet(v) {
   </div>`;
 }
 
-// The Your Account row that opens it: "Spotted In Plus · 4 of 10 free AI reads used this month".
-function PlusRow(v) {
-  const a = v.plusAcct; if (!a) return null;
-  return html`<button onClick=${a.open} style=${S(`${ROW};min-height:56px;border-radius:18px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:12px;color:#10183F;font-family:inherit;cursor:pointer;text-align:left`)}>
-    <span style=${S('width:34px;height:34px;flex:none;border-radius:50%;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center')}>${Ico('M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.4 9.3l6-.7z', 18, 'currentColor', 2.2)}</span>
-    <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
-      <span style=${S('font-size:15px;font-weight:800')}>${a.on ? 'Spotted In Plus' : 'Get Spotted In Plus'}</span>
-      <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>${a.sub}</span>
-    </span>
-    ${Ico('M9 6l6 6-6 6', 16, '#4A5275', 2.4)}
-  </button>`;
-}
