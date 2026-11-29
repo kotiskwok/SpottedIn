@@ -1758,7 +1758,7 @@ const acHair = () => html`<div aria-hidden="true" style=${S('height:1px;margin-l
 const acRow = (label, value, action, onClick, opts) => {
   const o = opts || {}, inner = html`
     <span style=${S(`flex:none;font-size:15px;font-weight:800;color:${o.color || '#10183F'}`)}>${label}</span>
-    <span style=${S(`flex:1;min-width:0;text-align:right;${MONO};font-size:12.5px;font-weight:600;color:#4A5275;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${value}</span>
+    <span style=${S(`flex:1;min-width:0;text-align:right;font-size:14px;font-weight:600;color:#4A5275;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${value}</span>
     ${action}`;
   const st = S(`min-height:52px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:${o.open ? 'rgba(16,24,63,.035)' : 'transparent'};font-family:inherit;text-align:left;color:#10183F;${onClick ? 'cursor:pointer' : ''}`);
   return onClick ? html`<button onClick=${onClick} aria-expanded=${o.expand == null ? undefined : !!o.open} style=${st}>${inner}</button>` : html`<div style=${st}>${inner}</div>`;
@@ -1793,12 +1793,12 @@ function AccountSheet(v) {
           ${Avatar(v.avatarSrc, v.avatarInitial, 60, '#1B3DB8', 'border:2px solid rgba(255,255,255,.9)')}
           <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:5px')}>
             <span style=${S('font-size:21px;line-height:1.1;font-weight:900;letter-spacing:-.3px;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${a.name || 'Add Your Name'}</span>
-            <span style=${S(`${MONO};font-size:13px;font-weight:700;color:#FFC425;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${uname || 'No username yet'}</span>
+            <span style=${S('font-size:14.5px;font-weight:800;color:#FFC425;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${uname || 'No username yet'}</span>
           </div>
         </div>
         <div style=${S('display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding-top:12px;border-top:1.5px dashed rgba(255,255,255,.22)')}>
-          <span style=${S('display:flex;flex-direction:column;gap:3px;min-width:0')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>SIGNED IN AS</span><span style=${S(`${MONO};font-size:12px;font-weight:600;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`)}>${a.email || v.syncEmail}</span></span>
-          ${a.since && html`<span style=${S('display:flex;flex-direction:column;gap:3px;text-align:right')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>MEMBER SINCE</span><span style=${S(`${MONO};font-size:12px;font-weight:600;color:#FFFFFF`)}>${a.since}</span></span>`}
+          <span style=${S('display:flex;flex-direction:column;gap:3px;min-width:0')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>SIGNED IN AS</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${a.email || v.syncEmail}</span></span>
+          ${a.since && html`<span style=${S('display:flex;flex-direction:column;gap:3px;text-align:right')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>MEMBER SINCE</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF')}>${a.since}</span></span>`}
         </div>
         <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;bottom:0;height:6px;display:flex')}>${AC_LINE.map(c => html`<span key=${c} style=${S(`flex:1;background:${c}`)}></span>`)}</div>
       </section>
