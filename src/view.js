@@ -2055,61 +2055,84 @@ function Onboarding(v) {
   </div>`;
 }
 
-// How-to tour: five short cards (Save, Map, Explore, Plan, Lists). Swipe or tap Next; Skip closes it.
+// How-to tour: five stops on one line (Save, Map, Explore, Plan, Lists), each with a real screenshot from the app.
+// Drawn like Your Account: flat cream page, a transit line for the steps, white cards with hairlines. Swipe or tap Next.
 const TOUR = [
-  { key: 'save', col: '#FF6B1A', icon: 'M12 5v14M5 12h14', kicker: 'STEP 1 · SAVE', a: 'Save', b: 'A Spot',
+  { key: 'save', col: '#FF6B1A', label: 'Save', title: 'Save A Spot', img: '/img/tour/save.jpg', alt: 'The Add A Spot sheet with Paste A Link, From A Video and By Name',
     lines: [['M7 17L17 7M9 7h8v8', 'Share a TikTok, Instagram, Threads or Google Maps post to Spotted In, or tap + and paste the link.'],
       ['M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z', 'AI reads the post, even the video, and fills in the name, address and neighborhood.'],
       ['M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z', 'Check it, pick a category, and it’s pinned on your map.']] },
-  { key: 'map', col: '#1B3DB8', icon: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5', kicker: 'STEP 2 · MAP', a: 'Your', b: 'Map',
+  { key: 'map', col: '#1B3DB8', label: 'Map', title: 'Your Map', img: '/img/tour/map.jpg', alt: 'The map of New York with saved spots pinned and category filters on top',
     lines: [['M4 6h16M7 12h10M10 18h4', 'Filter by category, or tap Open Now to see what’s open right now.'],
       ['M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'Tap a pin for travel time, the nearest subway, hours, price and your notes.'],
       ['M5 12h14M13 6l6 6-6 6', 'Get There shows routes; restaurants get Reserve A Table.']] },
-  { key: 'explore', col: '#7A4FD6', icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M15.5 8.5l-2 5-5 2 2-5z', kicker: 'STEP 3 · EXPLORE', a: 'Where', b: 'To Today?',
+  { key: 'explore', col: '#7A4FD6', label: 'Explore', title: 'Where To Today?', img: '/img/tour/explore.jpg', alt: 'The Explore deck showing a saved cafe card with skip and plan buttons',
     lines: [['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-3.5-3.5', 'Search your spots, or type a vibe like “cozy cafe to work” and tap ✨ Vibe Search.'],
       ['M5 12h14M13 6l6 6-6 6', 'Swipe the deck: right adds a spot to today’s plan, left skips it.'],
       ['M5 12l5 5 9-10', 'Hide spots you’ve visited, and filter by price or neighborhood.']] },
-  { key: 'plan', col: '#1F9D6B', icon: 'M6 18a2.5 2.5 0 1 0 0-.01 M18 6a2.5 2.5 0 1 0 0-.01 M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5', kicker: 'STEP 4 · PLAN', a: 'Plan', b: 'Your Day',
+  { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.jpg', alt: 'A day of stops in order with the subway time between them',
     lines: [['M12 5v14M5 12h14', 'Tap + Plan on any spot to add it to your day.'],
       ['M8 6h13M8 12h13M8 18h13', 'Start from home, where you are, or the first stop, then reorder the stops.'],
       ['M5 12h14M13 6l6 6-6 6', 'See the whole route with subway lines and walking times between stops.']] },
-  { key: 'lists', col: '#F45FA0', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z', kicker: 'STEP 5 · LISTS', a: 'Lists', b: 'With Friends',
+  { key: 'lists', col: '#F45FA0', label: 'Lists', title: 'Lists With Friends', img: '/img/tour/lists.jpg', alt: 'A list drawn as a transit pass, with its dates, spots and the next stop',
     lines: [['M12 5v14M5 12h14', 'Make a list for a trip, a birthday or a friend’s visit, with dates if you like.'],
       ['M16 11a3 3 0 1 0 0-.01 M8 11a3 3 0 1 0 0-.01 M3 20a5 5 0 0 1 10 0 M11 20a5 5 0 0 1 10 0', 'Invite friends: they add spots, and you see when they’re editing.'],
       ['M4 8h3l2-3h6l2 3h3v11H4z', 'Give each list a photo; hold a pass to reorder your wallet.']] }
 ];
 function Tour(v) {
-  const i = v.tourStep, last = i === TOUR.length - 1, t = TOUR[i];
+  const i = v.tourStep, last = i === TOUR.length - 1, t = TOUR[i], nx = TOUR[i + 1];
   let x0 = null;
   const down = e => { x0 = e.clientX; }, up = e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (dx < -40 && !last) v.tourGo(i + 1); else if (dx > 40 && i > 0) v.tourGo(i - 1); };
+  // A subway-style bullet: a solid circle in the step's color with its number.
+  const bullet = (s, k, px) => html`<span aria-hidden="true" style=${S(`width:${px}px;height:${px}px;flex:none;border-radius:50%;background:${s.col};color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:${Math.round(px * .5)}px;font-weight:900;line-height:1`)}>${k + 1}</span>`;
   return html`
   <div data-screen-label="How To" role="dialog" aria-modal="true" aria-label="How To Use Spotted In" class="noscroll" onPointerDown=${down} onPointerUp=${up}
-    style=${S(`position:absolute;inset:0;z-index:1270;background:var(--bgfx);overflow-y:auto;padding:${T(56)} 20px ${B(28)};display:flex;flex-direction:column;gap:18px;color:#10183F;touch-action:pan-y`)}>
-    <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
-      <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#4A5275`)}>${v.tourFirst ? 'WELCOME, ' + v.tourName.toUpperCase() + ' · QUICK TOUR' : 'HOW TO USE SPOTTED IN'}</span>
-      <button onClick=${v.tourClose} style=${S('height:36px;padding:0 14px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer')}>${last ? 'Close' : 'Skip'}</button>
-    </div>
-    <div role="tablist" aria-label="Tour Steps" style=${S('display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.07)')}>
-      ${TOUR.map((s, k) => html`<button key=${s.key} role="tab" aria-selected=${k === i} aria-label=${s.a + ' ' + s.b} onClick=${() => v.tourGo(k)} style=${S(`height:40px;border:0;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:${k === i ? s.col : 'transparent'};color:${k === i ? '#FFFFFF' : '#4A5275'};box-shadow:${k === i ? '0 4px 10px rgba(16,24,63,.16)' : 'none'}`)}>${Ico(s.icon, 18, 'currentColor', 2.3)}</button>`)}
-    </div>
-    <div key=${t.key} style=${S(`position:relative;flex:none;height:210px;border-radius:30px;overflow:hidden;background:${t.col};display:flex;align-items:center;justify-content:center;box-shadow:0 18px 36px rgba(16,24,63,.18)`)}>
-      <span aria-hidden="true" style=${S(`position:absolute;inset:0;${SHEEN}`)}></span>
-      <span style=${S('position:relative;width:96px;height:96px;border-radius:50%;background:#FFFFFF38;border:1px solid #FFFFFF80;display:flex;align-items:center;justify-content:center;color:#FFFFFF')}>${Ico(t.icon, 44, '#FFFFFF', 2.2)}</span>
-      <span style=${S(`position:absolute;left:16px;top:14px;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.9)`)}>${t.kicker}</span>
-      <span style=${S(`position:absolute;right:16px;top:14px;${MONO};font-size:10.5px;font-weight:700;color:rgba(255,255,255,.9)`)}>${String(i + 1).padStart(2, '0')} / 05</span>
-    </div>
-    <h1 style=${S('margin:4px 2px 0;font-size:38px;line-height:1;letter-spacing:-1.5px;color:#10183F')}><span style=${S('font-weight:900;font-style:italic')}>${t.a}</span> <span style=${S('font-weight:200')}>${t.b}</span></h1>
-    <div style=${S('display:flex;flex-direction:column;gap:10px')}>
-      ${t.lines.map(([ic, txt], k) => html`
-      <div key=${k} class="lg" style=${S(`${ROW};border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:12px`)}>
-        <span style=${S(`width:36px;height:36px;flex:none;border-radius:50%;background:${tintOf(t.col)};color:${inkOf(t.col)};display:flex;align-items:center;justify-content:center`)}>${Ico(ic, 18, 'currentColor', 2.3)}</span>
-        <span style=${S('flex:1;min-width:0;font-size:14.5px;line-height:1.4;font-weight:600;color:#10183F')}>${Lines(txt)}</span>
-      </div>`)}
-    </div>
-    <div style=${S('margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:6px')}>
-      ${i > 0 && html`<button onClick=${() => v.tourGo(i - 1)} aria-label="Back" style=${S('width:58px;height:58px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${Ico(BACK, 20, 'currentColor', 2.4)}</button>`}
-      <button onClick=${last ? v.tourClose : () => v.tourGo(i + 1)} style=${S('flex:1;min-width:0;height:58px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:17px;font-weight:900;font-style:italic;cursor:pointer;text-align:left;padding-left:24px')}>${last ? 'Start Spotting' : 'Next: ' + TOUR[i + 1].a + ' ' + TOUR[i + 1].b}</button>
-      <button onClick=${last ? v.tourClose : () => v.tourGo(i + 1)} aria-label=${last ? 'Start Spotting' : 'Next'} style=${S('width:58px;height:58px;flex:none;border-radius:50%;border:0;background:#FF6B1A;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(255,107,26,.3)')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.6)}</button>
+    style=${S(`position:absolute;inset:0;z-index:1270;background:#FFF3DF;overflow-y:auto;padding:${T(52)} 16px ${B(24)};display:flex;flex-direction:column;gap:14px;color:#10183F;touch-action:pan-y`)}>
+    <div style=${S('width:100%;max-width:520px;margin:0 auto;flex:1 0 auto;display:flex;flex-direction:column;gap:14px')}>
+      <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
+        <div style=${S('display:flex;flex-direction:column;gap:4px;min-width:0')}>
+          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>${v.tourFirst ? 'QUICK TOUR · 5 STOPS' : 'SPOTTED IN · GUIDE'}</span>
+          <h2 style=${S('margin:0;font-size:26px;line-height:1.05;letter-spacing:-.6px;font-weight:900;color:#10183F')}>${v.tourFirst ? 'Welcome, ' + v.tourName : 'How To Use Spotted In'}</h2>
+        </div>
+        <button onClick=${v.tourClose} style=${S(acBtn(last ? '#10183F' : 'rgba(16,24,63,.08)', last ? '#FFFFFF' : '#10183F'))}>${last ? 'Done' : 'Skip'}</button>
+      </div>
+
+      <div role="tablist" aria-label="Tour Steps" style=${S('position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-top:2px')}>
+        <span aria-hidden="true" style=${S('position:absolute;left:10%;right:10%;top:15px;height:3px;border-radius:2px;background:rgba(16,24,63,.14)')}></span>
+        <span aria-hidden="true" style=${S(`position:absolute;left:10%;top:15px;height:3px;border-radius:2px;background:#10183F;width:${i * 20}%;transition:width .25s ease`)}></span>
+        ${TOUR.map((s, k) => html`<button key=${s.key} role="tab" aria-selected=${k === i} aria-label=${s.title} onClick=${() => v.tourGo(k)} style=${S('position:relative;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit')}>
+          ${k === i ? bullet(s, k, 30) : html`<span aria-hidden="true" style=${S(`margin:5px 0;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:${k < i ? s.col : '#FFFFFF'};border:3px solid ${k < i ? s.col : 'rgba(16,24,63,.22)'}`)}></span>`}
+          <span style=${S(`font-size:11.5px;font-weight:800;color:${k === i ? '#10183F' : '#6A7090'}`)}>${s.label}</span>
+        </button>`)}
+      </div>
+
+      <figure style=${S('position:relative;margin:0;flex:none;height:clamp(210px,38vh,400px);border-radius:20px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.09)')}>
+        ${TOUR.map((s, k) => html`<img key=${s.key} src=${s.img} alt=${k === i ? s.alt : ''} aria-hidden=${k === i ? undefined : 'true'} draggable="false" decoding="async" style=${S(`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:${k === i ? 'block' : 'none'}`)}/>`)}
+        <span aria-hidden="true" style=${S(`position:absolute;left:0;right:0;bottom:0;height:6px;background:${t.col}`)}></span>
+      </figure>
+
+      <div style=${S('display:flex;align-items:center;gap:10px;padding:0 2px')}>
+        ${bullet(t, i, 30)}
+        <h1 style=${S('margin:0;flex:1;min-width:0;font-size:26px;line-height:1.05;letter-spacing:-.6px;font-weight:900;color:#10183F')}>${t.title}</h1>
+        <span style=${S(`${MONO};flex:none;font-size:12px;font-weight:700;color:#4A5275`)}>${i + 1} / ${TOUR.length}</span>
+      </div>
+
+      <div style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.09);border-radius:18px;overflow:hidden;display:flex;flex-direction:column')}>
+        ${t.lines.map(([ic, txt], k) => html`
+        ${k > 0 && html`<div aria-hidden="true" style=${S('height:1px;margin-left:56px;background:rgba(16,24,63,.08)')}></div>`}
+        <div key=${k} style=${S('padding:11px 14px;display:flex;align-items:center;gap:12px')}>
+          <span style=${S(`width:30px;height:30px;flex:none;border-radius:9px;background:${tintOf(t.col)};color:${inkOf(t.col)};display:flex;align-items:center;justify-content:center`)}>${Ico(ic, 16, 'currentColor', 2.3)}</span>
+          <span style=${S('flex:1;min-width:0;font-size:14px;line-height:1.4;font-weight:600;color:#10183F')}>${Lines(txt)}</span>
+        </div>`)}
+      </div>
+
+      <div style=${S('margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:4px')}>
+        ${i > 0 && html`<button onClick=${() => v.tourGo(i - 1)} aria-label="Back" style=${S('width:54px;height:54px;flex:none;border-radius:50%;border:1.5px solid rgba(16,24,63,.16);background:transparent;color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${Ico(BACK, 20, 'currentColor', 2.4)}</button>`}
+        <button onClick=${last ? v.tourClose : () => v.tourGo(i + 1)} style=${S(`flex:1;min-width:0;height:54px;border-radius:999px;border:0;background:${last ? '#FF6B1A' : '#10183F'};color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 22px`)}>
+          <span style=${S('overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${last ? 'Start spotting' : 'Next: ' + nx.label.toLowerCase()}</span>
+          <span aria-hidden="true" style=${S(`width:36px;height:36px;flex:none;border-radius:50%;background:${last ? '#FFFFFF' : nx.col};color:${last ? '#FF6B1A' : '#FFFFFF'};display:flex;align-items:center;justify-content:center`)}>${Ico('M5 12h14M13 6l6 6-6 6', 18, 'currentColor', 2.6)}</span>
+        </button>
+      </div>
     </div>
   </div>`;
 }
