@@ -9,7 +9,7 @@
 <meta property="og:description" content="Every spot from your feed on one map, with what to order. Plan the day and go with friends.">
 <meta property="og:image" content="https://spottedinapp.com/icons/icon-512.png">
 <meta property="og:url" content="https://spottedinapp.com/">
-<meta name="theme-color" content="#FFF3DF">
+<meta name="theme-color" content="#10183F">
 <meta name="apple-itunes-app" content="app-id=6828702049">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -20,69 +20,311 @@
 (function(){var q=location.search,h=location.hash;if(/[?&](join|friend|add|url|code|text)=/.test(q)||/access_token=|error_description=|type=(signup|recovery|magiclink)/.test(h))location.replace('/app'+q+h);})();
 </script>
 <style>
+/* Landing page. Same palette and type as the app (src/view.js, index.html), drawn flat:
+   hairline borders, small radii, no blur, no glow backdrops. */
+:root{--navy:#10183F;--blue:#1B3DB8;--orange:#FF6B1A;--yellow:#FFC425;--pink:#F45FA0;--cream:#FFF3DF;--paper:#FFFBF3;--ink2:#3C4466;--ink3:#5A6283;--line:rgba(16,24,63,.14);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:#FFF3DF;-webkit-font-smoothing:antialiased}
-a{color:#1B3DB8}a:hover{color:#10183F}
-a:focus-visible,button:focus-visible{outline:3px solid #1B3DB8;outline-offset:3px}
-@media (max-width: 960px){
-  .hero,.steps{grid-template-columns:minmax(0,1fr)!important}
-  .passes{height:430px!important;transform:scale(.82);transform-origin:top left;width:122%}
-  .cta{padding:36px!important}
+body{margin:0;background:var(--cream);color:var(--navy);font-family:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}a:hover{color:var(--navy)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 40px}
+.mono{font-family:var(--mono)}
+.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}
+.nav nav{display:flex;align-items:center;gap:28px;font-size:15px;font-weight:600}
+.nav nav a{color:var(--navy);text-decoration:none}
+.nav nav a:hover{color:var(--blue)}
+.nav nav a.btn-dark,.nav nav a.btn-dark:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 22px;border-radius:10px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap;border:1px solid transparent;transition:background .15s,border-color .15s}
+.btn-dark{background:var(--navy);color:#fff}.btn-dark:hover{background:#1E2A63;color:#fff}
+.btn-line{border-color:rgba(16,24,63,.3);color:var(--navy);background:var(--paper)}.btn-line:hover{border-color:var(--navy);color:var(--navy)}
+.btn-sm{height:40px;padding:0 16px;font-size:14px;border-radius:8px}
+.store small{display:block;font-size:11px;font-weight:500;line-height:1;opacity:.8}
+.store span{display:block;font-size:17px;line-height:1.1}
+
+/* Hero: navy, drawn over a faint transit map, with the app in a phone in the middle. */
+.top{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+.top .map{position:absolute;inset:0;width:100%;height:100%}
+.top .nav{position:relative;border-bottom:1px solid rgba(255,255,255,.1)}
+.top .nav nav a{color:#D8DCEF}.top .nav nav a:hover{color:#fff}
+.top .nav a[aria-label] > span > span:last-child{background:#FFC425!important;color:#10183F!important}
+.btn-yellow,.nav nav a.btn-yellow{background:var(--yellow);color:var(--navy)}.btn-yellow:hover,.nav nav a.btn-yellow:hover{background:#FFD45C;color:var(--navy)}
+.btn-orange{background:var(--orange);color:var(--navy)}.btn-orange:hover{background:#FF8440;color:var(--navy)}
+.btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}.btn-ghost:hover{border-color:#fff;color:#fff}
+.top .hero{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;padding-top:68px}
+.tag{font-size:13px;color:#C9CFEA;border:1px solid rgba(255,255,255,.2);background:rgba(16,24,63,.6);border-radius:999px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
+.tag i{width:7px;height:7px;border-radius:50%;background:#3DDC84}
+.top h1{margin:0;font-size:clamp(44px,6.4vw,84px);line-height:.98;letter-spacing:-.04em;font-weight:800;max-width:920px}
+.top h1 em{font-style:normal;color:var(--yellow)}
+.top .lede{margin:0;font-size:19px;line-height:1.55;color:#C9CFEA;max-width:800px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.stage{position:relative;width:100%;max-width:1080px;height:470px;margin-top:30px;text-align:left}
+.phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:300px;height:620px;border-radius:46px;background:#060B26;padding:10px;border:1px solid rgba(255,255,255,.16)}
+.scr{width:100%;height:100%;border-radius:37px;overflow:hidden;background:#F1EFEA;position:relative;color:var(--navy)}
+.scr>svg{position:absolute;inset:0}
+.demo-vid{display:block;width:100%;height:100%;object-fit:cover;background:#FFF3DF}
+.head{position:absolute;top:40px;left:12px;right:12px;background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.head b{font-size:34px;font-weight:300;line-height:1}
+.head .h1{display:block;font-weight:800;font-size:14px}.head .h2{display:block;font-size:10px;color:var(--ink3)}
+.mp{position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid #fff}
+.mp.on{width:32px;height:32px;background:#E5402B;outline:3px solid rgba(255,107,26,.35)}
+.sheet{position:absolute;left:0;right:0;top:290px;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:8px}
+.post{position:absolute;left:0;top:60px;width:240px;background:#1A2350;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.post .vid{height:130px;border-radius:8px;background:#2A3366;display:flex;align-items:center;justify-content:center}
+.post .cap{font-size:12px;color:#C9CFEA}
+.post .shr{font-size:13px;font-weight:700;color:var(--yellow)}
+.link{position:absolute;border-top:2px dashed rgba(255,196,37,.55)}
+.l1{left:252px;top:150px;width:132px}
+.l2{right:300px;top:110px;width:96px}
+.card{position:absolute;right:0;top:40px;width:290px;background:#fff;color:var(--navy);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
+.top .pass{position:absolute;right:30px;top:250px;width:250px;background:var(--pink);color:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
+.ptop{display:flex;justify-content:space-between;font-size:11px}
+.top .pass .code{font-size:42px;font-weight:900;letter-spacing:.02em;line-height:.95}
+.pwho{display:flex;justify-content:space-between;align-items:center}
+.top .pass .name{font-weight:800;font-size:16px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:0}
+.kv dt{color:var(--ink3)}.kv dd{margin:0;font-weight:600}
+.line{display:inline-flex;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-right:3px;font-family:Archivo,sans-serif;vertical-align:middle}
+.av{display:flex}.av span{width:24px;height:24px;border-radius:50%;border:2px solid var(--pink);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-left:-6px;color:#fff}.av span:first-child{margin-left:0}
+.strip{position:relative;background:var(--navy);border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:center;gap:12px 30px;flex-wrap:wrap;padding:20px;font-size:14px;color:#B9C0DE}
+.strip b{color:#fff;font-family:Archivo,sans-serif;font-weight:800;margin-right:6px}
+.strip .lbl{color:var(--yellow)}
+@media (max-width:980px){.post,.l1,.l2,.card,.top .pass{display:none}}
+@media (max-width:640px){.top .hero{padding-top:44px}.stage{height:440px}.strip{justify-content:flex-start}}
+
+section.band{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sec{padding-top:88px;padding-bottom:88px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:44px}
+h2{margin:0;font-size:clamp(32px,3.8vw,46px);line-height:1.05;letter-spacing:-.03em;font-weight:800;max-width:640px}
+.sec-head p{margin:0;max-width:380px;color:var(--ink2);font-size:17px;line-height:1.55}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.step{padding:28px;display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--line)}
+.step:first-child{border-left:0}
+.step .n{font-size:13px;color:var(--orange);font-weight:700}
+.step h3{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.step p{margin:0;color:var(--ink2);font-size:16px;line-height:1.55}
+.demo{margin-top:auto;padding-top:14px}
+.share{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+.url{font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apps{display:flex;gap:10px}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--ink2);width:58px}
+.app b{width:44px;height:44px;border-radius:11px;background:#DAD7D0}
+.app.me b{background:var(--navy);display:flex;align-items:center;justify-content:center;outline:2px solid var(--orange);outline-offset:2px}
+.app.me{color:var(--navy);font-weight:700}
+.json{font-family:var(--mono);font-size:12.5px;line-height:1.75;background:var(--navy);color:#C9D2F5;border-radius:10px;padding:14px 16px;margin:0;white-space:pre;overflow:auto}
+.json .k{color:#FFC425}.json .s{color:#FFFFFF}.json .c{color:#7E88B5}
+.rows{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
+.row:first-child{border-top:0}
+.row .t{margin-left:auto;font-size:12px;color:var(--ink3)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tick{margin-left:auto;font-size:12px;font-weight:700;color:#1F9D6B}
+
+.cities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.city{padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.city:nth-child(3n+1){border-left:0}.city:nth-child(-n+3){border-top:0}
+.city b{font-size:20px;font-weight:800;letter-spacing:-.015em}
+.city span{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
+.more{margin:16px 0 0;font-size:15px;color:var(--ink3)}
+
+.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.dm{display:flex;gap:28px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;overflow:hidden}
+.mini{flex:none;width:220px;height:452px;border-radius:36px;background:#060B26;padding:8px}
+.mini video{display:block;width:100%;height:100%;object-fit:cover;border-radius:28px;background:var(--cream)}
+.dm-copy{display:flex;flex-direction:column;gap:10px}
+.dm-copy .n{font-size:13px;color:var(--orange);font-weight:700}
+.dm-copy h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.dm-copy p{margin:0;color:var(--ink2);font-size:16px;line-height:1.55}
+@media (max-width:1060px){.demos{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.dm{flex-direction:column;align-items:flex-start}.mini{width:100%;max-width:260px;height:534px;align-self:center}}
+.cta{background:var(--blue);color:#fff;position:relative;overflow:hidden}
+.cta .map{position:absolute;inset:0;width:100%;height:100%}
+.cta .wrap{position:relative}
+.cta .wrap{padding-top:80px;padding-bottom:80px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
+.cta h2{color:#fff}
+.cta p{margin:12px 0 0;color:#DCE2FF;font-size:17px}
+.cta .btn-dark{background:var(--yellow);color:var(--navy)}.cta .btn-dark:hover{background:#FFD45C;color:var(--navy)}
+.cta .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.cta .btn-line:hover{border-color:#fff}
+footer .wrap{padding-top:32px;padding-bottom:40px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+footer nav{display:flex;gap:22px;font-size:14px;font-weight:600}
+footer nav a{color:var(--navy);text-decoration:none}footer nav a:hover{color:var(--blue)}
+footer small{font-size:12px;color:var(--ink3)}
+
+@media (max-width:960px){
+  .steps,.cities{grid-template-columns:minmax(0,1fr)}
+  .step{border-left:0;border-top:1px solid var(--line)}.step:first-child{border-top:0}
+  .city{border-left:0!important;border-top:1px solid var(--line)!important}.city:first-child{border-top:0!important}
 }
-@media (max-width: 640px){
-  header,section,footer{padding-left:20px!important;padding-right:20px!important}
-  .navlink{display:none!important}
-  .hero{padding-top:16px!important;padding-bottom:40px!important}
-  .passes{height:360px!important;transform:scale(.68);width:147%}
-  .p2{left:6%!important}
-  .cta{padding:28px!important;border-radius:30px!important}
+@media (max-width:640px){
+  .wrap{padding-left:20px;padding-right:20px}
+  .nav .navlink{display:none}
+  .sec{padding-top:64px;padding-bottom:64px}
 }
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+
+/* Looping "how it works" animation. Every element's resting state is the finished frame,
+   so with reduced motion (or no animation support) the page shows the end of the sequence. */
+.json .ln{display:block;white-space:pre}
+.app.me b{position:relative}
+.tap{position:absolute;inset:-6px;border-radius:14px;border:2px solid var(--orange);opacity:0;pointer-events:none}
+.toast{position:absolute;left:10px;right:10px;top:38px;z-index:3;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:14px;padding:9px 10px;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-120%)}
+.toast .tic{width:26px;height:26px;border-radius:7px;background:var(--navy);flex:none}
+.toast b{display:block;font-size:11px}.toast span{display:block;font-size:10px;color:var(--ink3)}
+@media (prefers-reduced-motion:no-preference){
+  .tap{animation:tap 6s infinite}
+  .app.me b{animation:press 6s infinite}
+  .json .ln{animation:type 8s calc(var(--i) * .35s) infinite both}
+  .row{animation:row 7s calc(var(--i) * .5s) infinite both}
+  .tick{animation:tick 7s infinite both}
+}
+@keyframes tap{0%,30%{opacity:0;transform:scale(1.4)}38%{opacity:1;transform:scale(1)}48%,100%{opacity:0;transform:scale(1)}}
+@keyframes press{0%,36%,46%,100%{transform:none}40%{transform:scale(.9)}}
+@keyframes type{0%{clip-path:inset(0 100% 0 0)}8%,85%{clip-path:inset(0 0 0 0)}95%,100%{clip-path:inset(0 100% 0 0)}}
+@keyframes row{0%{opacity:0;transform:translateX(-10px)}8%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
+@keyframes tick{0%,45%{opacity:0;transform:scale(.6)}52%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <main>
-<div style="width: 100%; font-family: Archivo, system-ui, sans-serif; color: #10183F; background: radial-gradient(60% 40% at 0% 0%, rgba(255,107,26,0.22), rgba(255,107,26,0) 70%), radial-gradient(60% 40% at 100% 20%, rgba(244,95,160,0.18), rgba(244,95,160,0) 70%), radial-gradient(70% 40% at 20% 60%, rgba(27,61,184,0.12), rgba(27,61,184,0) 70%), #FFF3DF; overflow: hidden"><header style="max-width: 1240px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; height: 92px; display: flex; align-items: center; justify-content: space-between">
+<div class="top">
+  <svg class="map" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g stroke="rgba(255,255,255,.06)" stroke-width="2" fill="none"><path d="M0 130L1440 20M0 260L1440 150M0 390L1440 280M0 520L1440 410M0 650L1440 540M0 780L1440 670M0 910L1440 800"/><path d="M90 0L230 900M290 0L430 900M490 0L630 900M690 0L830 900M890 0L1030 900M1090 0L1230 900M1290 0L1430 900"/></g>
+    <path d="M1180 0C1120 300 1300 600 1220 900H1440V0Z" fill="rgba(27,61,184,.35)"/>
+    <path d="M0 0C80 300 -20 600 60 900H0Z" fill="rgba(27,61,184,.25)"/>
+    <path d="M140 900L330 560L300 300L420 0" stroke="#FF6319" stroke-width="4" fill="none" opacity=".55"/>
+    <path d="M0 640L330 560L640 610L1100 470L1440 380" stroke="#FFC425" stroke-width="4" fill="none" opacity=".5"/>
+    <path d="M980 0L1100 470L1300 900" stroke="#6CBE45" stroke-width="4" fill="none" opacity=".5"/>
+    <path d="M0 230L300 300L560 180" stroke="#1B3DB8" stroke-width="4" fill="none" opacity=".9"/>
+    <g fill="#10183F" stroke="#fff" stroke-width="3" opacity=".9"><circle cx="330" cy="560" r="7"/><circle cx="300" cy="300" r="7"/><circle cx="1100" cy="470" r="7"/><circle cx="640" cy="610" r="7"/></g>
+  </svg>
+  <header class="wrap nav">
 <a href="/" aria-label="Spotted In home" style="text-decoration: none"><span style="display: inline-flex; align-items: flex-end; gap: 7px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 34px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="19" height="30" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(20 20)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 4px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 2px 8px 3px 5px; font-weight: 900; font-stretch: 90%; font-size: 14px; line-height: 1"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 4px; height: 4px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span></a>
-<nav aria-label="Main" style="display: flex; align-items: center; gap: 28px; font-size: 15px; font-weight: 800"><a class="navlink" href="#how" style="color: #10183F; text-decoration: none">How It Works</a><a class="navlink" href="#cities" style="color: #10183F; text-decoration: none">Cities</a><a href="/app" style="display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; background: #10183F; color: #FFC425; text-decoration: none">Open The App</a></nav></header>
-<section class="hero" style="max-width: 1240px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-top: 50px; padding-bottom: 90px">
-<div style="display: flex; flex-direction: column; gap: 26px">
-<span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #FF6B1A">FOR THE PLACES IN YOUR SAVED FOLDER</span>
-<h1 style="margin: 0; font-size: clamp(46px, 6vw, 86px); line-height: 0.94; letter-spacing: -3px; font-weight: 900">Your saved posts,<br><span style="font-style: italic; font-weight: 300">turned into plans.</span></h1>
-<p style="margin: 0; font-size: 19px; line-height: 1.5; font-weight: 500; color: #3C4466; max-width: 480px">Share a TikTok, Reel or Threads post.<br>Spotted In finds the place, pins it on your map and saves what to order.</p>
-<div style="display: flex; gap: 12px; flex-wrap: wrap"><a href="https://apps.apple.com/app/id6828702049" style="display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; border-radius: 16px; background: #10183F; color: #FFFFFF; text-decoration: none; box-shadow: 0 10px 24px rgba(16,24,63,0.22)"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3z M12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8c-2.2 0-4.6-4.3-4.6-7.9 0-3.4 2.2-5.1 4.2-5.1 1.3 0 2.2.9 3 .9z"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.05"><span style="font-size: 11px; font-weight: 600">Download on the</span><span style="font-size: 20px; font-weight: 800; letter-spacing: -0.3px">App Store</span></span></a><a href="/app" style="display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 22px; border-radius: 16px; background: #FF6B1A; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 800; box-shadow: 0 10px 24px rgba(255,107,26,0.28)">Open The Web App<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div></div>
-<div class="passes" style="position: relative; height: 560px">
-<div class="p1" style="position: absolute; left: 2%; top: 0"><div style="width: 380px; border-radius: 28px; padding: 22px 24px; background: #7A4FD6; color: #FFFFFF; transform: rotate(-6deg); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), 0 24px 50px rgba(16,24,63,0.22); display: flex; flex-direction: column; gap: 14px; ">
-<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #FFFFFF">SPOTTED IN · LIST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #FFFFFF">12 SPOTS</span></div>
-<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-size: 54px; font-weight: 900; letter-spacing: 2px; line-height: 1">HKE</span><span style="font-size: 22px; font-weight: 900; font-style: italic">Hong Kong Eats</span></div>
-<div style="display: flex; justify-content: space-between; align-items: flex-end"><span style="display: flex; gap: 2px"><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span></span><span style="display: flex"><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #1B3DB8; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">K</span><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #1F9D6B; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">S</span><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">M</span></span></div></div></div>
-<div class="p2" style="position: absolute; left: 14%; top: 150px"><div style="width: 380px; border-radius: 28px; padding: 22px 24px; background: #FFC425; color: #10183F; transform: rotate(3deg); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), 0 24px 50px rgba(16,24,63,0.22); display: flex; flex-direction: column; gap: 14px; ">
-<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #10183F">SPOTTED IN · LIST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #10183F">8 SPOTS · SAT</span></div>
-<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-size: 54px; font-weight: 900; letter-spacing: 2px; line-height: 1">BRK</span><span style="font-size: 22px; font-weight: 900; font-style: italic">Brooklyn Brunch</span></div>
-<div style="display: flex; justify-content: space-between; align-items: flex-end"><span style="display: flex; gap: 2px"><span style="width: 2px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #10183F; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #10183F; opacity: 0.85"></span></span><span style="display: flex"><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #1B3DB8; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">K</span><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #1F9D6B; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">S</span><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">M</span></span></div></div></div>
-<div class="p3" style="position: absolute; left: 6%; top: 300px"><div style="width: 380px; border-radius: 28px; padding: 22px 24px; background: #F45FA0; color: #FFFFFF; transform: rotate(-2deg); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), 0 24px 50px rgba(16,24,63,0.22); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 34px 60px rgba(16,24,63,0.3)">
-<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #FFFFFF">SPOTTED IN · LIST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #FFFFFF">DEC 12 – 15</span></div>
-<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-size: 54px; font-weight: 900; letter-spacing: 2px; line-height: 1">SON</span><span style="font-size: 22px; font-weight: 900; font-style: italic">Sonia’s Visit</span></div>
-<div style="display: flex; justify-content: space-between; align-items: flex-end"><span style="display: flex; gap: 2px"><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 3px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 2px; height: 34px; background: #FFFFFF; opacity: 0.85"></span><span style="width: 1px; height: 34px; background: #FFFFFF; opacity: 0.85"></span></span><span style="display: flex"><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #1B3DB8; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">K</span><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #1F9D6B; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">S</span><span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">M</span></span></div></div></div>
-</div></section>
-<section id="how" style="max-width: 1240px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; padding-bottom: 100px; display: flex; flex-direction: column; gap: 30px">
-<h2 style="margin: 0; font-size: clamp(36px, 4.5vw, 50px); letter-spacing: -2px; font-weight: 900">From your feed <span style="font-weight: 200; font-style: italic">to your table.</span></h2>
-<div class="steps" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px">
-<article style="border-radius: 34px; padding: 26px 26px 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)"><div style="display: flex; align-items: center; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #FF6B1A">01</span><h3 style="margin: 0; font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.6px">Share It</h3></div><p style="margin: 0; font-size: 15.5px; line-height: 1.5; color: #3C4466">From TikTok, Instagram or Threads.<br>We read the post and find the place.</p><div style="display: flex; justify-content: center; margin-top: 8px; height: 300px; overflow: hidden"><div style="position: relative; width: 230px; height: 474px; flex: none; border-radius: 37px; background: #10183F; padding: 7px; box-sizing: border-box; box-shadow: 0 30px 70px rgba(16,24,63,0.3); transform: rotate(0deg); "><div style="position: relative; width: 100%; height: 100%; border-radius: 30px; overflow: hidden; background: #FFF3DF"><div role="img" aria-label="TikTok video placeholder" style="position: absolute; inset: 0; background: radial-gradient(50% 40% at 40% 40%, #F7B08E, rgba(0,0,0,0) 70%), linear-gradient(170deg, #3A2A4A, #120E1C)"></div>
-<div style="position: absolute; left: 6px; right: 6px; top: 22px; border-radius: 13px; padding: 7px; display: flex; gap: 6px; align-items: center; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">
-<div aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 6px; background: #10183F; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF"></span></div>
-<div style="flex: 1; min-width: 0"><div style="font-size: 8px; font-weight: 800">Spotted Lucali On The Map!!</div><div style="font-size: 7px; font-weight: 500; color: #3C4466">Carroll Gardens · 18 min.<br>Get the vodka pizza.</div></div>
-<div role="img" aria-label="Spot photo placeholder" style="width: 26px; height: 26px; flex: none; border-radius: 6px; background: linear-gradient(150deg, #F0556A, #C8202B)"></div></div></div></div></div></article><article style="border-radius: 34px; padding: 26px 26px 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)"><div style="display: flex; align-items: center; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #FF6B1A">02</span><h3 style="margin: 0; font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.6px">Spot It</h3></div><p style="margin: 0; font-size: 15.5px; line-height: 1.5; color: #3C4466">It lands on your map with a photo and the dish to get.<br>See what's open near you.</p><div style="display: flex; justify-content: center; margin-top: 8px; height: 300px; overflow: hidden"><div style="position: relative; width: 230px; height: 474px; flex: none; border-radius: 37px; background: #10183F; padding: 7px; box-sizing: border-box; box-shadow: 0 30px 70px rgba(16,24,63,0.3); transform: rotate(0deg); "><div style="position: relative; width: 100%; height: 100%; border-radius: 30px; overflow: hidden; background: #FFF3DF"><svg aria-hidden="true" width="216" height="460" viewBox="0 0 216 460" style="position: absolute; inset: 0"><rect width="216" height="460" fill="#F1EFEA"></rect><g stroke="#FFFFFF" stroke-width="2"><path d="M0 10 L216 -20"></path><path d="M0 38 L216 8"></path><path d="M0 66 L216 36"></path><path d="M0 94 L216 64"></path><path d="M0 122 L216 92"></path><path d="M0 150 L216 120"></path><path d="M0 178 L216 148"></path><path d="M0 206 L216 176"></path><path d="M0 234 L216 204"></path><path d="M0 262 L216 232"></path><path d="M0 290 L216 260"></path><path d="M0 318 L216 288"></path><path d="M0 346 L216 316"></path><path d="M0 374 L216 344"></path><path d="M0 402 L216 372"></path><path d="M0 430 L216 400"></path><path d="M0 458 L216 428"></path><path d="M0 486 L216 456"></path><path d="M-30 0 L10 460"></path><path d="M-4 0 L36 460"></path><path d="M22 0 L62 460"></path><path d="M48 0 L88 460"></path><path d="M74 0 L114 460"></path><path d="M100 0 L140 460"></path><path d="M126 0 L166 460"></path><path d="M152 0 L192 460"></path><path d="M178 0 L218 460"></path><path d="M204 0 L244 460"></path><path d="M230 0 L270 460"></path></g><path d="M177.11999999999998 0 C168.48000000000002 184.0 194.4 276.0 181.44 460 L216 460 L216 0 Z" fill="#A9D2EE"></path><rect x="77.75999999999999" y="36.800000000000004" width="30.240000000000002" height="92.0" rx="6" fill="#CFE8C2"></rect></svg><div aria-hidden="true" style="position: absolute; left: 50px; top: 132px; width: 30px; height: 30px; border-radius: 50%; background: #E5402B; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3 M7 11v10 M16 3c-2 2-2 6 0 8v10"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 104px; top: 95px; width: 30px; height: 30px; border-radius: 50%; background: #FF6B1A; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 136px; top: 192px; width: 30px; height: 30px; border-radius: 50%; background: #F45FA0; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 71px; top: 238px; width: 30px; height: 30px; border-radius: 50%; background: #1F9D6B; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 119px; top: 289px; width: 30px; height: 30px; border-radius: 50%; background: #7A4FD6; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 39px; top: 307px; width: 30px; height: 30px; border-radius: 50%; background: #FF6B1A; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 153px; top: 114px; width: 30px; height: 30px; border-radius: 50%; background: #1B3DB8; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"></path></svg></div>
-<div style="position: absolute; left: 7px; right: 7px; top: 24px; border-radius: 14px; padding: 7px 8px; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)"><div style="font-size: 7px; font-weight: 700; color: #4A5275">Spotted In <span style="background: #FFC425; color: #10183F; border-radius: 999px; padding: 1px 6px; font-weight: 900; font-style: italic">NYC</span></div><div style="display: flex; align-items: center; gap: 8px; margin-top: 4px"><span style="font-size: 28px; font-weight: 200; letter-spacing: -2px; line-height: 0.8">14</span><span style="font-size: 10px; font-weight: 900; font-style: italic; line-height: 0.95">Spots<br>To Try</span></div></div>
-<div style="position: absolute; left: 7px; right: 7px; bottom: 10px; height: 31px; border-radius: 999px; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14); display: flex; align-items: center; justify-content: space-around; color: #10183F"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21z M12 12.5a3 3 0 1 0 0-6a3 3 0 0 0 0 6"></path></svg><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M15.5 8.5l-2 5-5 2 2-5z"></path></svg><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4a2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4a2 2 0 0 0 0 4z M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"></path></svg></div></div></div></div></article><article style="border-radius: 34px; padding: 26px 26px 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)"><div style="display: flex; align-items: center; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #FF6B1A">03</span><h3 style="margin: 0; font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.6px">Go</h3></div><p style="margin: 0; font-size: 15.5px; line-height: 1.5; color: #3C4466">Plan the day, share a list with friends.<br>Then mark it Been There.</p><div style="display: flex; justify-content: center; margin-top: 8px; height: 300px; overflow: hidden"><div style="position: relative; width: 230px; height: 474px; flex: none; border-radius: 37px; background: #10183F; padding: 7px; box-sizing: border-box; box-shadow: 0 30px 70px rgba(16,24,63,0.3); transform: rotate(0deg); "><div style="position: relative; width: 100%; height: 100%; border-radius: 30px; overflow: hidden; background: #FFF3DF"><svg aria-hidden="true" width="216" height="460" viewBox="0 0 216 460" style="position: absolute; inset: 0"><rect width="216" height="460" fill="#F1EFEA"></rect><g stroke="#FFFFFF" stroke-width="2"><path d="M0 10 L216 -20"></path><path d="M0 38 L216 8"></path><path d="M0 66 L216 36"></path><path d="M0 94 L216 64"></path><path d="M0 122 L216 92"></path><path d="M0 150 L216 120"></path><path d="M0 178 L216 148"></path><path d="M0 206 L216 176"></path><path d="M0 234 L216 204"></path><path d="M0 262 L216 232"></path><path d="M0 290 L216 260"></path><path d="M0 318 L216 288"></path><path d="M0 346 L216 316"></path><path d="M0 374 L216 344"></path><path d="M0 402 L216 372"></path><path d="M0 430 L216 400"></path><path d="M0 458 L216 428"></path><path d="M0 486 L216 456"></path><path d="M-30 0 L10 460"></path><path d="M-4 0 L36 460"></path><path d="M22 0 L62 460"></path><path d="M48 0 L88 460"></path><path d="M74 0 L114 460"></path><path d="M100 0 L140 460"></path><path d="M126 0 L166 460"></path><path d="M152 0 L192 460"></path><path d="M178 0 L218 460"></path><path d="M204 0 L244 460"></path><path d="M230 0 L270 460"></path></g><path d="M177.11999999999998 0 C168.48000000000002 184.0 194.4 276.0 181.44 460 L216 460 L216 0 Z" fill="#A9D2EE"></path><rect x="77.75999999999999" y="36.800000000000004" width="30.240000000000002" height="92.0" rx="6" fill="#CFE8C2"></rect></svg><div aria-hidden="true" style="position: absolute; left: 50px; top: 132px; width: 30px; height: 30px; border-radius: 50%; background: #E5402B; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3 M7 11v10 M16 3c-2 2-2 6 0 8v10"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 104px; top: 95px; width: 30px; height: 30px; border-radius: 50%; background: #FF6B1A; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 136px; top: 192px; width: 30px; height: 30px; border-radius: 50%; background: #F45FA0; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 71px; top: 238px; width: 30px; height: 30px; border-radius: 50%; background: #1F9D6B; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 119px; top: 289px; width: 30px; height: 30px; border-radius: 50%; background: #7A4FD6; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 39px; top: 307px; width: 30px; height: 30px; border-radius: 50%; background: #FF6B1A; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17"></path></svg></div><div aria-hidden="true" style="position: absolute; left: 153px; top: 114px; width: 30px; height: 30px; border-radius: 50%; background: #1B3DB8; border: 2.5px solid #FFFFFF; box-shadow: 0 4px 10px rgba(16,24,63,0.25); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"></path></svg></div>
-<div style="position: absolute; left: 6px; right: 6px; bottom: 8px; border-radius: 16px; padding: 6px; background: #FFFFFF; box-shadow: 0 14px 34px rgba(16,24,63,0.22); display: flex; flex-direction: column; gap: 5px">
-<div role="img" aria-label="Spot photo placeholder" style="height: 90px; border-radius: 11px; background: radial-gradient(60% 50% at 30% 30%, #FF9A7A, rgba(0,0,0,0) 70%), linear-gradient(150deg, #F0556A, #C8202B); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.75)"><svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3 M7 11v10 M16 3c-2 2-2 6 0 8v10"></path></svg></div>
-<div style="padding: 0 4px; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 14px; font-weight: 900; font-style: italic; letter-spacing: -0.6px">Lucali</div><span style="font-family: 'JetBrains Mono', monospace; font-size: 5px; font-weight: 700; letter-spacing: 1px; color: #4A5275">RESTAURANT · CARROLL GARDENS</span><div style="display: flex; gap: 5px; margin-top: 2px"><span style="background: rgba(255,196,37,0.4); border-radius: 999px; padding: 3px 9px; font-size: 7px; font-weight: 800">Calzone</span><span style="background: rgba(255,196,37,0.4); border-radius: 999px; padding: 3px 9px; font-size: 7px; font-weight: 800">Plain Pie</span></div></div></div></div></div></div></article>
-</div></section>
-<section id="cities" style="max-width: 1240px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; padding-bottom: 100px; display: flex; flex-direction: column; gap: 18px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">NOW SPOTTING IN</span><div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; font-size: 17px; font-weight: 900; font-style: italic; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">New York City<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">SUBWAY</span></span><span style="display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; font-size: 17px; font-weight: 900; font-style: italic; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">Singapore<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">MRT</span></span><span style="display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; font-size: 17px; font-weight: 900; font-style: italic; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">Hong Kong<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">MTR</span></span><span style="display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; font-size: 17px; font-weight: 900; font-style: italic; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">Toronto<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">TTC</span></span><span style="display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; font-size: 17px; font-weight: 900; font-style: italic; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">Boston<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">THE T</span></span><span style="display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; font-size: 17px; font-weight: 900; font-style: italic; background: linear-gradient(150deg, rgba(255,255,255,0.7), rgba(255,255,255,0.32) 55%, rgba(255,255,255,0.5)); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%); border: 1px solid rgba(255,255,255,0.85); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), 0 14px 34px rgba(16,24,63,0.14)">Washington, DC<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">METRO</span></span><span style="font-size: 15px; font-weight: 700; color: #4A5275; padding-left: 6px">More cities on the way.</span></div></section>
-<section style="max-width: 1240px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; padding-bottom: 100px"><div class="cta" style="border-radius: 40px; padding: 60px; background: #10183F; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 30px; flex-wrap: wrap"><h2 style="margin: 0; font-size: clamp(38px, 4.5vw, 54px); line-height: 0.98; letter-spacing: -2px; font-weight: 900">Your next plan<br><span style="font-weight: 200; font-style: italic">is already saved.</span></h2><div style="display: flex; gap: 12px; flex-wrap: wrap"><a href="https://apps.apple.com/app/id6828702049" style="display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 18px; border-radius: 16px; background: #FFFFFF; color: #10183F; text-decoration: none; box-shadow: 0 10px 24px rgba(16,24,63,0.22)"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3z M12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8c-2.2 0-4.6-4.3-4.6-7.9 0-3.4 2.2-5.1 4.2-5.1 1.3 0 2.2.9 3 .9z"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.05"><span style="font-size: 11px; font-weight: 600">Download on the</span><span style="font-size: 20px; font-weight: 800; letter-spacing: -0.3px">App Store</span></span></a><a href="/app" style="display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 22px; border-radius: 16px; background: #FF6B1A; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 800; box-shadow: 0 10px 24px rgba(255,107,26,0.28)">Open The Web App<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div></div></section>
-<footer style="max-width: 1240px; margin: 0 auto; padding: 0 40px; box-sizing: border-box; padding-top: 40px; padding-bottom: 48px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; border-top: 1px solid rgba(16,24,63,0.12); color: #10183F">
-<span style="display: inline-flex; align-items: flex-end; gap: 5px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 24px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="13" height="21" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(29 29)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 3px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 1px 6px 2px 4px; font-weight: 900; font-stretch: 90%; font-size: 10px; line-height: 1"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 3px; height: 3px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span><nav aria-label="Footer" style="display: flex; gap: 22px; font-size: 14px; font-weight: 700"><a href="/privacy.html" style="color: inherit">Privacy</a><a href="/terms.html" style="color: inherit">Terms</a><a href="/support.html" style="color: inherit">Support</a><a href="/app" style="color: inherit">Web App</a></nav><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #4A5275">© SPOTTED IN · MADE IN BROOKLYN</span></footer></div>
+<nav aria-label="Main"><a class="navlink" href="#how">How it works</a><a class="navlink" href="#cities">Cities</a><a class="btn btn-sm btn-yellow" href="/app">Open the app</a></nav>
+  </header>
+  <section class="wrap hero">
+    <span class="tag mono"><i aria-hidden="true"></i>Now in 6 cities · iPhone and web</span>
+    <h1>Your Saved Posts, Turned into <em>Plans</em>.</h1>
+    <p class="lede">Share a TikTok, Reel or Threads post.<br>Spotted In finds the place, pins it on your map with the closest train and saves what to order.</p>
+    <div class="ctas">
+      <a class="btn btn-orange store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
+      <a class="btn btn-ghost" href="/app">Open the web app</a>
+    </div>
+    <div class="stage">
+      <div class="post">
+        <div class="vid"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" opacity=".75" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
+        <span class="mono cap">“new la cabra location in chelsea”</span>
+        <span class="shr">Share → Spotted In</span>
+      </div>
+      <div class="link l1" aria-hidden="true"></div>
+      <div class="phone"><div class="scr">
+        <video class="demo-vid" src="/media/hero-demo.mp4" poster="/media/hero-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording of Spotted In: a TikTok about La Cabra is read, pinned on the NYC map, and opened with what to order and how to get there"></video>
+      </div></div>
+      <div class="link l2" aria-hidden="true"></div>
+      <div class="card">
+        <span class="mono" style="font-size:11px;color:var(--ink3)">Read from the post · just now</span>
+        <span style="font-size:24px;font-weight:800;letter-spacing:-.02em">La Cabra</span>
+        <dl class="kv mono"><dt>Type</dt><dd>Coffee shop</dd><dt>Area</dt><dd>Chelsea</dd><dt>Order</dt><dd>Iced latte, croissant</dd><dt>Train</dt><dd><span class="line" style="background:#0039A6">A</span> <span class="line" style="background:#0039A6">C</span> 14 St · 11 min</dd></dl>
+      </div>
+      <div class="pass">
+        <div class="ptop mono"><span>List</span><span>Dec 12 – 14</span></div>
+        <span class="code">SON</span>
+        <div class="pwho"><span class="name">Sonia’s visit</span><div class="av"><span style="background:#1B3DB8">K</span><span style="background:#FF6B1A">S</span></div></div>
+      </div>
+    </div>
+  </section>
+  <div class="strip mono" id="cities">
+    <span class="lbl">Now spotting in</span>
+    <span><b>New York</b>Subway</span><span><b>Singapore</b>MRT</span><span><b>Hong Kong</b>MTR</span><span><b>Toronto</b>TTC</span><span><b>Boston</b>The T</span><span><b>Washington, DC</b>Metro</span>
+    <span class="lbl">More on the way</span>
+  </div>
+</div>
+
+<section class="band" id="how">
+  <div class="wrap sec">
+    <div class="sec-head">
+      <h2>From Your Feed to Your Table</h2>
+      <p>No copying addresses out of captions.<br>Share the post and the rest is done for you.</p>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <span class="n mono">01 · Share</span>
+        <h3>Send It from Any App</h3>
+        <p>Tap share on a TikTok, Reel or Threads post and pick Spotted In.</p>
+        <div class="demo"><div class="share">
+          <span class="url mono">tiktok.com/@…/video/7431…</span>
+          <div class="apps">
+            <span class="app"><b></b>Messages</span>
+            <span class="app me"><b><i class="tap" aria-hidden="true"></i><svg width="14" height="20" viewBox="0 0 100 150" aria-hidden="true"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"/><circle cx="50" cy="50" r="19" fill="#1B3DB8"/></svg></b>Spotted In</span>
+            <span class="app"><b></b>Notes</span>
+            <span class="app"><b></b>Mail</span>
+          </div>
+        </div></div>
+      </article>
+      <article class="step">
+        <span class="n mono">02 · Spot</span>
+        <h3>It Reads the Post</h3>
+        <p>Spotted In watches the video, finds the place and pulls out what to order.</p>
+        <div class="demo"><pre class="json"><span class="ln" style="--i:0"><span class="c">// read from the video</span></span><span class="ln" style="--i:1">{</span><span class="ln" style="--i:2">  <span class="k">"place"</span>: <span class="s">"La Cabra"</span>,</span><span class="ln" style="--i:3">  <span class="k">"area"</span>:  <span class="s">"Chelsea"</span>,</span><span class="ln" style="--i:4">  <span class="k">"order"</span>: [<span class="s">"iced latte"</span>, <span class="s">"croissant"</span>],</span><span class="ln" style="--i:5">  <span class="k">"train"</span>: <span class="s">"A, C · 14 St · 11 min"</span></span><span class="ln" style="--i:6">}</span></pre></div>
+      </article>
+      <article class="step">
+        <span class="n mono">03 · Go</span>
+        <h3>Plan It, Then Go</h3>
+        <p>Build a day, share the list with friends, and mark places as been there.</p>
+        <div class="demo"><div class="rows">
+          <div class="row" style="--i:0"><span class="dot" style="background:#E5402B"></span><b>La Cabra</b><span class="tick mono">Been there</span></div>
+          <div class="row" style="--i:1"><span class="dot" style="background:#1B3DB8"></span><b>Books Are Magic</b><span class="t mono">Sat 2:00</span></div>
+          <div class="row" style="--i:2"><span class="dot" style="background:#FF6B1A"></span><b>Coffee on Court St</b><span class="t mono">Sat 4:30</span></div>
+        </div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec" id="demo">
+  <div class="sec-head">
+    <h2>See It in Action</h2>
+    <p>Real recordings from the iPhone app.</p>
+  </div>
+  <div class="demos">
+    <article class="dm">
+      <div class="mini"><video src="/media/explore-demo.mp4" poster="/media/explore-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: swiping through saved spots in Explore"></video></div>
+      <div class="dm-copy">
+        <span class="n mono">Explore</span>
+        <h3>Swipe Through Your Saves</h3>
+        <p>Every spot you’ve saved, as a deck. Skip what you’re not in the mood for and plan the rest.</p>
+      </div>
+    </article>
+    <article class="dm">
+      <div class="mini"><video src="/media/directions-demo.mp4" poster="/media/directions-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: La Cabra's details, what to order, and subway directions"></video></div>
+      <div class="dm-copy">
+        <span class="n mono">Get there</span>
+        <h3>Know What to Order and How to Get There</h3>
+        <p>Open a spot to see what the post said to get, when it closes, and the train or walk from where you are.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="cta">
+  <svg class="map" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="rgba(255,255,255,.08)" stroke-width="2" fill="none"><path d="M0 80L1440 0M0 200L1440 120M0 320L1440 240M200 0L280 400M500 0L580 400M800 0L880 400M1100 0L1180 400"/></g><path d="M900 400L1040 200L1440 120" stroke="#FFC425" stroke-width="4" fill="none" opacity=".6"/><path d="M1000 0L1100 400" stroke="#FF6319" stroke-width="4" fill="none" opacity=".6"/></svg>
+  <div class="wrap">
+    <div>
+      <h2>Your Next Plan Is Already Saved.</h2>
+      <p>Free on iPhone and on the web.</p>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a class="btn btn-dark store" href="https://apps.apple.com/app/id6828702049"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.8-3.9 4.8c-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8C7.5 20.5 5 16.3 5 12.6 5 9.4 7 7.6 9 7.6c1.3 0 2.3.7 3.3.7z"/></svg><div><small>Download on the</small><span>App Store</span></div></a>
+      <a class="btn btn-line" href="/app">Open the web app</a>
+    </div>
+  </div>
+</section>
 </main>
+<footer>
+  <div class="wrap">
+    <span style="display: inline-flex; align-items: flex-end; gap: 5px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 24px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="13" height="21" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(29 29)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 3px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 1px 6px 2px 4px; font-weight: 900; font-stretch: 90%; font-size: 10px; line-height: 1"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 3px; height: 3px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span>
+    <nav aria-label="Footer"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/support.html">Support</a><a href="/app">Web app</a></nav>
+    <small class="mono">© Spotted In · Made in Brooklyn</small>
+  </div>
+</footer>
 </body>
 </html>
