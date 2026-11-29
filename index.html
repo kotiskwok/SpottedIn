@@ -55,6 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* Computer layout (D3): the middle window passes clicks through except where a sheet is. */
 .desk-sheet>*{pointer-events:auto}
 .mono{font-family:var(--mono)}
+.acct>*{flex-shrink:0}
 /* Glass buttons squish a little when pressed. */
 .lg{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
 button.lg:active{transform:scale(.95)}
@@ -105,6 +106,7 @@ button.lg:active{transform:scale(.95)}
 <script src="/src/lists.js"></script>
 <script src="/src/friends.js"></script>
 <script src="/src/plus.js"></script>
+<script src="/src/account.js"></script>
 <script src="/src/view.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
