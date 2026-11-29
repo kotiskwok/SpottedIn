@@ -1,9 +1,10 @@
-// iPhone app only (Capacitor). Swaps a few browser features for native ones and picks up links
+// iPhone and Android apps only (Capacitor). Swaps a few browser features for native ones and picks up links
 // saved from the share sheet. Does nothing on the website.
 "use strict";
 const NYCNative = (() => {
   if (!NATIVE) return { tap() {}, setCity() {} };
   const C = window.Capacitor;
+  const ANDROID = !!(C.getPlatform && C.getPlatform() === 'android');
   const plug = name => (C.Plugins && C.Plugins[name]) || (C.registerPlugin && C.registerPlugin(name));
   const Geo = plug('Geolocation'), Share = plug('Share'), App = plug('App'), Haptics = plug('Haptics'), StatusBar = plug('StatusBar'), Inbox = plug('AppGroup'), Push = plug('PushNotifications');
 
@@ -59,7 +60,9 @@ const NYCNative = (() => {
 
   // List notifications: once notifications are allowed, register with Apple and hand the token to the app, which
   // saves it to Supabase (nyc_push_tokens). Tapping "Sonia added Lucali…" opens that list.
-  const pushRegister = () => { try { Push && Push.register().catch(() => {}); } catch (e) {} };
+  // Android needs Firebase (google-services.json in the build) for a push token; without it register() would crash the app.
+  const pushOk = !ANDROID ? Promise.resolve(true) : (Inbox && Inbox.pushReady ? Inbox.pushReady().then(r => !!(r && r.ready)).catch(() => false) : Promise.resolve(false));
+  const pushRegister = () => { pushOk.then(ok => { if (ok) try { Push && Push.register().catch(() => {}); } catch (e) {} }); };
   if (Push) {
     try {
       Push.addListener('registration', t => { if (t && t.value) { window.__pushToken = t.value; window.dispatchEvent(new CustomEvent('nyc-push-token', { detail: t.value })); } });
@@ -68,10 +71,15 @@ const NYCNative = (() => {
       Push.checkPermissions().then(p => { if (p && p.receive === 'granted') pushRegister(); }).catch(() => {});
     } catch (e) {}
   }
+  // Android's back button: close whatever is open, then go back to the map, then leave the app.
+  if (ANDROID && App) {
+    App.addListener('backButton', () => { const a = window.__nycApp; if (!(a && a.backPressed && a.backPressed())) App.minimizeApp().catch(() => App.exitApp()); });
+  }
   const NYCNativeAsk = () => { try { window.NYCNative && NYCNative.askNotify && NYCNative.askNotify(); } catch (e) {} };
   // Has location already been allowed? (Nearby Nudges never trigger the permission prompt themselves.)
   const locAllowed = () => Geo && Geo.checkPermissions ? Geo.checkPermissions().then(r => r && (r.location === 'granted' || r.coarseLocation === 'granted')).catch(() => false) : Promise.resolve(false);
   return {
+    platform: ANDROID ? 'android' : 'ios',
     locAllowed,
     tap(style) { try { Haptics && Haptics.impact({ style: style || 'LIGHT' }); } catch (e) {} },
     // Status-bar text: dark on the light theme, light on the dark one.

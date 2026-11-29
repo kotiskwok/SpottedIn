@@ -386,6 +386,12 @@ class Component extends DCLogic {
       if(Math.abs(dy)>24&&Math.abs(dy)>dx){x0=null;return;}if(dx>14&&e.cancelable)e.preventDefault();
       if(dx>40&&dx>Math.abs(dy)*1.3){done=true;x0=null;this.setState({frOpen:true,frProfile:null,acctOpen:false});if(Date.now()-(this.state.frAt||0)>30000)this.frRefresh();}},{capture:true,passive:false});
     document.addEventListener('touchend',()=>{x0=null;},{capture:true,passive:true});}
+  // Android's back button (src/native.js): close the top sheet, or go back to the map. False = nothing left, so leave the app.
+  backPressed(){const s=this.state;
+    const sheets=[['plusOpen',false],['tripShareOpen',false],['tripEditOpen',false],['tripPickOpen',false],['newTripOpen',false],['addOpen',false],['acctOpen',false],['frProfile',null],['frOpen',false],['cityOpen',false],['pickerOpen',false],['routeFor',null],['tripId',null],['selId',null]];
+    const open=sheets.find(([k])=>s[k]);if(open){const v=(open[0]==='addOpen'||open[0]==='routeFor')&&this.renderVals(),fn=v&&(open[0]==='addOpen'?v.closeAdd:v.closeRoute);
+      if(fn)fn();else this.setState({[open[0]]:open[1]});return true;}
+    if(s.tab&&s.tab!=='map'){this.setState({tab:'map'});return true;}return false;}
   componentDidUpdate(){const s=this.state;if(this._ptAuth!==s.auth){this._ptAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.savePushToken(),1500);setTimeout(()=>this.ensureShareKey(),2000);setTimeout(()=>this.takeShareJobs(),2500);}}if(this._pubAuth!==s.auth){this._pubAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.loadPubMap(),1200);setTimeout(()=>this.frInit(),1800);}else{if(this.state.pubMap)this.setState({pubMap:null});if(this.state.frMe||this.state.frOpen)this.setState({frMe:null,frState:{},frData:{},frOpen:false,frProfile:null});}}if(s.frMe&&(s.frMe.mode!=='none'||(s.frMe.lists||[]).length)&&(this._frP!==s.places||this._frO!==s.otherPlaces||this._frTr!==s.trips)){this._frP=s.places;this._frO=s.otherPlaces;this._frTr=s.trips;clearTimeout(this._frPubT);this._frPubT=setTimeout(()=>this.frPublish(),4000);}if(this._frF!==s.frState&&s.auth==='signedIn'){this._frF=s.frState;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._frT!==s.trips&&s.auth==='signedIn'){this._frT=s.trips;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._nh!==s.here){this._nh=s.here;if(s.here)setTimeout(()=>this._on&&this.checkNudge(),0);}if((this._dp!==s.places||this._do!==s.otherPlaces)&&!s.aiAdding){this._dp=s.places;this._do=s.otherPlaces;const n=this.foldDupes();if(n){this.toast(n===1?'That spot was already on your map. Kept just one.':'Cleaned up '+n+' duplicate spots.');return;}}
 if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._shareQ&&this._shareQ.length&&(s.auth==='signedIn'||s.auth==='local'))this._share=this._shareQ.shift();if(this._share)this.takeShared();
     if(this._pl!==s.places||this._ct!==s.cats||this._hm!==s.home||this._pn!==s.plan||this._op!==s.otherPlaces||this._cm!==s.cityMeta||this._lo!==s.listOrder){this._lo=s.listOrder;this._pl=s.places;this._ct=s.cats;this._hm=s.home;this._pn=s.plan;this._op=s.otherPlaces;this._cm=s.cityMeta;
@@ -976,7 +982,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       setTimeout(()=>this.maps&&this.maps.main.map.flyTo([p.lat,p.lng],15.5,{duration:.6}),80);},300);}
   // List notifications: keep this phone's Apple token on the signed-in account (supabase/push.sql).
   async savePushToken(){const t=window.__pushToken,c=NYCSync.client&&NYCSync.client();if(!t||!c||this.state.auth!=='signedIn'||this._ptSaved===t)return;
-    const {error}=await c.rpc('nyc_save_push_token',{t,plat:'ios'});if(!error)this._ptSaved=t;}
+    const {error}=await c.rpc('nyc_save_push_token',{t,plat:(window.NYCNative&&NYCNative.platform)||'ios'});if(!error)this._ptSaved=t;}
   // Tell the others on a shared list what you added, a few seconds after the last add, in one notification.
   queueListPush(tripId,names,day){const t=(this.state.trips||[]).find(x=>x.id===tripId),me=window.NYCLists&&NYCLists.uid();
     if(!t||!names.length||!(t.owner!==me||(t.members||[]).length))return;const q=(this._lpq=this._lpq||{})[tripId]=this._lpq[tripId]||{names:[],day:day||0};

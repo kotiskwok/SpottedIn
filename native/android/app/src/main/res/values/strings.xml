@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Spotted In</string>
+    <string name="title_activity_main">Spotted In</string>
+    <string name="package_name">com.kotiskwok.nyclist</string>
+    <string name="custom_url_scheme">com.kotiskwok.nyclist</string>
+</resources>
