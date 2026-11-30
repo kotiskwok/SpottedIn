@@ -84,6 +84,8 @@ let CUR=CITIES[(()=>{try{return localStorage.getItem('nycList.city')||'';}catch(
 const GONE_MAPS=new Set(['nys']);
 // Web app on a computer (design D3): map full screen, glass sidebar, floating place card. Never in the iPhone app.
 const DESK_MQ='(min-width: 1024px) and (min-height: 620px)';
+// The iPhone app has a share extension, so its welcome pages teach adding it to the share sheet's favorites.
+const OB_SHARE=NATIVE&&!(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android');
 const isDeskWide=()=>!NATIVE&&!!(window.matchMedia&&window.matchMedia('(min-width: 1280px)').matches);
 const isDesk=()=>!NATIVE&&!!(window.matchMedia&&window.matchMedia(DESK_MQ).matches);
 const cityOf=p=>(p&&p.city&&(CITIES[p.city]||GONE_MAPS.has(p.city)))?p.city:'nyc';
@@ -1368,7 +1370,9 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         const rows=res.map(r=>{const ll=[r5(+r.lat),r5(+r.lon)],a=r.address||{};return {label:[a.house_number&&a.road?a.house_number+' '+a.road:(a.road||r.name||String(r.display_name).split(',')[0]),a.suburb||a.neighbourhood||a.city_district].filter(Boolean).join(', '),lat:ll[0],lng:ll[1],area:hoodAt(ll)||a.suburb||a.city_district||''};});
         this.setState({obBusy:false,obRes:rows,obMsg:rows.length?'':'No match in NYC yet. Try adding the borough or a cross street.'});},
       obPick:r=>this.setState({obHome:r,obRes:[],obAddr:r.label}),
-      obHomeNext:()=>this.setState({obStep:3,obMsg:''}),obSkipHome:()=>this.setState({obStep:3,obHome:null,obMsg:''}),
+      // iPhone app only: one more stop that shows how to pin Spotted In to the share sheet's favorites.
+      obShare:OB_SHARE,obShareTry:()=>{try{navigator.share&&navigator.share({title:'Spotted In',url:SITE()}).catch(()=>{});}catch(e){}},obShareNext:()=>this.setState({obStep:4,obMsg:''}),
+      obHomeNext:()=>this.setState({obStep:OB_SHARE?3:4,obMsg:''}),obSkipHome:()=>this.setState({obStep:OB_SHARE?3:4,obHome:null,obMsg:''}),
       obDone:()=>{const name=(this.state.obName||'').trim(),h=this.state.obHome;if(h)this.setState({home:{lat:h.lat,lng:h.lng,area:h.area}});
         this.setState({obNeed:false,obStep:0,tourOpen:true,tourStep:0,tourFirst:true,tab:'map',selId:null});if(window.NYCSync)NYCSync.finishOnboarding(name);},
       // How-to tour: five swipeable cards after sign-up, and again from Your Account → How To Use Spotted In.
