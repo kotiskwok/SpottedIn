@@ -2067,7 +2067,7 @@ const SHARE_STEPS = [
   'Tap Share on a post, or tap Try It Now below.',
   'Swipe the row of apps to the end. Tap More.',
   'Tap Edit, then the green + by Spotted In.',
-  'Hold ≡, drag Spotted In to the top. Tap Done.'
+  'Hold ≡ and drag Spotted In up into Favorites.'
 ];
 function ShareStop(v, sign, back, go) {
   const OR = '#FF6B1A', INK = '#10183F', SUB = '#6A7090', LINE = 'rgba(16,24,63,.09)';
@@ -2083,7 +2083,10 @@ function ShareStop(v, sign, back, go) {
   const plus = html`<span style=${S('width:16px;height:16px;flex:none;border-radius:50%;background:#1F9D6B;color:#fff;font-size:14px;font-weight:800;line-height:16px;text-align:center')}>+</span>`;
   const grip = html`<span style=${S(`flex:none;color:${SUB};font-size:14px;line-height:1`)}>≡</span>`;
   const card = (body, extra) => html`<div style=${S(`position:relative;background:#FFFFFF;border:1px solid ${LINE};border-radius:16px;box-shadow:0 8px 20px rgba(16,24,63,.08);${extra || ''}`)}>${body}</div>`;
-  const cap = t => html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:.8px;color:${SUB};text-align:left;padding:8px 12px 2px`)}>${t}</span>`;
+  const cap = t => html`<span style=${S(`font-size:11px;font-weight:700;color:${SUB};text-align:left;padding:7px 16px 3px`)}>${t}</span>`;
+  // iOS draws each section of the Apps list as its own rounded group on a light gray sheet.
+  const group = (body, hi) => html`<div style=${S(`position:relative;margin:0 8px;background:${hi ? OR + '14' : 'rgba(16,24,63,.05)'};border-radius:12px;${hi ? `box-shadow:inset 0 0 0 1.5px ${OR}` : ''}`)}>${body}</div>`;
+  const AIRDROP = 'M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0 M8 16a5.5 5.5 0 1 1 8 0 M5.5 18.5a9 9 0 1 1 13 0';
   return html`
     ${sign(v.obSolo ? 'New: Save In One Tap' : 'Next Stop: Sharing')}
     ${back}
@@ -2100,19 +2103,17 @@ function ShareStop(v, sign, back, go) {
           <span style=${S('position:absolute;top:-6px;right:-2px')}>${num(2, 18)}</span>
         </span>
       </div>`)}
-      ${card(html`<div style=${S('display:flex;flex-direction:column;padding-bottom:6px')}>
-        <div style=${S(`display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid ${LINE}`)}>
-          <span style=${S('font-size:12px;font-weight:600;color:#1E6FE0;width:40px;text-align:left')}>Done</span>
+      ${card(html`<div style=${S('display:flex;flex-direction:column;padding-bottom:8px')}>
+        <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:8px 10px 2px')}>
+          <span style=${S('width:28px;height:28px;border-radius:50%;background:#1E7CF5;display:flex;align-items:center;justify-content:center')}>${Ico('M5 12l5 5 9-10', 15, '#FFFFFF', 2.6)}</span>
           <span style=${S(`font-size:12.5px;font-weight:800;color:${INK}`)}>Apps</span>
-          <span style=${S('position:relative;width:40px;text-align:right;font-size:12px;font-weight:800;color:#1E6FE0')}>Edit</span>
+          <span style=${S(`position:relative;height:28px;padding:0 11px;border-radius:999px;background:rgba(16,24,63,.07);box-shadow:0 0 0 2px ${OR};display:flex;align-items:center;font-size:12px;font-weight:700;color:${INK}`)}>Edit<span style=${S('position:absolute;top:-8px;right:-8px')}>${num(3, 18)}</span></span>
         </div>
-        ${cap('FAVORITES')}
-        ${row(minus, glyph('#34C759', MSG, 22), 'Messages', grip)}
-        ${cap('SUGGESTIONS')}
-        <div style=${S('position:relative')}>
-          ${row(html`<span style=${S('position:relative;display:flex')}>${plus}<span style=${S('position:absolute;left:-20px;top:-1px')}>${num(3, 18)}</span></span>`, logo(22), 'Spotted In',
-            html`<span style=${S(`display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:${OR}`)}>${Ico('M12 19V5M6 11l6-6 6 6', 13, 'currentColor', 2.6)}To The Top ${num(4, 18)}${grip}</span>`, true)}
-        </div>
+        ${cap('Favorites')}
+        ${group(html`${row(minus, glyph('#1E88F7', AIRDROP, 22), 'AirDrop', grip)}`)}
+        ${cap('Suggestions')}
+        ${group(row(plus, logo(22), 'Spotted In',
+            html`<span style=${S(`display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:${OR}`)}>${Ico('M12 19V5M6 11l6-6 6 6', 13, 'currentColor', 2.6)}Up To Favorites ${num(4, 18)}${grip}</span>`), true)}
       </div>`)}
     </figure>
     <ol style=${S(`margin:0;padding:0;list-style:none;align-self:stretch;background:#FFFFFF;border:1px solid ${LINE};border-radius:18px;overflow:hidden;text-align:left`)}>
