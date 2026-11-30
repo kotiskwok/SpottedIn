@@ -519,3 +519,9 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - **Android app on Google Play** (plan in §8b).
 
 - **San Francisco data (2026-11-30):** stations and neighborhoods in `data/city-data.js` were written by hand (OpenStreetMap was too slow that day); surface Muni stops have `k:1`. Swap in OSM data any time.
+
+## Languages (English and Hong Kong Cantonese)
+- Your Account → Language switches between English and 廣東話 (saved on the device as `nycList.lang`; a Hong Kong phone or browser starts in Cantonese until someone picks).
+- `src/i18n.js` swaps strings as the views draw: `view.js` binds `html` to `I18N.h` when Cantonese is on, so app state and saved data stay English and English mode is untouched.
+- The copy is in `src/lang-zh-hk.js`, keyed by the English text. A new English string just shows in English until it's added there. Use `I18N.pattern()` for labels with numbers in them.
+- The iPhone share card reads the language from the app group (`appLang`, set by `AppGroup.setLang`).

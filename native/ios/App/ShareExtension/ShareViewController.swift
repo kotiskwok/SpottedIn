@@ -10,6 +10,15 @@ class ShareViewController: UIViewController {
     private let suite = "group.com.kotiskwok.nyclist"
     private let key = "pendingLinks"
     private let cityKey = "currentCity"   // written by the app (AppGroupPlugin.setCity)
+    private let langKey = "appLang"       // "en" or "zh-HK", written by the app (AppGroupPlugin.setLang)
+
+    /// Hong Kong Cantonese when the app is set to it (or, before the app has said, when the phone is in Hong Kong Chinese).
+    private var cantonese: Bool {
+        if let l = UserDefaults(suiteName: suite)?.string(forKey: langKey) { return l == "zh-HK" }
+        let p = (Locale.preferredLanguages.first ?? "").lowercased()
+        return p.hasPrefix("yue") || (p.hasPrefix("zh") && (p.hasSuffix("-hk") || p.hasSuffix("-mo")))
+    }
+    private func tr(_ en: String, _ zh: String) -> String { cantonese ? zh : en }
 
     // Show the ticket straight over the app you shared from: no sheet or dimmed backdrop behind it.
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
@@ -55,14 +64,14 @@ class ShareViewController: UIViewController {
         let city = UserDefaults(suiteName: suite)?.string(forKey: cityKey) ?? ""
         let content = UNMutableNotificationContent()
         if saved && reading {
-            content.title = "Reading The Post…"
-            content.body = "From \(sourceName(link)). Hang tight."
+            content.title = tr("Reading The Post…", "睇緊個 post…")
+            content.body = tr("From \(sourceName(link)). Hang tight.", "來自 \(sourceName(link))。等陣先。")
         } else if saved {
-            content.title = "Saved To Spotted In"
-            content.body = "From \(sourceName(link)) to My Map\(city.isEmpty ? "" : " · " + city).\nIt fills itself in next time you open the app."
+            content.title = tr("Saved To Spotted In", "儲咗入 Spotted In")
+            content.body = tr("From \(sourceName(link)) to My Map\(city.isEmpty ? "" : " · " + city).\nIt fills itself in next time you open the app.", "由 \(sourceName(link)) 儲咗入我個地圖\(city.isEmpty ? "" : " · " + city)。\n下次開 app 就會自動填好。")
         } else {
-            content.title = "Nothing To Save"
-            content.body = "There was no link in that.\nTry Share → Copy Link, then paste it in the app."
+            content.title = tr("Nothing To Save", "冇嘢可以儲")
+            content.body = tr("There was no link in that.\nTry Share → Copy Link, then paste it in the app.", "入面冇連結喎。\n試下分享 → 複製連結，再喺 app 貼上。")
         }
         content.threadIdentifier = "share"
         do {
@@ -232,24 +241,24 @@ struct ShareCard: View {
             DashedLine().stroke(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
                 .frame(width: 2).padding(.vertical, 12)
             VStack(alignment: .leading, spacing: 10) {
-                Text(saved ? "Saved To Spotted In" : "No Link Found")
+                Text(saved ? tr("Saved To Spotted In", "儲咗入 Spotted In") : tr("No Link Found", "搵唔到連結"))
                     .font(.system(size: 19, weight: .black)).italic()
                     .foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.75)
                 if saved {
                     HStack(alignment: .top, spacing: 8) {
-                        field("FROM", source)
-                        field("TO", city.isEmpty ? "My Map" : "My Map · " + city)
+                        field(tr("FROM", "來自"), source)
+                        field(tr("TO", "去"), (city.isEmpty ? tr("My Map", "我個地圖") : tr("My Map", "我個地圖") + " · " + city))
                     }
                     HStack(spacing: 8) {
-                        pill("Undo", filled: false) { close(undo) }
-                        pill("Done", filled: true) { close(done) }
+                        pill(tr("Undo", "復原"), filled: false) { close(undo) }
+                        pill(tr("Done", "搞掂"), filled: true) { close(done) }
                     }
                 } else {
-                    Text("Share A TikTok, Instagram, Threads Or Google Maps Post That Has A Link.")
+                    Text(tr("Share A TikTok, Instagram, Threads Or Google Maps Post That Has A Link.", "分享一個有連結嘅 TikTok、IG、Threads 或者 Google Maps post。"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(.white.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
-                    pill("Done", filled: true) { close(done) }
+                    pill(tr("Done", "搞掂"), filled: true) { close(done) }
                 }
             }
             .padding(EdgeInsets(top: 14, leading: 14, bottom: 12, trailing: 14))

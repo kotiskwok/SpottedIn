@@ -2,7 +2,7 @@
 // saved from the share sheet. Does nothing on the website.
 "use strict";
 const NYCNative = (() => {
-  if (!NATIVE) return { tap() {}, setCity() {} };
+  if (!NATIVE) return { tap() {}, setCity() {}, setLang() {} };
   const C = window.Capacitor;
   const ANDROID = !!(C.getPlatform && C.getPlatform() === 'android');
   const plug = name => (C.Plugins && C.Plugins[name]) || (C.registerPlugin && C.registerPlugin(name));
@@ -90,7 +90,10 @@ const NYCNative = (() => {
     // Share → Spotted In read straight away: this phone's share key (empty when signed out) and the links it sent.
     setShareKey(key) { try { return Inbox && Inbox.setShareKey ? Inbox.setShareKey({ key: key || '', site: API_SITE() }) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } },
     takeSent() { try { return Inbox && Inbox.takeSent ? Inbox.takeSent().then(r => (r && r.sent) || {}).catch(() => ({})) : Promise.resolve({}); } catch (e) { return Promise.resolve({}); } },
-    setCity(short) { try { Inbox && Inbox.setCity && Inbox.setCity({ city: short }); } catch (e) {} }
+    setCity(short) { try { Inbox && Inbox.setCity && Inbox.setCity({ city: short }); } catch (e) {} },
+    // Tells the share card which language to use (older builds don't have setLang; then it follows the phone).
+    setLang(code) { try { Inbox && Inbox.setLang && Inbox.setLang({ lang: code }).catch(() => {}); } catch (e) {} }
   };
 })();
+try { window.I18N && NYCNative.setLang(I18N.lang); } catch (e) {}
 window.NYCNative = NYCNative;
