@@ -142,7 +142,20 @@ Object.assign(Component.prototype, {
       G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); });
     const friends = (st.friends || []).map(f => { const d = (s.frData || {})[f.id], sp = this.frSpots(f.id);
       return { ...person(f), sub: !d || d.mode === 'none' || !d.data || !d.data.spots ? 'Not sharing spots yet' : sp.length + (sp.length === 1 ? ' spot' : ' spots') + ' · ' + sp.filter(p => p.been).length + ' been',
-        open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }) }; });
+        open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }),
+        // For the livelier panel: their taste colors, when they last did something, and how many spots you share.
+        ...(() => { const c = this.frCats(f.id), m = {}; sp.forEach(p => { const k = p.cat || '_'; m[k] = (m[k] || 0) + 1; });
+          const cols = Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 3).map(k => (c[k] || {}).color || '#8A8FA8');
+          const last = Math.max(0, ...sp.map(p => Math.max(p.vat || 0, d && d.mode === 'all' ? p.at || 0 : 0)));
+          return { cols, fresh: last > Date.now() - 3 * dayMs, last: last ? ago(last) : '', common: sp.filter(p => this.onMyMap(p)).length, n: sp.length }; })() }; });
+    // Spots more than one friend has saved, most shared first.
+    const trend = {}; (st.friends || []).forEach(f => this.frSpots(f.id).forEach(p => { const k = (p.name || '').toLowerCase().trim(); if (!k) return;
+      const t = trend[k] = trend[k] || { f: f.id, p, who: [] }; if (!t.who.some(w => w.id === f.id)) t.who.push(person(f)); }));
+    const trending = Object.values(trend).filter(t => t.who.length > 1).sort((a, b) => b.who.length - a.who.length).slice(0, 8)
+      .map(t => ({ ...fmtSpot(t.f, t.p), who: t.who, open: () => this.setState({ frProfile: t.f, frProfTab: 'saved' }) }));
+    const myAll = [...s.places, ...(s.otherPlaces || [])].filter(p => !p.draft);
+    const meCard = { name: (window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'You', handle: (s.frMe || {}).username ? '@' + s.frMe.username : '',
+      counts: [[myAll.length, 'Spots'], [myAll.filter(p => p.visited).length, 'Been'], [(s.trips || []).filter(t => t.owner === me).length, 'Lists']], invite: () => this.frShare() };
     let prof = null; const pf = s.frProfile && (st.friends || []).find(f => f.id === s.frProfile);
     if (pf) { const d = (s.frData || {})[pf.id] || {}, sp = this.frSpots(pf.id), lists = (d.data && d.data.lists) || [], cats = this.frCats(pf.id);
       const tab = s.frProfTab || 'lists', been = sp.filter(p => p.been);
@@ -171,13 +184,44 @@ Object.assign(Component.prototype, {
           source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open(gSearch(r), '_blank'),
           viewMine: mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, tab: 'map', selId: mine.id }) : null,
           close: () => this.setState({ frProfSpot: null }) }; }
+      // Community bits for the profile options: their recent activity, spots you both have, their taste by
+      // category, places been, simple badges, and what you share back.
+      prof.activity = sp.flatMap(p => [p.vat && { t: p.vat, verb: 'Went To', p }, p.at && d.mode === 'all' && { t: p.at, verb: 'Saved', p }].filter(Boolean))
+        .sort((a, b) => b.t - a.t).slice(0, 12).map((a, i) => { const f = fmtSpot(pf.id, a.p); return { ...f, openKey: f.key, key: 'act' + i + f.key, verb: a.verb, when: ago(a.t) }; });
+      prof.common = sp.filter(p => this.onMyMap(p)).map(p => fmtSpot(pf.id, p));
+      { const m = {}; sp.forEach(p => { const c = cats[p.cat] || { name: 'Spot', color: '#8A8FA8' }; const k = p.cat || '_'; (m[k] = m[k] || { key: k, name: c.name, col: c.color, emoji: emo(c), n: 0 }).n++; });
+        prof.mix = Object.values(m).sort((a, b) => b.n - a.n); }
+      prof.areas = new Set(been.map(p => p.area).filter(Boolean)).size;
+      // Badges, named the way people talk. top/bot are the short words printed on the sticker.
+      { const cat = prof.mix[0], cn = cat ? cat.name : '';
+      { const nm = p => (cats[p.cat] || {}).name || '', has = (p, re) => re.test(nm(p)), n = f => sp.filter(f).length;
+        const coffee = n(p => has(p, /coffee|caf/i)), matcha = n(p => /matcha/i.test(p.name + ' ' + nm(p) + ' ' + (p.order || []).join(' ')));
+        const fancy = n(p => p.price >= 3), cheap = n(p => p.price === 1), food = n(p => has(p, /food|restaurant|eat|brunch|bakery|dessert|pizza/i));
+        const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+        // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
+        const all = [
+          [been.length >= 1, { key: 'first', n: been.length, label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
+          [been.length >= 5, { key: 'locked', label: 'Built Different', top: 'BUILT', bot: 'DIFFERENT', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
+          [prof.areas >= 3, { key: 'hood', label: 'Side Quests', top: 'SIDE', bot: 'QUESTS', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
+          [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
+          [sp.length >= 25, { key: 'main', label: 'That Girl', top: 'this Barbie is', bot: 'That Girl', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+          [food >= 10, { key: 'hungry', label: 'Hungry Girls', top: 'HUNGRY GIRLS', bot: 'ARE THE PRETTIEST', sub: food + ' Food Spots', rule: '10+ Food Spots', fresh: 1 }],
+          [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
+          [coffee >= 3, { key: 'bean', label: 'Caffeineholic', top: 'CAFFEINEHOLIC', bot: '', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
+          [matcha >= 2, { key: 'matcha', label: 'Addicted To Matcha', top: 'ADDICTED TO', bot: 'MATCHA', sub: matcha + ' Matcha Spots', rule: '2+ Matcha Spots', fresh: 1 }],
+          [cheap >= 5, { key: 'budget', label: 'Budget Baddie', top: 'BUDGET', bot: 'BADDIE', sub: cheap + ' Cheap Eats', rule: '5+ $ Spots', fresh: 1 }]];
+        // Preview only: ?badges=all shows every badge with its rule; ?badges=hood,plan,main shows just those, in that order.
+        const pick = window.__fball || (location.search.match(/[?&]badges=([a-z,]+)/) || [])[1], showAll = pick === 'all' || pick === 1;
+        prof.badges = pick && !showAll ? String(pick).split(',').map(k => (all.find(([, b]) => b.key === k) || [])[1]).filter(Boolean)
+          : all.filter(([ok]) => ok || showAll).map(([ok, b]) => showAll ? { ...b, sub: b.rule } : b); } }
+      prof.myMode = (s.frMe || {}).mode || 'none';
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
     return { ...base,
       frClose: () => this.setState({ frOpen: false, frProfile: null, frAddOpen: false, frSeeOpen: false, frConfirm: null }),
       frSetup: s.frSetup === 'missing', frTab: s.frTab || 'feed', frSetTab: t => this.setState({ frTab: t }),
       frMeName: (window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'You', frOpenAcct: () => this.setState({ frOpen: false, acctOpen: true }),
-      frPeople: friends, frCount: friends.length, frGroups: groups, frIncoming: incoming,
+      frPeople: friends, frCount: friends.length, frGroups: groups, frTrending: trending, frMeCard: meCard, frIncoming: incoming,
       frFeedEmpty: !groups.length ? (friends.length ? 'Nothing new from your friends yet.\nWhen they add spots or go somewhere, it shows up here.' : 'Add your friends to see where they’re going and what they’re saving.') : '',
       frProf: prof,
       frAdd: s.frAddOpen ? { q: s.frQ || '', onQ: e => this.frSearch(e.target.value), clearQ: () => this.frSearch(''), searching: !!s.frSearching,

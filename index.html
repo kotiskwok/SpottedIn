@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="/vendor/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<!-- Friend badge sticker fonts, cut down to the letters the stickers use. -->
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Josefin+Sans:wght@700&family=Lobster&family=Nunito:wght@900&family=Permanent+Marker&family=Roboto+Slab:wght@800;900&family=Rubik:wght@800;900&family=Shantell+Sans:wght@700;800&family=Space+Mono:wght@700&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20.%2C%26%27-%C2%B7&display=swap" rel="stylesheet">
 <style>
 /* Design tokens: the "NYC List v2" colors in the V5 glass look (deep frosted panels over Apple Maps and soft cream glows). Light by default; the dark variant below is switched by data-theme (Your Account → Appearance). */
 :root{--blue:#1B3DB8;--navy:#10183F;--orange:#FF6B1A;--yellow:#FFC425;--cream:#FFF3DF;--st:46px;--sb:0px;color-scheme:light;
@@ -53,9 +55,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes fpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fpDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes fpLine{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes fpSpin{from{transform:rotate(-120deg) scale(.85);opacity:0}to{transform:none;opacity:1}}
 @keyframes fpPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes fpLive{0%{box-shadow:0 0 0 0 rgba(82,196,150,.6)}70%{box-shadow:0 0 0 7px rgba(82,196,150,0)}100%{box-shadow:0 0 0 0 rgba(82,196,150,0)}}
 .fp-row{animation:fpIn .32s cubic-bezier(.2,.9,.3,1) both}
+.fb-pin svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}.fb-pin:active svg{transform:scale(.92)}
 .fp-live{animation:fpLive 2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.fp-row,.fp-live{animation:none}}
 @media (prefers-reduced-motion:reduce){.fr-anim{animation:none!important}}
