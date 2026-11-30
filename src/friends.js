@@ -181,13 +181,32 @@ Object.assign(Component.prototype, {
       prof.areas = new Set(been.map(p => p.area).filter(Boolean)).size;
       // Badges, named the way people talk. top/bot are the short words printed on the sticker.
       { const cat = prof.mix[0], cn = cat ? cat.name : '';
-      prof.badges = [
-        been.length >= 1 && { key: 'first', label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: been.length + (been.length === 1 ? ' Place' : ' Places') + ' Been', col: '#1F9D6B' },
-        been.length >= 5 && { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', sub: been.length + ' Places Been', col: '#10183F' },
-        prof.areas >= 3 && { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', sub: prof.areas + ' Neighborhoods', col: '#1B3DB8' },
-        cat && cat.n >= 2 && { key: 'fan', label: cn + ' Era', top: cn.toUpperCase(), bot: 'ERA', sub: cat.n + ' ' + cn + ' Spots', col: cat.col, emoji: cat.emoji },
-        lists.length >= 2 && { key: 'plan', label: 'Group Chat Planner', top: 'HELLO, I AM', bot: 'THE PLANNER', sub: lists.length + ' Shared Lists', col: '#E8242C' },
-        sp.length >= 10 && { key: 'scout', label: 'Never Gatekeeps', top: 'NEVER', bot: 'GATEKEEPS', sub: sp.length + ' Spots Shared', col: '#FF6B1A' }].filter(Boolean); }
+      { const nm = p => (cats[p.cat] || {}).name || '', has = (p, re) => re.test(nm(p)), n = f => sp.filter(f).length;
+        const beenNames = new Set(been.map(p => (p.name || '').toLowerCase()));
+        const bars = n(p => has(p, /bar|drink|cocktail|wine|pub|night/i)), coffee = n(p => has(p, /coffee|caf/i)), tiktok = n(p => p.source === 'tiktok' || /tiktok\.com/.test(p.url || ''));
+        const fancy = n(p => p.price >= 3), cheap = n(p => p.price === 1), wish = n(p => !p.been), weekend = been.filter(p => p.vat && [0, 6].includes(new Date(p.vat).getDay())).length;
+        const done = lists.some(l => l.stops.length >= 2 && l.stops.every(x => beenNames.has((x.name || '').toLowerCase()))), early = +new Date(pf.since) < +new Date('2026-12-01');
+        const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+        // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
+        const all = [
+          [been.length >= 1, { key: 'first', label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
+          [been.length >= 5, { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
+          [prof.areas >= 3, { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
+          [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn.toUpperCase() || 'FOOD', bot: 'ERA', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
+          [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'HELLO, I AM', bot: 'THE PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
+          [sp.length >= 10, { key: 'scout', label: 'Never Gatekeeps', top: 'NEVER', bot: 'GATEKEEPS', sub: sp.length + ' Spots Shared', rule: '10+ Spots Shared' }],
+          [bars >= 3, { key: 'owl', label: 'Night Owl', top: 'CERTIFIED', bot: 'NIGHT OWL', sub: bars + ' Bars Saved', rule: '3+ Bars Saved', fresh: 1 }],
+          [coffee >= 3, { key: 'bean', label: 'Caffeine Dependent', top: 'CAFFEINE', bot: 'DEPENDENT', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
+          [sp.length >= 25, { key: 'main', label: 'Main Character', top: 'MAIN', bot: 'CHARACTER', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+          [tiktok >= 5, { key: 'fyp', label: 'FYP Finder', top: 'FOUND IT ON', bot: 'THE FYP', sub: tiktok + ' From TikTok', rule: '5+ Saved From TikTok', fresh: 1 }],
+          [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
+          [cheap >= 5, { key: 'budget', label: 'Budget Baddie', top: 'BUDGET', bot: 'BADDIE', sub: cheap + ' Cheap Eats', rule: '5+ $ Spots', fresh: 1 }],
+          [done, { key: 'noskip', label: 'No Skips', top: 'EVERY STOP', bot: 'NO SKIPS', sub: 'Finished A List', rule: 'Been To Every Stop On A List', fresh: 1 }],
+          [weekend >= 3, { key: 'weekend', label: 'Weekend Warrior', top: 'WEEKEND', bot: 'WARRIOR', sub: weekend + ' Weekend Trips', rule: '3+ Places On Weekends', fresh: 1 }],
+          [wish >= 20, { key: 'delulu', label: 'Delulu Wishlist', top: 'DELULU', bot: 'WISHLIST', sub: wish + ' Want To Go', rule: '20+ Want To Go', fresh: 1 }],
+          [early, { key: 'dayone', label: 'Day One', top: 'DAY', bot: 'ONE', sub: 'Here Before Launch', rule: 'Joined Before Dec 1', fresh: 1 }]];
+        const showAll = window.__fball || /[?&]badges=all/.test(location.search);
+        prof.badges = all.filter(([ok]) => ok || showAll).map(([ok, b]) => showAll ? { ...b, sub: b.rule } : b); } }
       prof.myMode = (s.frMe || {}).mode || 'none';
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
