@@ -182,12 +182,12 @@ Object.assign(Component.prototype, {
       // Badges, named the way people talk. top/bot are the short words printed on the sticker.
       { const cat = prof.mix[0], cn = cat ? cat.name : '';
       prof.badges = [
-        been.length >= 1 && { key: 'first', label: 'Touched Grass', top: 'touched', bot: 'GRASS', sub: been.length + (been.length === 1 ? ' place' : ' places') + ' been', col: '#1F9D6B' },
-        been.length >= 5 && { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', sub: been.length + ' places been', col: '#1F6B3A' },
-        prof.areas >= 3 && { key: 'hood', label: 'Side Quest Era', top: 'SIDE', bot: 'QUEST', sub: prof.areas + ' neighborhoods', col: '#1B3DB8' },
-        cat && cat.n >= 2 && { key: 'fan', label: cn + ' Era', top: cn.toUpperCase(), bot: 'ERA', sub: cat.n + ' ' + cn.toLowerCase() + ' spots', col: cat.col, emoji: cat.emoji },
-        lists.length >= 2 && { key: 'plan', label: 'Group Chat Planner', top: 'HELLO I AM', bot: 'the planner', sub: lists.length + ' shared lists', col: '#E8242C' },
-        sp.length >= 10 && { key: 'scout', label: 'Never Gatekeeps', top: 'never', bot: 'gatekeeps', sub: sp.length + ' spots shared', col: '#FF6B1A' }].filter(Boolean); }
+        been.length >= 1 && { key: 'first', label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: been.length + (been.length === 1 ? ' Place' : ' Places') + ' Been', col: '#1F9D6B' },
+        been.length >= 5 && { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', sub: been.length + ' Places Been', col: '#10183F' },
+        prof.areas >= 3 && { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', sub: prof.areas + ' Neighborhoods', col: '#1B3DB8' },
+        cat && cat.n >= 2 && { key: 'fan', label: cn + ' Era', top: cn.toUpperCase(), bot: 'ERA', sub: cat.n + ' ' + cn + ' Spots', col: cat.col, emoji: cat.emoji },
+        lists.length >= 2 && { key: 'plan', label: 'Group Chat Planner', top: 'HELLO, I AM', bot: 'THE PLANNER', sub: lists.length + ' Shared Lists', col: '#E8242C' },
+        sp.length >= 10 && { key: 'scout', label: 'Never Gatekeeps', top: 'NEVER', bot: 'GATEKEEPS', sub: sp.length + ' Spots Shared', col: '#FF6B1A' }].filter(Boolean); }
       prof.myMode = (s.frMe || {}).mode || 'none';
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
