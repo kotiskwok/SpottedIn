@@ -1992,11 +1992,13 @@ function CityPicker(v) {
 }
 
 function Onboarding(v) {
-  const step = v.obStep, bullets = [['S', '#808183'], ['1', '#EE352E'], ['2', '#FCCC0A'], ['3', '#00933C']];
+  // Stops: welcome, name, home, share sheet (iPhone app only), all set. One subway bullet per stop on the sign.
+  const step = v.obStep, bullets = [['S', '#808183'], ['1', '#EE352E'], ['2', '#FCCC0A'], ...(v.obShare ? [['3', '#1B3DB8']] : []), [v.obShare ? '4' : '3', '#00933C']];
+  const at = v.obShare || step < 4 ? step : 3;
   const sign = (txt) => html`
     <div style=${S('align-self:stretch;display:flex;align-items:center;gap:10px;background:#111111;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 24px rgba(16,24,63,.25),inset 0 1px 0 rgba(255,255,255,.12)')}>
       <span style=${S('flex:1;min-width:0;font-size:15px;font-weight:800;letter-spacing:.2px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${txt}</span>
-      <span style=${S('display:flex;gap:5px;flex:none')}>${bullets.map(([t, c], i) => html`<span key=${i} aria-hidden="true" style=${S(`width:24px;height:24px;border-radius:50%;background:${i <= step ? c : 'transparent'};border:2px solid ${c};color:${i <= step ? (c === '#FCCC0A' ? '#111' : '#fff') : c};font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;box-sizing:border-box`)}>${t}</span>`)}</span>
+      ${!v.obSolo && html`<span style=${S('display:flex;gap:5px;flex:none')}>${bullets.map(([t, c], i) => html`<span key=${i} aria-hidden="true" style=${S(`width:24px;height:24px;border-radius:50%;background:${i <= at ? c : 'transparent'};border:2px solid ${c};color:${i <= at ? (c === '#FCCC0A' ? '#111' : '#fff') : c};font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;box-sizing:border-box`)}>${t}</span>`)}</span>`}
     </div>`;
   const art = (em, bg) => html`<div aria-hidden="true" class="lg" style=${S(`width:118px;height:118px;border-radius:50%;${GL};display:flex;align-items:center;justify-content:center;font-size:58px;position:relative`)}><span class="emo">${em}</span><span style=${S(`position:absolute;right:-4px;bottom:6px;width:34px;height:34px;border-radius:50%;background:${bg};border:3px solid #FFFFFF`)}></span></div>`;
   const title = (t, sub) => html`<div style=${S('display:flex;flex-direction:column;gap:10px;align-items:center')}><h1 style=${S('margin:0;font-size:38px;line-height:1;font-weight:900;font-style:italic;letter-spacing:-1.4px;text-wrap:balance')}>${t}</h1>${sub && html`<p style=${S('margin:0;font-size:15px;line-height:1.45;font-weight:500;color:#3C4466;text-wrap:pretty;display:flex;flex-direction:column;gap:6px')}>${noteLines(sub).map((l, i) => html`<span key=${i}>${l}</span>`)}</p>`}</div>`;
@@ -2005,7 +2007,7 @@ function Onboarding(v) {
       <button type=${type || 'button'} onClick=${onClick} style=${S('flex:1;min-width:0;height:58px;border-radius:999px;border:0;background:#10183F;color:#fff;font-size:17px;font-weight:900;font-style:italic;cursor:pointer;text-align:left;padding-left:24px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25),0 12px 26px rgba(16,24,63,.25)')}>${label}</button>
       <button type=${type || 'button'} onClick=${onClick} aria-label=${label} style=${S('margin-left:8px;width:58px;height:58px;flex:none;border-radius:50%;border:0;background:#FF6B1A;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(255,107,26,.3)')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</button>
     </div>`;
-  const back = step > 0 && step < 3 && html`<button onClick=${v.obBack} style=${S('align-self:flex-start;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:4px 0')}>← Back</button>`;
+  const back = !v.obSolo && step > 0 && step < 4 && html`<button onClick=${v.obBack} style=${S('align-self:flex-start;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:4px 0')}>← Back</button>`;
   const field = 'width:100%;height:56px;border-radius:999px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.85);box-shadow:inset 0 2px 1px #fff,0 8px 20px rgba(16,24,63,.08);padding:0 20px;font-family:inherit;font-size:17px;font-weight:700;color:#10183F;outline:none;box-sizing:border-box';
   const msg = v.obMsg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C')}>${Lines(v.obMsg)}</div>`;
   return html`
@@ -2014,7 +2016,7 @@ function Onboarding(v) {
     ${step === 0 && html`
       ${sign('The Spotted In Express')}
       <div style=${S('margin-top:auto')}>${art('🗽', '#FFC425')}</div>
-      ${title('Welcome Aboard!', 'Your map of every café, bakery, restaurant and cute shop you spot online. Stand clear of the closing doors. We’ll set you up in two quick stops.')}
+      ${title('Welcome Aboard!', 'Your map of every café, bakery, restaurant and cute shop you spot online. Stand clear of the closing doors. We’ll set you up in ' + (v.obShare ? 'three' : 'two') + ' quick stops.')}
       <div style=${S('margin-top:auto;align-self:stretch;display:flex;flex-direction:column;gap:10px')}>${go('Let’s Ride', v.obStart)}</div>`}
     ${step === 1 && html`
       ${sign('Next Stop: You')}
@@ -2050,12 +2052,76 @@ function Onboarding(v) {
         ${v.obHome ? go('Save Home', v.obHomeNext) : ''}
         <button onClick=${v.obSkipHome} style=${S('align-self:center;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:10px')}>${v.obHome ? 'Skip Instead' : 'Skip For Now — I’ll Add It Later'}</button>
       </div>`}
-    ${step === 3 && html`
+    ${step === 3 && ShareStop(v, sign, back, go)}
+    ${step === 4 && html`
       ${sign('Last Stop: The Whole City')}
       <div style=${S('margin-top:auto')}>${art('🚕', '#00933C')}</div>
       ${title('You’re All Set, ' + v.obFirst + '!', 'Here’s a 30-second tour of how Spotted In works. Five quick stops, and you can skip anytime.')}
       <div style=${S('margin-top:auto;align-self:stretch')}>${go('Show Me Around', v.obDone)}</div>`}
   </div>`;
+}
+
+// Welcome stop 3 (iPhone app): how to pin Spotted In to the front of the share sheet. A drawing of the two
+// share-sheet screens (the app row with More, then Apps → Edit) with numbered markers that match the steps below.
+const SHARE_STEPS = [
+  'Tap Share on a post, or tap Try It Now below.',
+  'Swipe the row of apps to the end. Tap More.',
+  'Tap Edit, then the green + by Spotted In.',
+  'Hold ≡, drag Spotted In to the top. Tap Done.'
+];
+function ShareStop(v, sign, back, go) {
+  const OR = '#FF6B1A', INK = '#10183F', SUB = '#6A7090', LINE = 'rgba(16,24,63,.09)';
+  const num = (n, px) => html`<span aria-hidden="true" style=${S(`width:${px}px;height:${px}px;flex:none;border-radius:50%;background:${OR};color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:${Math.round(px * .52)}px;font-weight:900;line-height:1;font-style:normal`)}>${n}</span>`;
+  const sq = (bg, px, inner) => html`<span style=${S(`width:${px}px;height:${px}px;flex:none;border-radius:${Math.round(px * .26)}px;background:${bg};display:flex;align-items:center;justify-content:center;overflow:hidden`)}>${inner || ''}</span>`;
+  const glyph = (bg, d, px) => sq(bg, px, Ico(d, Math.round(px * .55), '#FFFFFF', 2.2));
+  const MSG = 'M4 5h16v11H9l-5 4z', MAIL = 'M3 6h18v12H3z M3 7l9 6 9-6', NOTE = 'M7 8h10M7 12h10M7 16h6';
+  const logo = px => sq('#1B3DB8', px, html`<img src="/icons/apple-touch-icon.png" alt="" draggable="false" style=${S('width:100%;height:100%;display:block')}/>`);
+  const appCol = (icon, label) => html`<span style=${S('display:flex;flex-direction:column;align-items:center;gap:4px;width:48px;flex:none')}>${icon}<span style=${S(`font-size:9.5px;font-weight:600;color:${SUB};white-space:nowrap`)}>${label}</span></span>`;
+  const row = (mark, icon, name, end, hi) => html`<div style=${S(`display:flex;align-items:center;gap:8px;padding:6px 10px;${hi ? `background:${OR}14;box-shadow:inset 0 0 0 1.5px ${OR};border-radius:10px;margin:0 4px` : ''}`)}>
+    ${mark}${icon}<span style=${S(`flex:1;min-width:0;font-size:12px;font-weight:${hi ? 800 : 600};color:${INK};text-align:left`)}>${name}</span>${end}</div>`;
+  const minus = html`<span style=${S('width:16px;height:16px;flex:none;border-radius:50%;background:#E8242C;display:flex;align-items:center;justify-content:center')}><span style=${S('width:8px;height:2px;background:#fff;border-radius:1px')}></span></span>`;
+  const plus = html`<span style=${S('width:16px;height:16px;flex:none;border-radius:50%;background:#1F9D6B;color:#fff;font-size:14px;font-weight:800;line-height:16px;text-align:center')}>+</span>`;
+  const grip = html`<span style=${S(`flex:none;color:${SUB};font-size:14px;line-height:1`)}>≡</span>`;
+  const card = (body, extra) => html`<div style=${S(`position:relative;background:#FFFFFF;border:1px solid ${LINE};border-radius:16px;box-shadow:0 8px 20px rgba(16,24,63,.08);${extra || ''}`)}>${body}</div>`;
+  const cap = t => html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:.8px;color:${SUB};text-align:left;padding:8px 12px 2px`)}>${t}</span>`;
+  return html`
+    ${sign(v.obSolo ? 'New: Save In One Tap' : 'Next Stop: Sharing')}
+    ${back}
+    <div style=${S('display:flex;flex-direction:column;gap:8px;align-items:center')}>
+      <h1 style=${S('margin:0;font-size:30px;line-height:1.02;font-weight:900;font-style:italic;letter-spacing:-1.1px;text-wrap:balance')}>Put Spotted In Up Front</h1>
+      <p style=${S('margin:0;font-size:14.5px;line-height:1.4;font-weight:500;color:#3C4466;text-wrap:pretty')}>Add it to your share sheet favorites once. Then saving from TikTok or Instagram is one tap.</p>
+    </div>
+    <figure aria-label="The share sheet: tap More, then Edit, add Spotted In and drag it to the top" style=${S(`margin:0;align-self:stretch;padding:10px;border-radius:20px;background:${tintOf('#1B3DB8')};display:flex;flex-direction:column;gap:8px`)}>
+      ${card(html`<div style=${S('display:flex;align-items:flex-start;gap:6px;padding:10px 10px 8px;overflow:hidden')}>
+        ${appCol(glyph('#34C759', MSG, 38), 'Messages')}${appCol(glyph('#1E88F7', MAIL, 38), 'Mail')}${appCol(glyph('#F5C33B', NOTE, 38), 'Notes')}${appCol(glyph('#8E8E93', 'M8 7h10M8 12h10M8 17h10 M4.5 7h.01M4.5 12h.01M4.5 17h.01', 38), 'Reminders')}
+        <span style=${S('position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:48px;flex:none;margin-left:auto')}>
+          <span style=${S(`width:38px;height:38px;border-radius:50%;background:#E9E9EE;box-shadow:0 0 0 2.5px ${OR};display:flex;align-items:center;justify-content:center;gap:3px`)}>${[0, 1, 2].map(k => html`<span key=${k} style=${S(`width:4px;height:4px;border-radius:50%;background:${INK}`)}></span>`)}</span>
+          <span style=${S(`font-size:9.5px;font-weight:800;color:${INK}`)}>More</span>
+          <span style=${S('position:absolute;top:-6px;right:-2px')}>${num(2, 18)}</span>
+        </span>
+      </div>`)}
+      ${card(html`<div style=${S('display:flex;flex-direction:column;padding-bottom:6px')}>
+        <div style=${S(`display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid ${LINE}`)}>
+          <span style=${S('font-size:12px;font-weight:600;color:#1E6FE0;width:40px;text-align:left')}>Done</span>
+          <span style=${S(`font-size:12.5px;font-weight:800;color:${INK}`)}>Apps</span>
+          <span style=${S('position:relative;width:40px;text-align:right;font-size:12px;font-weight:800;color:#1E6FE0')}>Edit</span>
+        </div>
+        ${cap('FAVORITES')}
+        ${row(minus, glyph('#34C759', MSG, 22), 'Messages', grip)}
+        ${cap('SUGGESTIONS')}
+        <div style=${S('position:relative')}>
+          ${row(html`<span style=${S('position:relative;display:flex')}>${plus}<span style=${S('position:absolute;left:-20px;top:-1px')}>${num(3, 18)}</span></span>`, logo(22), 'Spotted In',
+            html`<span style=${S(`display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:${OR}`)}>${Ico('M12 19V5M6 11l6-6 6 6', 13, 'currentColor', 2.6)}To The Top ${num(4, 18)}${grip}</span>`, true)}
+        </div>
+      </div>`)}
+    </figure>
+    <ol style=${S(`margin:0;padding:0;list-style:none;align-self:stretch;background:#FFFFFF;border:1px solid ${LINE};border-radius:18px;overflow:hidden;text-align:left`)}>
+      ${SHARE_STEPS.map((t, k) => html`<li key=${k} style=${S(`display:flex;align-items:center;gap:11px;padding:8px 12px;${k ? `border-top:1px solid ${LINE}` : ''}`)}>${num(k + 1, 22)}<span style=${S(`flex:1;min-width:0;font-size:13.5px;line-height:1.3;font-weight:600;color:${INK}`)}>${t}</span></li>`)}
+    </ol>
+    <div style=${S('margin-top:auto;align-self:stretch;display:flex;flex-direction:column;gap:10px')}>
+      <button onClick=${v.obShareTry} style=${S(`height:48px;border-radius:999px;border:1.5px solid rgba(16,24,63,.18);background:transparent;color:${INK};font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px`)}>${Ico('M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 18, 'currentColor', 2.3)}Try It Now</button>
+      ${go('All Done', v.obShareNext)}
+    </div>`;
 }
 
 // How-to tour: five stops on one line (Save, Map, Explore, Plan, Lists), each with a real screenshot from the app.

@@ -84,6 +84,10 @@ let CUR=CITIES[(()=>{try{return localStorage.getItem('nycList.city')||'';}catch(
 const GONE_MAPS=new Set(['nys']);
 // Web app on a computer (design D3): map full screen, glass sidebar, floating place card. Never in the iPhone app.
 const DESK_MQ='(min-width: 1024px) and (min-height: 620px)';
+// The iPhone app has a share extension, so its welcome pages teach adding it to the share sheet's favorites.
+const OB_SHARE=NATIVE&&!(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android');
+// People who signed up before that stop existed see it once on its own, the next time they open the app signed in.
+const shareTipSeen=()=>{try{return localStorage.getItem('nycList.shareTip')==='1';}catch(e){return true;}};
 const isDeskWide=()=>!NATIVE&&!!(window.matchMedia&&window.matchMedia('(min-width: 1280px)').matches);
 const isDesk=()=>!NATIVE&&!!(window.matchMedia&&window.matchMedia(DESK_MQ).matches);
 const cityOf=p=>(p&&p.city&&(CITIES[p.city]||GONE_MAPS.has(p.city)))?p.city:'nyc';
@@ -331,7 +335,7 @@ class Component extends DCLogic {
       showSubway:LAYERS.sub2===true,showBus:!!LAYERS.bus,showBike:!!LAYERS.bike,showTram:!!LAYERS.tram,showFerry:!!LAYERS.ferry,layersOpen:false,busState:'',bikeState:'',tramState:'',ferryState:'',avatarBusy:false,avatarMsg:'',avatarV:0,spotPhotoBusy:false,gphoto:false,obNeed:false,obStep:0,obName:'',obAddr:'',obRes:[],obBusy:false,obMsg:'',obHome:null,showPass:false,here:null,locating:false,hereFailed:false,routeFor:null,routeMode:'home',routeSpot:null,routePick:0,pickerOpen:false,
       auth:window.NYCSync&&NYCSync.enabled?'loading':'local',syncState:'',syncEmail:'',acctOpen:false,acctEdit:'',nameDraft:'',nameBusy:false,nameMsg:'',pwCur:'',pwNew:'',pwShow:false,pwBusy:false,pwMsg:'',pwRecover:false,pwSent:false,authMode:'in',authEmail:'',authPass:'',authMsg:'',authBusy:false,aiBusy:false,aiStage:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,addMode:'link',aiFor:'',aiAdding:false,sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:'',
       trips:[],tripsState:'',tripsSync:'',tripHere:[],tripStopMap:false,tripId:null,tripView:'list',tripSel:null,sharedMaps:{},tripShareOpen:false,tripPickOpen:false,tripPickQ:'',listChoose:null,
-      newTripOpen:false,newTripName:'',newTripDays:0,newTripStart:'',newTripMe:'',newTripAddPid:null,newTripBusy:false,confirmTripDel:false,confirmStopDel:false,confirmNewLink:false,tripEditOpen:false,tripEditName:'',tripEditDays:0,tripEditStart:'',joinInfo:null,addTarget:null,addTargetDay:0,tripPickDay:0,authName:'',acctDel:0,cityVotes:(()=>{try{return JSON.parse(localStorage.getItem('nycList.cityVotes'))||{};}catch(e){return {};}})(),cityCounts:{}};})();
+      newTripOpen:false,newTripName:'',newTripDays:0,newTripStart:'',newTripMe:'',newTripAddPid:null,newTripBusy:false,confirmTripDel:false,confirmStopDel:false,confirmNewLink:false,tripEditOpen:false,tripEditName:'',tripEditDays:0,tripEditStart:'',joinInfo:null,addTarget:null,addTargetDay:0,tripPickDay:0,authName:'',acctDel:0,cityVotes:(()=>{try{return JSON.parse(localStorage.getItem('nycList.cityVotes'))||{};}catch(e){return {};}})(),cityCounts:{},shareTipDone:!OB_SHARE||shareTipSeen()};})();
 
   // ---- cloud sync hooks (used by sync.js) ----
   // Synced data keeps every city's spots in one list (each tagged with its city); home and plan are NYC's for older
@@ -1050,7 +1054,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.setState({reviewMenu:null});this.toast('Thanks. It’s hidden now.');this.loadReviews(p,true);}
   async blockReviewer(rv,p){const c=NYCSync.client&&NYCSync.client();if(!c)return;await c.from('nyc_blocks').insert({blocked:rv.user_id});
     this.setState({reviewMenu:null});this.toast('Blocked. You won’t see '+(rv.name||'Their').split(' ')[0]+'’s Reviews');this.loadReviews(p,true);}
-  renderVals(){const s=this.state,f=s.form,cat=Object.fromEntries(s.cats.map(c=>[c.id,c])),l=this.lists(),A=areas();
+  renderVals(){const s=this.state,obSolo=OB_SHARE&&s.auth==='signedIn'&&!s.obNeed&&!s.shareTipDone&&!s.tourOpen&&!s.addOpen,f=s.form,cat=Object.fromEntries(s.cats.map(c=>[c.id,c])),l=this.lists(),A=areas();
     const catOf=id=>cat[id]||{name:'Uncategorized',color:'#888'};const vis=s.places.filter(p=>p.visited).length;
     const chip=(on,label,onClick,col)=>({label,onClick,bg:on?(col||C.navy):'#fff',fg:on?'#fff':C.navy,border:on?(col||C.navy):'rgba(16,24,63,.14)'});
     const mapChips=[{label:'All',emoji:'🗽',count:s.places.length,dot:s.mapCats.length?C.navy:C.yellow,bg:s.mapCats.length?'#fff':C.navy,fg:s.mapCats.length?C.navy:'#fff',border:s.mapCats.length?'#fff':C.navy,onClick:()=>this.setState({mapCats:[]})},
@@ -1355,7 +1359,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         const sub=[a.house_number&&r.name?[a.house_number,a.road].join(' '):a.road,hoodAt([+r.lat,+r.lon])].filter(Boolean).filter(v=>v!==title).join(' · ');return {title,sub,onPick:()=>this.pickLookup(r)};}),
       hasToast:!!s.toast,toast:s.toast,
       // Welcome pages after signing in for the first time: what to call you, then home (optional).
-      obOpen:s.auth==='signedIn'&&s.obNeed,obStep:s.obStep,obName:s.obName,obAddr:s.obAddr,obRes:s.obRes,obBusy:s.obBusy,obMsg:s.obMsg,obHome:s.obHome,
+      obOpen:s.auth==='signedIn'&&(s.obNeed||obSolo),obSolo,obStep:obSolo?3:s.obStep,obName:s.obName,obAddr:s.obAddr,obRes:s.obRes,obBusy:s.obBusy,obMsg:s.obMsg,obHome:s.obHome,
       obFirst:(s.obName||'').trim().split(/\s+/)[0]||'Friend',
       obStart:()=>this.setState({obStep:1,obName:s.obName||((window.NYCSync&&NYCSync.displayName())||'').trim().split(/\s+/)[0]||'',obMsg:''}),
       obBack:()=>this.setState({obStep:Math.max(0,s.obStep-1),obMsg:''}),
@@ -1368,7 +1372,9 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         const rows=res.map(r=>{const ll=[r5(+r.lat),r5(+r.lon)],a=r.address||{};return {label:[a.house_number&&a.road?a.house_number+' '+a.road:(a.road||r.name||String(r.display_name).split(',')[0]),a.suburb||a.neighbourhood||a.city_district].filter(Boolean).join(', '),lat:ll[0],lng:ll[1],area:hoodAt(ll)||a.suburb||a.city_district||''};});
         this.setState({obBusy:false,obRes:rows,obMsg:rows.length?'':'No match in NYC yet. Try adding the borough or a cross street.'});},
       obPick:r=>this.setState({obHome:r,obRes:[],obAddr:r.label}),
-      obHomeNext:()=>this.setState({obStep:3,obMsg:''}),obSkipHome:()=>this.setState({obStep:3,obHome:null,obMsg:''}),
+      // iPhone app only: one more stop that shows how to pin Spotted In to the share sheet's favorites.
+      obShare:OB_SHARE,obShareTry:()=>{try{navigator.share&&navigator.share({title:'Spotted In',url:SITE()}).catch(()=>{});}catch(e){}},obShareNext:()=>{try{localStorage.setItem('nycList.shareTip','1');}catch(e){}this.setState(obSolo?{shareTipDone:true}:{obStep:4,obMsg:'',shareTipDone:true});},
+      obHomeNext:()=>this.setState({obStep:OB_SHARE?3:4,obMsg:''}),obSkipHome:()=>this.setState({obStep:OB_SHARE?3:4,obHome:null,obMsg:''}),
       obDone:()=>{const name=(this.state.obName||'').trim(),h=this.state.obHome;if(h)this.setState({home:{lat:h.lat,lng:h.lng,area:h.area}});
         this.setState({obNeed:false,obStep:0,tourOpen:true,tourStep:0,tourFirst:true,tab:'map',selId:null});if(window.NYCSync)NYCSync.finishOnboarding(name);},
       // How-to tour: five swipeable cards after sign-up, and again from Your Account → How To Use Spotted In.
