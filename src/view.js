@@ -1746,11 +1746,8 @@ const FB = {
   matcha: () => html`${fCut('M10 14 H110 V76 H10Z', '#3D8B3D')}
     ${fT(17, 27, 'ADDICTED', { a: 'start', n: 1, s: 15.5, w: 900, f: '#FFFFFF', L: 82, ls: '-.02em' })}${fT(17, 42, 'TO', { a: 'start', n: 1, s: 15.5, w: 900, f: '#FFFFFF', ls: '-.02em' })}${fT(17, 57, 'MATCHA', { a: 'start', n: 1, s: 15.5, w: 900, f: '#FFFFFF', L: 72, ls: '-.02em' })}
     ${fT(17, 69.5, 'SPOTTED IN · WHISK CLUB', { a: 'start', m: 1, s: 4.4, w: 700, f: '#FFFFFF' })}`,
-  budget: () => html`<defs><linearGradient id="fbChr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7F8FA"/><stop offset=".3" stop-color="#9DA3AE"/><stop offset=".5" stop-color="#E9ECF1"/><stop offset=".72" stop-color="#6F7682"/><stop offset="1" stop-color="#D3D7DE"/></linearGradient>
-    <linearGradient id="fbChr2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".4" stop-color="#B7BCC6"/><stop offset=".6" stop-color="#8A909C"/><stop offset="1" stop-color="#F1F3F6"/></linearGradient></defs>
-    <polygon points=${fbStar(5, 41, 19, 60, 47)} fill="#FFFFFF" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/><polygon points=${fbStar(5, 41, 19, 60, 47)} fill="url(#fbChr)" stroke="#5E6470" stroke-width=".8" stroke-linejoin="round"/>
-    <polygon points=${fbStar(5, 35, 16, 60, 47.5)} fill="url(#fbChr2)" stroke="#FFFFFF" stroke-opacity=".8" stroke-width=".8" stroke-linejoin="round"/><ellipse cx="50" cy="30" rx="3" ry="7" fill="#FFFFFF" opacity=".75" transform="rotate(25 50 30)"/>
-    <g transform="rotate(-5 60 56)"><rect x="17" y="48" width="86" height="17" rx="8.5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4"/><rect x="17" y="48" width="86" height="17" rx="8.5" fill="#111216"/>${fT(43, 57, 'BUDGET', { m: 1, s: 6, w: 700, f: '#FFFFFF' })}${fT(78, 57, 'BADDIE', { s: 15, w: 900, f: '#FF8DC7', L: 40 })}</g>`, };
+  budget: () => html`<defs><filter id="fbBudgetCut" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <image href="/img/badges/budget-baddie.webp" x="15.5" y="2.5" width="89" height="85" preserveAspectRatio="xMidYMid meet" filter="url(#fbBudgetCut)"/>`, };
 // Print texture shared by every sticker: fine paper grain and a little worn ink, so they read like real paper,
 // fabric and enamel rather than flat vectors. Filter ids are per badge so several can sit on one page.
 const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110%" height="110%">
@@ -1761,7 +1758,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
-const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
+const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry', 'budget'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
