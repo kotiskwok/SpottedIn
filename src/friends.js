@@ -22,7 +22,6 @@ const frFirst = n => (String(n || '').trim().split(/\s+/)[0]) || 'A Friend';
 const addedAt = p => p.at || ((/^p(\d{13})/.exec(p.id || '') || [])[1] ? +(/^p(\d{13})/.exec(p.id)[1]) : 0);
 const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h';
   const d = Math.round(h / 24); return d < 7 ? new Date(t).toLocaleDateString('en-US', { weekday: 'short' }) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const sinceTxt = t => { const d = new Date(t); return isNaN(d) ? '' : 'FRIENDS SINCE ' + d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }).toUpperCase(); };
 
 Object.assign(Component.prototype, {
   frClient() { const c = window.NYCSync && NYCSync.client && NYCSync.client(), u = window.NYCSync && NYCSync.currentUser && NYCSync.currentUser(); return c && u ? { c, u } : null; },
@@ -147,11 +146,11 @@ Object.assign(Component.prototype, {
     let prof = null; const pf = s.frProfile && (st.friends || []).find(f => f.id === s.frProfile);
     if (pf) { const d = (s.frData || {})[pf.id] || {}, sp = this.frSpots(pf.id), lists = (d.data && d.data.lists) || [], cats = this.frCats(pf.id);
       const tab = s.frProfTab || 'lists', been = sp.filter(p => p.been);
-      prof = { ...person(pf), since: sinceTxt(pf.since), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
+      prof = { ...person(pf), since: (d => isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))(new Date(pf.since)), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
         sharing: d.mode && d.mode !== 'none', onlyBeen: d.mode === 'been',
         tabs: [['lists', 'Lists'], ['saved', 'Saved'], ['been', 'Been There']].map(([key, label]) => ({ key, label, on: tab === key, pick: () => this.setState({ frProfTab: key }) })),
         tab, lists: lists.map((l, i) => { const w = WALLET[i % WALLET.length], open = s.frListOpen === l.id;
-          return { key: l.id, name: l.name, code: listCode(l.name), n: l.stops.length, bg: w[1], fg: w[3], open, toggle: () => this.setState({ frListOpen: open ? null : l.id }),
+          return { key: l.id, name: l.name, code: listCode(l.name), n: l.stops.length, bg: w[1], fg: w[3], line: w[2], open, toggle: () => this.setState({ frListOpen: open ? null : l.id }),
             stops: open ? l.stops.map((p, j) => ({ ...fmtSpot(pf.id, p), key: l.id + j })) : [] }; }),
         spots: (tab === 'been' ? been : sp.filter(p => !p.been || d.mode === 'all')).slice().sort((a, b) => (b.vat || b.at || 0) - (a.vat || a.at || 0)).slice(0, 300).map(p => fmtSpot(pf.id, p)),
         back: () => this.setState({ frProfile: null, frConfirm: null }), confirm: s.frConfirm === pf.id,
