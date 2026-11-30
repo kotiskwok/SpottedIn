@@ -57,6 +57,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes fpPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes fpLive{0%{box-shadow:0 0 0 0 rgba(82,196,150,.6)}70%{box-shadow:0 0 0 7px rgba(82,196,150,0)}100%{box-shadow:0 0 0 0 rgba(82,196,150,0)}}
 .fp-row{animation:fpIn .32s cubic-bezier(.2,.9,.3,1) both}
+.fb-pin svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}.fb-pin:active svg{transform:scale(.92) rotate(0deg)!important}
 .fp-live{animation:fpLive 2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.fp-row,.fp-live{animation:none}}
 @media (prefers-reduced-motion:reduce){.fr-anim{animation:none!important}}

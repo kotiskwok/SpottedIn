@@ -179,12 +179,15 @@ Object.assign(Component.prototype, {
       { const m = {}; sp.forEach(p => { const c = cats[p.cat] || { name: 'Spot', color: '#8A8FA8' }; const k = p.cat || '_'; (m[k] = m[k] || { key: k, name: c.name, col: c.color, emoji: emo(c), n: 0 }).n++; });
         prof.mix = Object.values(m).sort((a, b) => b.n - a.n); }
       prof.areas = new Set(been.map(p => p.area).filter(Boolean)).size;
+      // Badges, named the way people talk. top/bot are the short words printed on the sticker.
+      { const cat = prof.mix[0], cn = cat ? cat.name : '';
       prof.badges = [
-        been.length >= 1 && { key: 'first', label: 'First Stamp', sub: been.length + (been.length === 1 ? ' place' : ' places') + ' been', col: '#1F9D6B' },
-        prof.areas >= 3 && { key: 'hood', label: 'Neighborhood Hopper', sub: prof.areas + ' neighborhoods', col: '#1B3DB8' },
-        prof.mix[0] && prof.mix[0].n >= 2 && { key: 'fan', label: prof.mix[0].name + ' Fan', sub: prof.mix[0].n + ' ' + prof.mix[0].name.toLowerCase() + ' spots', col: prof.mix[0].col, emoji: prof.mix[0].emoji },
-        lists.length >= 2 && { key: 'plan', label: 'List Maker', sub: lists.length + ' shared lists', col: '#F45FA0' },
-        sp.length >= 10 && { key: 'scout', label: 'Scout', sub: sp.length + ' spots saved', col: '#FF6B1A' }].filter(Boolean);
+        been.length >= 1 && { key: 'first', label: 'Touched Grass', top: 'touched', bot: 'GRASS', sub: been.length + (been.length === 1 ? ' place' : ' places') + ' been', col: '#1F9D6B' },
+        been.length >= 5 && { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', sub: been.length + ' places been', col: '#1F6B3A' },
+        prof.areas >= 3 && { key: 'hood', label: 'Side Quest Era', top: 'SIDE', bot: 'QUEST', sub: prof.areas + ' neighborhoods', col: '#1B3DB8' },
+        cat && cat.n >= 2 && { key: 'fan', label: cn + ' Era', top: cn.toUpperCase(), bot: 'ERA', sub: cat.n + ' ' + cn.toLowerCase() + ' spots', col: cat.col, emoji: cat.emoji },
+        lists.length >= 2 && { key: 'plan', label: 'Group Chat Planner', top: 'HELLO I AM', bot: 'the planner', sub: lists.length + ' shared lists', col: '#E8242C' },
+        sp.length >= 10 && { key: 'scout', label: 'Never Gatekeeps', top: 'never', bot: 'gatekeeps', sub: sp.length + ' spots shared', col: '#FF6B1A' }].filter(Boolean); }
       prof.myMode = (s.frMe || {}).mode || 'none';
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
