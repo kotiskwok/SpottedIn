@@ -171,6 +171,21 @@ Object.assign(Component.prototype, {
           source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open(gSearch(r), '_blank'),
           viewMine: mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, tab: 'map', selId: mine.id }) : null,
           close: () => this.setState({ frProfSpot: null }) }; }
+      // Community bits for the profile options: their recent activity, spots you both have, their taste by
+      // category, places been, simple badges, and what you share back.
+      prof.activity = sp.flatMap(p => [p.vat && { t: p.vat, verb: 'Went To', p }, p.at && d.mode === 'all' && { t: p.at, verb: 'Saved', p }].filter(Boolean))
+        .sort((a, b) => b.t - a.t).slice(0, 12).map((a, i) => { const f = fmtSpot(pf.id, a.p); return { ...f, openKey: f.key, key: 'act' + i + f.key, verb: a.verb, when: ago(a.t) }; });
+      prof.common = sp.filter(p => this.onMyMap(p)).map(p => fmtSpot(pf.id, p));
+      { const m = {}; sp.forEach(p => { const c = cats[p.cat] || { name: 'Spot', color: '#8A8FA8' }; const k = p.cat || '_'; (m[k] = m[k] || { key: k, name: c.name, col: c.color, emoji: emo(c), n: 0 }).n++; });
+        prof.mix = Object.values(m).sort((a, b) => b.n - a.n); }
+      prof.areas = new Set(been.map(p => p.area).filter(Boolean)).size;
+      prof.badges = [
+        been.length >= 1 && { key: 'first', label: 'First Stamp', sub: 'Went somewhere new', col: '#1F9D6B' },
+        prof.areas >= 3 && { key: 'hood', label: 'Neighborhood Hopper', sub: prof.areas + ' neighborhoods', col: '#1B3DB8' },
+        prof.mix[0] && prof.mix[0].n >= 2 && { key: 'fan', label: prof.mix[0].name + ' Fan', sub: prof.mix[0].n + ' ' + prof.mix[0].name.toLowerCase() + ' spots', col: prof.mix[0].col },
+        lists.length >= 2 && { key: 'plan', label: 'List Maker', sub: lists.length + ' shared lists', col: '#F45FA0' },
+        sp.length >= 10 && { key: 'scout', label: 'Scout', sub: sp.length + ' spots saved', col: '#FF6B1A' }].filter(Boolean);
+      prof.myMode = (s.frMe || {}).mode || 'none';
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
     return { ...base,
