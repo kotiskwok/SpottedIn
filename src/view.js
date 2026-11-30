@@ -1705,7 +1705,7 @@ const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;g
     <svg viewBox="0 0 120 90" width="112" height="84" role="img" aria-label=${b.label} style=${S('filter:drop-shadow(0 4px 6px rgba(16,24,63,.18));overflow:visible')}>${fbPin(b)}</svg>
     <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
 // Header options for Kotis to compare (?head=K..T on the preview; J is the navy pass).
-const fphVar = () => window.__fph || (location.search.match(/[?&]head=([J-T])/) || [])[1] || 'J';
+const fphVar = () => window.__fph || (location.search.match(/[?&]head=([J-V])/) || [])[1] || 'J';
 const fphStats = (p, o) => { o = o || {}; return html`<div style=${S(`display:grid;grid-template-columns:repeat(3,minmax(0,1fr));${o.box || ''}`)}>${p.counts.map(([n, l], i) => { const on = p.tab === ['saved', 'been', 'lists'][i];
   return html`<button key=${l} onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-pressed=${on} style=${S(`position:relative;border:0;${i ? 'border-left:1px solid rgba(16,24,63,.1);' : ''}background:transparent;padding:${o.pad || '4px 0 10px'};color:#10183F;font-family:inherit;text-align:${o.left ? 'left' : 'center'};${o.left && i ? 'padding-left:16px;' : ''}cursor:pointer;display:flex;flex-direction:column;align-items:${o.left ? 'flex-start' : 'center'};gap:4px`)}>
     <span ref=${fpCount(n)} style=${S(`font-size:${o.big || 24}px;line-height:1;font-weight:900;letter-spacing:-.5px`)}>${n}</span><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>${l === 'SPOTS' ? 'Spots' : l === 'LISTS' ? 'Lists' : 'Been There'}</span>
@@ -1797,7 +1797,27 @@ const FPJ_HEAD = {
     <div style=${S('position:relative;display:flex;align-items:center;gap:10px')}>${Avatar(p.src, p.initial, 44, p.bg, '')}<span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.8px;color:#4A5275`)}>SPOTTED IN</span></div>
     <div style=${S('position:relative;display:flex;flex-direction:column;gap:3px')}><h2 style=${S('margin:0;font-size:28px;line-height:1;letter-spacing:-.8px;font-weight:900;color:#10183F')}>${p.name}</h2><span style=${S('font-size:12.5px;font-weight:700;color:#4A5275')}>${p.handle}${p.handle && p.since ? ' · ' : ''}${p.since && 'Friends Since ' + p.since}</span></div>
     ${fphCardStats(p, '#10183F', '#FF6B1A')}`),
+  // U · Glass member card: the member card as tinted liquid glass, its transit lines running behind it and bending through.
+  U: (p, pickMix, tot) => fphGlass(p, pickMix, tot, 1),
+  // V · Clear glass member card: the same, in clear glass with navy type.
+  V: (p, pickMix, tot) => fphGlass(p, pickMix, tot, 0),
 };
+const fphGlass = (p, pickMix, tot, dark) => { const fg = dark ? '#FFFFFF' : '#10183F', sub = dark ? 'opacity:.75' : 'color:#4A5275';
+  const lines = (p.mix.length ? p.mix : [{ key: '_', col: '#FF6B1A' }]).slice(0, 4);
+  return html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
+  <div style=${S('position:relative')}>
+    <svg aria-hidden="true" viewBox="0 0 360 330" preserveAspectRatio="none" style=${S('position:absolute;left:-16px;top:-110px;width:calc(100% + 32px);height:calc(100% + 136px)')}>${lines.map((m, i) => html`<path key=${m.key} d=${`M${215 + i * 18} -10 L${215 + i * 18} ${180 + i * 12} Q${215 + i * 18} ${220 + i * 12} ${255 + i * 18} ${230 + i * 12} L370 ${230 + i * 12}`} fill="none" stroke=${m.col} stroke-width="11" stroke-linecap="round" opacity=${p.cat && p.cat !== m.key ? .25 : 1}/>`)}
+</svg>
+    <div style=${S(`position:relative;aspect-ratio:1.586;max-height:240px;border-radius:24px;overflow:hidden;box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;
+      -webkit-backdrop-filter:blur(9px) saturate(190%);backdrop-filter:blur(9px) saturate(190%);
+      background:${dark ? 'linear-gradient(140deg,rgba(30,42,107,.78),rgba(16,24,63,.9) 70%)' : 'linear-gradient(140deg,rgba(232,236,252,.5),rgba(232,236,252,.22))'};
+      border:1px solid rgba(250,250,255,${dark ? '.28' : '.75'});box-shadow:0 18px 36px rgba(16,24,63,.22),inset 0 1px 0 rgba(250,250,255,${dark ? '.45' : '.95'}),inset 0 -1px 0 rgba(250,250,255,.12),inset 1px 0 0 rgba(250,250,255,.18)`)}>
+      <span aria-hidden="true" style=${S(`position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(250,250,255,${dark ? '.2' : '.55'}) 0%,rgba(250,250,255,.05) 34%,transparent 48%,transparent 78%,rgba(250,250,255,${dark ? '.08' : '.25'}) 100%)`)}></span>
+      <div style=${S('position:relative;display:flex;align-items:center;gap:10px')}>${Avatar(p.src, p.initial, 44, p.bg, 'border:2px solid rgba(250,250,255,.9)')}<span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.8px;color:${fg};${dark ? 'opacity:.75' : ''}`)}>SPOTTED IN</span></div>
+      <div style=${S('position:relative;display:flex;flex-direction:column;gap:3px')}><h2 style=${S(`margin:0;font-size:28px;line-height:1;letter-spacing:-.8px;font-weight:900;color:${fg}`)}>${p.name}</h2><span style=${S(`font-size:12.5px;font-weight:700;color:${fg};${sub}`)}>${p.handle}${p.handle && p.since ? ' · ' : ''}${p.since && 'Friends Since ' + p.since}</span></div>
+      ${fphCardStats(p, fg, '#FF6B1A')}
+    </div></div>
+  ${p.mix.length > 0 && fphChips(p, pickMix, tot)}</div></div>`; };
 // A member card shell (bank card proportions) with content inside, and the taste chips under it.
 const fphCard = (p, pickMix, tot, bg, inner, noChips) => html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
   <div style=${S(`position:relative;aspect-ratio:1.586;max-height:240px;border-radius:22px;${bg};overflow:hidden;box-shadow:0 14px 30px rgba(16,24,63,.22);box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between`)}>${inner}</div>
