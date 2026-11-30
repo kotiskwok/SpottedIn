@@ -180,9 +180,9 @@ Object.assign(Component.prototype, {
         prof.mix = Object.values(m).sort((a, b) => b.n - a.n); }
       prof.areas = new Set(been.map(p => p.area).filter(Boolean)).size;
       prof.badges = [
-        been.length >= 1 && { key: 'first', label: 'First Stamp', sub: 'Went somewhere new', col: '#1F9D6B' },
+        been.length >= 1 && { key: 'first', label: 'First Stamp', sub: been.length + (been.length === 1 ? ' place' : ' places') + ' been', col: '#1F9D6B' },
         prof.areas >= 3 && { key: 'hood', label: 'Neighborhood Hopper', sub: prof.areas + ' neighborhoods', col: '#1B3DB8' },
-        prof.mix[0] && prof.mix[0].n >= 2 && { key: 'fan', label: prof.mix[0].name + ' Fan', sub: prof.mix[0].n + ' ' + prof.mix[0].name.toLowerCase() + ' spots', col: prof.mix[0].col },
+        prof.mix[0] && prof.mix[0].n >= 2 && { key: 'fan', label: prof.mix[0].name + ' Fan', sub: prof.mix[0].n + ' ' + prof.mix[0].name.toLowerCase() + ' spots', col: prof.mix[0].col, emoji: prof.mix[0].emoji },
         lists.length >= 2 && { key: 'plan', label: 'List Maker', sub: lists.length + ' shared lists', col: '#F45FA0' },
         sp.length >= 10 && { key: 'scout', label: 'Scout', sub: sp.length + ' spots saved', col: '#FF6B1A' }].filter(Boolean);
       prof.myMode = (s.frMe || {}).mode || 'none';
