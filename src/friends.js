@@ -22,7 +22,6 @@ const frFirst = n => (String(n || '').trim().split(/\s+/)[0]) || 'A Friend';
 const addedAt = p => p.at || ((/^p(\d{13})/.exec(p.id || '') || [])[1] ? +(/^p(\d{13})/.exec(p.id)[1]) : 0);
 const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h';
   const d = Math.round(h / 24); return d < 7 ? new Date(t).toLocaleDateString('en-US', { weekday: 'short' }) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-const sinceTxt = t => { const d = new Date(t); return isNaN(d) ? '' : 'FRIENDS SINCE ' + d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }).toUpperCase(); };
 
 Object.assign(Component.prototype, {
   frClient() { const c = window.NYCSync && NYCSync.client && NYCSync.client(), u = window.NYCSync && NYCSync.currentUser && NYCSync.currentUser(); return c && u ? { c, u } : null; },
@@ -135,7 +134,7 @@ Object.assign(Component.prototype, {
     base.frDock = k && !!s.desk && !!s.deskWide && s.frSetup !== 'missing';
     if (!base.frOpen && !base.frDock) return base;
     const fmtSpot = (fid, p) => { const c = this.frCats(fid)[p.cat] || { name: 'Spot', color: '#888' };
-      return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '',
+      return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, added: p.at ? ago(p.at) : '', raw: p,
         mine: this.onMyMap(p), save: e => { e && e.stopPropagation(); this.frSave(fid, p); } }; };
     const feed = this.frFeed(), dayMs = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
     const groups = []; feed.forEach(x => { const g = x.t >= +today ? 'TODAY' : x.t >= +today - 6 * dayMs ? 'THIS WEEK' : 'EARLIER';
@@ -147,15 +146,31 @@ Object.assign(Component.prototype, {
     let prof = null; const pf = s.frProfile && (st.friends || []).find(f => f.id === s.frProfile);
     if (pf) { const d = (s.frData || {})[pf.id] || {}, sp = this.frSpots(pf.id), lists = (d.data && d.data.lists) || [], cats = this.frCats(pf.id);
       const tab = s.frProfTab || 'lists', been = sp.filter(p => p.been);
-      prof = { ...person(pf), since: sinceTxt(pf.since), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
+      prof = { ...person(pf), since: (d => isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))(new Date(pf.since)), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
         sharing: d.mode && d.mode !== 'none', onlyBeen: d.mode === 'been',
-        tabs: [['lists', 'Lists'], ['saved', 'Saved'], ['been', 'Been There']].map(([key, label]) => ({ key, label, on: tab === key, pick: () => this.setState({ frProfTab: key }) })),
+        tabs: [['lists', 'Lists'], ['saved', 'Saved'], ['been', 'Been There']].map(([key, label]) => ({ key, label, on: tab === key, pick: () => this.setState({ frProfTab: key, frProfCat: '', frProfSpot: null }) })),
         tab, lists: lists.map((l, i) => { const w = WALLET[i % WALLET.length], open = s.frListOpen === l.id;
-          return { key: l.id, name: l.name, code: listCode(l.name), n: l.stops.length, bg: w[1], fg: w[3], open, toggle: () => this.setState({ frListOpen: open ? null : l.id }),
+          return { key: l.id, name: l.name, code: listCode(l.name), n: l.stops.length, bg: w[1], fg: w[3], line: w[2], open, toggle: () => this.setState({ frListOpen: open ? null : l.id }),
             stops: open ? l.stops.map((p, j) => ({ ...fmtSpot(pf.id, p), key: l.id + j })) : [] }; }),
-        spots: (tab === 'been' ? been : sp.filter(p => !p.been || d.mode === 'all')).slice().sort((a, b) => (b.vat || b.at || 0) - (a.vat || a.at || 0)).slice(0, 300).map(p => fmtSpot(pf.id, p)),
-        back: () => this.setState({ frProfile: null, frConfirm: null }), confirm: s.frConfirm === pf.id,
+        spots: [], cat: s.frProfCat || '', openSpot: s.frProfSpot || null,
+        pickCat: k => this.setState({ frProfCat: k, frProfSpot: null }), toggleSpot: k => this.setState({ frProfSpot: s.frProfSpot === k ? null : k }),
+        back: () => this.setState({ frProfile: null, frConfirm: null, frProfCat: '', frProfSpot: null }), confirm: s.frConfirm === pf.id,
         askRemove: () => this.setState({ frConfirm: pf.id }), cancelRemove: () => this.setState({ frConfirm: null }), remove: () => this.frRemove(pf.id) };
+      const pool = (tab === 'been' ? been : sp.filter(p => !p.been || d.mode === 'all')).slice().sort((a, b) => (b.vat || b.at || 0) - (a.vat || a.at || 0)).slice(0, 300).map(p => fmtSpot(pf.id, p));
+      const cm = {}; pool.forEach(x => { const c = cm[x.cat] || (cm[x.cat] = { key: x.cat, name: x.catName, col: x.col, n: 0 }); c.n++; });
+      prof.cats = Object.values(cm).sort((a, b) => b.n - a.n); prof.total = pool.length;
+      if (prof.cat && !cm[prof.cat]) prof.cat = '';
+      prof.spots = prof.cat ? pool.filter(x => x.cat === prof.cat) : pool;
+      // The spot sheet: tapping a spot opens its photo, details, nearest station and what to order, like a card in Explore.
+      const allSpots = [...prof.spots, ...lists.flatMap(l => l.stops.map((p, j) => ({ ...fmtSpot(pf.id, p), key: l.id + j })))];
+      const os = s.frProfSpot && (allSpots.find(x => x.key === s.frProfSpot) || [...sp.map(p => fmtSpot(pf.id, p))].find(x => x.key === s.frProfSpot));
+      if (os) { const r = os.raw, src = SRC[r.source] || null; let st = null;
+        try { if (isFinite(r.lat) && isFinite(r.lng)) { const ns = nearSt([r.lat, r.lng], 1, 2, true)[0]; if (ns) st = { name: ns.s.n, routes: (ns.rb || ns.s.r.slice(0, 4).map(bullet)), walk: fmtMin(ns.min != null ? ns.min : walkMin([r.lat, r.lng], ns.s.c)) }; } } catch (e) {}
+        const mine = os.mine && this.state.places.find(x => x.name.trim().toLowerCase() === (r.name || '').trim().toLowerCase() && km([x.lat, x.lng], [r.lat, r.lng]) < 0.4);
+        prof.sheet = { ...os, note: r.note || '', order: r.order || [], price: r.price ? PRICES[(r.price || 1) - 1] : '', station: st,
+          source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open(gSearch(r), '_blank'),
+          viewMine: mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, tab: 'map', selId: mine.id }) : null,
+          close: () => this.setState({ frProfSpot: null }) }; }
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
     return { ...base,
