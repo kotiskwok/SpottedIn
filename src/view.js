@@ -1728,15 +1728,14 @@ const FB = {
   hood: () => html`<defs><filter id="fbHoodCut" x="-6%" y="-8%" width="112%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <image href="/img/badges/side-quests.webp" x="4" y="9" width="112" height="72" preserveAspectRatio="xMidYMid meet" filter="url(#fbHoodCut)"/>`,
   fan: b => html`<ellipse cx="60" cy="45" rx="46" ry="23" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8"/><ellipse cx="60" cy="45" rx="46" ry="23" fill="#E8242C" stroke="#111111" stroke-width="2.4"/>
-    ${fT(60, 41, b.top, { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', st: '#111111', sw: 5, ls: '-.05em', L: 106 })}${fT(60, 41, b.top, { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', ls: '-.05em', L: 106 })}${fT(60, 59, 'Era', { ff: 'Rubik', s: 9.5, w: 800, f: '#FFFFFF', ls: '-.02em' })}`,
+    ${fT(60, 34, 'CERTIFIED', { ff: 'Rubik', s: 8.5, w: 800, f: '#FFFFFF', ls: '.14em' })}${fT(60, 56, 'Foodie', { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', st: '#111111', sw: 5, ls: '-.04em', L: 90 })}${fT(60, 56, 'Foodie', { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', ls: '-.04em', L: 90 })}`,
   // Kotis's own name tag art, used as is.
   plan: () => html`<defs><clipPath id="fbPlanClip"><rect x="4" y="7.75" width="112" height="74.5" rx="4.5"/></clipPath></defs><rect x="4" y="7.75" width="112" height="74.5" rx="4.5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="7"/>
     <image href="/img/badges/group-chat-planner.webp" x="4" y="7.75" width="112" height="74.5" preserveAspectRatio="xMidYMid slice" clip-path="url(#fbPlanClip)"/>`,
   // Kotis's own That Girl sticker art, used as is (it has its own white die-cut edge).
   main: () => html`<image href="/img/badges/that-girl.webp" x="4" y="5" width="112" height="80" preserveAspectRatio="xMidYMid meet"/>`,
-  bougie: () => html`<defs><radialGradient id="fbBg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5C8BF0"/><stop offset="1" stop-color="#1F47B8"/></radialGradient></defs><defs><pattern id="fbHt" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="1.3" cy="1.3" r=".75" fill="#0B2A86" opacity=".45"/></pattern></defs>${fCutE(54, 30, 'url(#fbBg)')}<ellipse cx="60" cy="45" rx="54" ry="30" fill="url(#fbHt)"/>
-    ${fbSpark(24, 30, 6, '#FFFFFF', .9)}${fbSpark(96, 58, 5, '#FFFFFF', .85)}${fbSpark(90, 24, 3, '#FFFFFF', .7)}${fbSpark(30, 62, 2.6, '#FFFFFF', .6)}
-    ${fT(60, 32, 'Lowkey', { ff: 'Baloo 2', s: 14, w: 800, f: '#FFE45C', ls: '-.02em' })}${fT(60, 52, 'Bougie', { ff: 'Baloo 2', s: 27, w: 800, f: '#FFE45C', ls: '-.03em', L: 76 })}`,
+  bougie: () => html`<defs><filter id="fbBougieCut" x="-6%" y="-10%" width="112%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <image href="/img/badges/lowkey-bougie.webp" x="5" y="11" width="110" height="67.6" preserveAspectRatio="xMidYMid meet" filter="url(#fbBougieCut)"/>`,
   bean: () => html`<defs><linearGradient id="fbLat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A56A"/><stop offset=".45" stop-color="#C4864A"/><stop offset="1" stop-color="#A9672F"/></linearGradient></defs>
     <g stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF"><path d="M63 28 L71 5"/><path d="M38 27 H82 L75 84 H45Z"/></g>
     <path d="M63 28 L71 5" stroke="#E4507F" stroke-width="3.4" stroke-linecap="round"/><path d="M39.5 29 H80.5 L74 83 H46Z" fill="url(#fbLat)" stroke="#8D6A50" stroke-width=".8" stroke-linejoin="round"/><path d="M40 29.5 H80 L79.3 35 H40.7Z" fill="#F3E3CF" opacity=".75"/>
@@ -1762,7 +1761,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
-const fbPin = b => ['plan', 'main', 'hood', 'first'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
+const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>

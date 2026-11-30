@@ -203,7 +203,7 @@ Object.assign(Component.prototype, {
           [been.length >= 1, { key: 'first', n: been.length, label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
           [been.length >= 5, { key: 'locked', label: 'Built Different', top: 'BUILT', bot: 'DIFFERENT', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
           [prof.areas >= 3, { key: 'hood', label: 'Side Quests', top: 'SIDE', bot: 'QUESTS', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
-          [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn || 'Food', bot: 'Era', big: 'top', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
+          [!!(cat && cat.n >= 2), { key: 'fan', label: 'Certified Foodie', top: 'Certified', bot: 'Foodie', big: 'bot', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
           [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
           [sp.length >= 25, { key: 'main', label: 'That Girl', top: 'this Barbie is', bot: 'That Girl', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
           [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
