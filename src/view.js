@@ -93,6 +93,9 @@ const Grab = () => html`<div aria-hidden="true" style=${S('align-self:center;wid
 // (Ave., St., Dr., a.m., e.g. …) or a single initial doesn't end the sentence.
 const ABBR = /(?:^|[\s(])(?:ave|st|dr|blvd|rd|pl|sq|pkwy|ln|hwy|mt|ft|bldg|apt|ste|no|nos|mr|mrs|ms|jr|sr|vs|etc|e\.g|i\.e|approx|min|mins|hr|hrs|sec|oz|lb|lbs|a\.m|p\.m|[a-z])\.$/i;
 const noteLines = txt => {
+  // Cantonese: translate the whole text first (the copy doesn't always break where the English sentences do),
+  // then start a new line after each Chinese full stop.
+  if (I18N.zh && txt) { const z = I18N.t(String(txt)); if (z !== String(txt)) return z.split(/\n+/).flatMap(p => p.split(/(?<=[。！？])/)).map(x => x.trim()).filter(Boolean); }
   const out = [];
   String(txt || '').split(/\n+/).forEach(par => {
     let cur = '';
