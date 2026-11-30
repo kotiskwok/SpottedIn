@@ -1743,9 +1743,8 @@ const FB = {
     <ellipse cx="60" cy="28" rx="23" ry="3.4" fill="#F2ECE4" stroke="#A89584" stroke-width=".8"/><path d="M63.6 27.5 L64.6 24.6" stroke="#E4507F" stroke-width="3.4"/>
     <polygon points=${fbStar(5, 5, 2.2, 51, 56)} fill="#F5A0BE" stroke="#E4507F" stroke-width=".6"/><polygon points=${fbStar(5, 6, 2.6, 67, 50)} fill="#F5A0BE" stroke="#E4507F" stroke-width=".6"/>
     <g transform="rotate(-6 60 70)"><rect x="13" y="61" width="94" height="17" rx="2" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4"/><rect x="13" y="61" width="94" height="17" rx="2" fill="#E4507F"/>${fT(60, 70, 'CAFFEINEHOLIC', { s: 14, w: 900, f: '#FFFFFF', L: 84 })}</g>`,
-  matcha: () => html`${fCut('M10 14 H110 V76 H10Z', '#3D8B3D')}
-    ${fT(17, 27, 'ADDICTED', { a: 'start', n: 1, s: 15.5, w: 900, f: '#FFFFFF', L: 82, ls: '-.02em' })}${fT(17, 42, 'TO', { a: 'start', n: 1, s: 15.5, w: 900, f: '#FFFFFF', ls: '-.02em' })}${fT(17, 57, 'MATCHA', { a: 'start', n: 1, s: 15.5, w: 900, f: '#FFFFFF', L: 72, ls: '-.02em' })}
-    ${fT(17, 69.5, 'SPOTTED IN · WHISK CLUB', { a: 'start', m: 1, s: 4.4, w: 700, f: '#FFFFFF' })}`,
+  matcha: () => html`<defs><filter id="fbMatchaCut" x="-6%" y="-8%" width="112%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <image href="/img/badges/addicted-to-matcha.webp" x="5" y="9" width="110" height="72.4" preserveAspectRatio="xMidYMid meet" filter="url(#fbMatchaCut)"/>`,
   budget: () => html`<defs><filter id="fbBudgetCut" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <image href="/img/badges/budget-baddie.webp" x="15.5" y="2.5" width="89" height="85" preserveAspectRatio="xMidYMid meet" filter="url(#fbBudgetCut)"/>`, };
 // Print texture shared by every sticker: fine paper grain and a little worn ink, so they read like real paper,
@@ -1758,7 +1757,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
-const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry', 'budget'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
+const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry', 'budget', 'matcha'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
