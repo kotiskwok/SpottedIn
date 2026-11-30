@@ -1732,6 +1732,8 @@ const FB = {
     <image href="/img/badges/group-chat-planner.webp" x="4" y="7.75" width="112" height="74.5" preserveAspectRatio="xMidYMid slice" clip-path="url(#fbPlanClip)"/>`,
   // Kotis's own That Girl sticker art, used as is (it has its own white die-cut edge).
   main: () => html`<image href="/img/badges/that-girl.webp" x="4" y="5" width="112" height="80" preserveAspectRatio="xMidYMid meet"/>`,
+  hungry: () => html`<defs><filter id="fbHungryCut" x="-6%" y="-12%" width="112%" height="124%"><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <image href="/img/badges/hungry-girls.webp" x="4" y="15" width="112" height="60" preserveAspectRatio="xMidYMid meet" filter="url(#fbHungryCut)"/>`,
   bougie: () => html`<defs><filter id="fbBougieCut" x="-6%" y="-10%" width="112%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <image href="/img/badges/lowkey-bougie.webp" x="5" y="11" width="110" height="67.6" preserveAspectRatio="xMidYMid meet" filter="url(#fbBougieCut)"/>`,
   bean: () => html`<defs><linearGradient id="fbLat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A56A"/><stop offset=".45" stop-color="#C4864A"/><stop offset="1" stop-color="#A9672F"/></linearGradient></defs>
@@ -1759,7 +1761,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
-const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
+const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>

@@ -196,7 +196,7 @@ Object.assign(Component.prototype, {
       { const cat = prof.mix[0], cn = cat ? cat.name : '';
       { const nm = p => (cats[p.cat] || {}).name || '', has = (p, re) => re.test(nm(p)), n = f => sp.filter(f).length;
         const coffee = n(p => has(p, /coffee|caf/i)), matcha = n(p => /matcha/i.test(p.name + ' ' + nm(p) + ' ' + (p.order || []).join(' ')));
-        const fancy = n(p => p.price >= 3), cheap = n(p => p.price === 1);
+        const fancy = n(p => p.price >= 3), cheap = n(p => p.price === 1), food = n(p => has(p, /food|restaurant|eat|brunch|bakery|dessert|pizza/i));
         const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many);
         // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
         const all = [
@@ -205,6 +205,7 @@ Object.assign(Component.prototype, {
           [prof.areas >= 3, { key: 'hood', label: 'Side Quests', top: 'SIDE', bot: 'QUESTS', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
           [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
           [sp.length >= 25, { key: 'main', label: 'That Girl', top: 'this Barbie is', bot: 'That Girl', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+          [food >= 10, { key: 'hungry', label: 'Hungry Girls', top: 'HUNGRY GIRLS', bot: 'ARE THE PRETTIEST', sub: food + ' Food Spots', rule: '10+ Food Spots', fresh: 1 }],
           [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
           [coffee >= 3, { key: 'bean', label: 'Caffeineholic', top: 'CAFFEINEHOLIC', bot: '', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
           [matcha >= 2, { key: 'matcha', label: 'Addicted To Matcha', top: 'ADDICTED TO', bot: 'MATCHA', sub: matcha + ' Matcha Spots', rule: '2+ Matcha Spots', fresh: 1 }],
