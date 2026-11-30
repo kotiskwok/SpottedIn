@@ -1654,11 +1654,23 @@ const fbPin = b => {
   if (b.key === 'fan') return html`<circle cx="50" cy="50" r="48" fill="#FFC93C"/><polygon points=${fbStar(16, 41, 33, 50)} fill="#10183F"/>${fbSm(b.top, 41, '#FFC93C')}${fbBig(b.bot, 58, '#FFFFFF', 44)}`;
   if (b.key === 'plan') return html`<circle cx="50" cy="50" r="48" fill="#E8242C"/>${fbSm(b.top, 30, '#FFFFFF')}<path d="M2 41 H98 V67 H2Z" fill="#FFFFFF"/>${fbBig(b.bot, 54.5, '#10183F', 70)}`;
   return html`<circle cx="50" cy="50" r="48" fill="#FF6B1A"/><polygon points=${fbStar(16, 41, 33, 50)} fill="#FFF3DF"/>${fbSm(b.top, 41, '#FF6B1A')}${fbBig(b.bot, 57, '#10183F', 58)}`; };
-const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
+// Liquid glass option (?fb=G): the same pins under a domed glass top: a soft sheen across the top, a bright rim
+// that catches light at the top left and bottom right, and a little depth at the edge.
+const fbVar = () => window.__fbv || (location.search.match(/[?&]fb=([PG])/) || [])[1] || 'P';
+const fbGlass = k => html`<defs>
+    <radialGradient id=${'fgh' + k} cx="50%" cy="10%" r="70%"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".62"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id=${'fgr' + k} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".4" stop-color="#FFFFFF" stop-opacity=".12"/><stop offset=".65" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".75"/></linearGradient>
+    <radialGradient id=${'fgs' + k} cx="50%" cy="46%" r="52%"><stop offset=".76" stop-color="#0A0F28" stop-opacity="0"/><stop offset="1" stop-color="#0A0F28" stop-opacity=".3"/></radialGradient></defs>
+  <circle cx="50" cy="50" r="48" fill="#FFFFFF" opacity=".08"/>
+  <circle cx="50" cy="50" r="48" fill=${'url(#fgs' + k + ')'}/>
+  <path d="M8 44 C10 20 30 6 50 6 C70 6 90 20 92 44 C78 34 64 31 50 31 C36 31 22 34 8 44Z" fill=${'url(#fgh' + k + ')'}/>
+  <ellipse cx="14" cy="42" rx="5" ry="2.2" transform="rotate(-70 14 42)" fill="#FFFFFF" opacity=".8"/>
+  <circle cx="50" cy="50" r="46.6" fill="none" stroke=${'url(#fgr' + k + ')'} stroke-width="2.6"/>`;
+const fpjBadges = p => { const glass = fbVar() === 'G'; return html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
-    <svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label=${b.label} style=${S('filter:drop-shadow(0 4px 8px rgba(16,24,63,.16));overflow:visible')}><defs><clipPath id=${'fbc-' + b.key}><circle cx="50" cy="50" r="48"/></clipPath></defs><g clip-path=${'url(#fbc-' + b.key + ')'}>${fbPin(b)}</g><circle cx="50" cy="50" r="47.5" fill="none" stroke=${THEME.dark ? 'rgba(255,255,255,.28)' : 'rgba(16,24,63,.12)'} stroke-width="1"/></svg>
-    <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
+    <svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label=${b.label} style=${S(glass ? 'filter:drop-shadow(0 8px 12px rgba(16,24,63,.22)) saturate(1.12);overflow:visible' : 'filter:drop-shadow(0 4px 8px rgba(16,24,63,.16));overflow:visible')}><defs><clipPath id=${'fbc-' + b.key}><circle cx="50" cy="50" r="48"/></clipPath></defs><g clip-path=${'url(#fbc-' + b.key + ')'}>${fbPin(b)}${glass && fbGlass(b.key)}</g><circle cx="50" cy="50" r="47.5" fill="none" stroke=${THEME.dark ? 'rgba(255,255,255,.28)' : 'rgba(16,24,63,.12)'} stroke-width="1"/></svg>
+    <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>` };
 function FriendProfileJ(v) {
   const p = v.frProf, tot = p.mix.reduce((a, m) => a + m.n, 0) || 1;
   const card = (x, i) => html`<div key=${x.key} class="fp-row" role="button" tabindex="0" aria-label=${'Open ' + x.name} onClick=${() => p.toggleSpot(x.key)} onKeyDown=${e => { if (e.key === 'Enter') p.toggleSpot(x.key); }} style=${S(`animation-delay:${Math.min(i, 10) * 40}ms;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer`)}>
