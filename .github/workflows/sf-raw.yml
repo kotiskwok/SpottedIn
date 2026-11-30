@@ -1,0 +1,31 @@
+name: SF raw data (temporary)
+on:
+  push:
+    branches: [sf-raw-data]
+    paths: ['.github/workflows/sf-raw.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: |
+          mkdir -p raw-sf
+          B='37.55,-122.56,37.95,-122.1'
+          q() { for M in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+                  if curl -sf -m 300 --data-urlencode "data=$2" "$M" -o "raw-sf/$1.json" && [ -s "raw-sf/$1.json" ] && grep -q '"elements"' "raw-sf/$1.json"; then echo "ok $1 $M"; return 0; fi; echo "fail $1 $M"; sleep 10; done; }
+          q routes "[out:json][timeout:240];relation[\"type\"=\"route\"][\"route\"~\"^(subway|light_rail|train|tram)$\"]($B)->.r;.r out tags;node(r.r)[\"name\"];out body;"
+          q stations "[out:json][timeout:240];(node[\"railway\"~\"^(station|halt)$\"]($B);node[\"station\"~\"subway|light_rail\"]($B);node[\"railway\"=\"tram_stop\"]($B););out body;"
+          q hoods "[out:json][timeout:240];node[\"place\"~\"^(neighbourhood|suburb|quarter)$\"]($B);out body;"
+          q towns "[out:json][timeout:240];relation[\"boundary\"=\"administrative\"][\"admin_level\"=\"8\"]($B);out tags geom;"
+          q sfhoods "[out:json][timeout:240];area[\"name\"=\"San Francisco\"][\"admin_level\"=\"6\"]->.a;(node[\"place\"~\"^(neighbourhood|suburb|quarter)$\"](area.a);way[\"place\"~\"^(neighbourhood|suburb|quarter)$\"](area.a);relation[\"place\"~\"^(neighbourhood|suburb|quarter)$\"](area.a););out tags center;"
+          ls -la raw-sf
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add raw-sf && git commit -m "Raw SF data" && git push
