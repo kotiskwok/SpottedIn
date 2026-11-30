@@ -188,11 +188,11 @@ Object.assign(Component.prototype, {
         // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
         const all = [
           [been.length >= 1, { key: 'first', n: been.length, label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
-          [been.length >= 5, { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', big: 'top', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
-          [prof.areas >= 3, { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', big: 'top', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
-          [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn.toUpperCase() || 'FOOD', bot: 'ERA', big: 'top', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
+          [been.length >= 5, { key: 'locked', label: 'Built Different', top: 'BUILT', bot: 'DIFFERENT', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
+          [prof.areas >= 3, { key: 'hood', label: 'Hood Hopper', top: 'HOOD', bot: 'HOPPER', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
+          [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn || 'Food', bot: 'Era', big: 'top', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
           [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
-          [sp.length >= 25, { key: 'main', label: 'Main Character', top: 'MAIN', bot: 'CHARACTER', big: 'top', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+          [sp.length >= 25, { key: 'main', label: 'Certified Icon', top: 'Certified', bot: 'Icon', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
           [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
           [coffee >= 3, { key: 'bean', label: 'Caffeineholic', top: 'CAFFEINEHOLIC', bot: '', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
           [matcha >= 2, { key: 'matcha', label: 'Addicted To Matcha', top: 'ADDICTED TO', bot: 'MATCHA', sub: matcha + ' Matcha Spots', rule: '2+ Matcha Spots', fresh: 1 }],
