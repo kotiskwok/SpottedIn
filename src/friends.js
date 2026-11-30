@@ -192,7 +192,7 @@ Object.assign(Component.prototype, {
           [prof.areas >= 3, { key: 'hood', label: 'Hood Hopper', top: 'HOOD', bot: 'HOPPER', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
           [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn || 'Food', bot: 'Era', big: 'top', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
           [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
-          [sp.length >= 25, { key: 'main', label: 'Certified Icon', top: 'Certified', bot: 'Icon', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+          [sp.length >= 25, { key: 'main', label: 'That Girl', top: 'this Barbie is', bot: 'That Girl', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
           [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
           [coffee >= 3, { key: 'bean', label: 'Caffeineholic', top: 'CAFFEINEHOLIC', bot: '', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
           [matcha >= 2, { key: 'matcha', label: 'Addicted To Matcha', top: 'ADDICTED TO', bot: 'MATCHA', sub: matcha + ' Matcha Spots', rule: '2+ Matcha Spots', fresh: 1 }],
