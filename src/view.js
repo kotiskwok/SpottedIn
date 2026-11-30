@@ -1660,9 +1660,9 @@ const FB = {
     ${fT(60, 37, 'TOUCHED', { ff: 'Josefin Sans', s: 12.5, w: 700, f: '#1E2A1C', ls: '.04em', L: 54 })}${fT(60, 54, 'GRASS', { ff: 'Josefin Sans', s: 17, w: 700, f: '#1E2A1C', ls: '.04em', L: 58 })}`,
   locked: () => html`<g transform="rotate(-5 60 45)">${fCut('M10 22 H110 V68 H10Z', '#EDECE8')}${Array.from({ length: 23 }).map((_, i) => html`<path key=${i} d=${`M10 ${23 + i * 2} H110`} stroke="#BDBAB3" stroke-opacity=".35" stroke-width=".6"/>`)}
     ${fT(17, 33, 'BUILT', { a: 'start', ff: 'Shantell Sans', s: 12, w: 700, f: '#1A1A1A' })}${fT(17, 47, 'DIFFERENT.', { a: 'start', ff: 'Shantell Sans', s: 15, w: 800, f: '#1A1A1A', L: 86 })}${fT(17, 60, 'MADE WITH FOCUS', { a: 'start', ff: 'Shantell Sans', s: 5.6, w: 700, f: '#1A1A1A' })}</g>`,
-  hood: () => html`${fCut('M8 24 a6 6 0 0 1 6 -6 H106 a6 6 0 0 1 6 6 V66 a6 6 0 0 1 -6 6 H14 a6 6 0 0 1 -6 -6Z', '#F5B92E', '#1E2B6B', 1.5)}<path d="M9.5 24 a5 5 0 0 1 5 -5 H105.5 a5 5 0 0 1 5 5 V30 H9.5Z" fill="#1E2B6B"/>
-    <rect x="15" y="22" width="9" height="3" rx="1.5" fill="#FFFFFF"/><rect x="96" y="22" width="9" height="3" rx="1.5" fill="#FFFFFF"/>
-    ${fT(60, 24.8, 'SPOTTED IN', { ff: 'Roboto Slab', s: 7.5, w: 800, f: '#F5B92E', ls: '.04em' })}${fT(60, 47, 'HOOD HOPPER', { ff: 'Roboto Slab', s: 17, w: 900, f: '#111111', L: 94, ls: '-.02em' })}${fT(60, 65, 'EVERY NEIGHBORHOOD', { ff: 'Roboto Slab', s: 6, w: 800, f: '#1E2B6B', ls: '.04em' })}`,
+  // Kotis's own Side Quests plate art, used as is, with a white die-cut edge drawn around it.
+  hood: () => html`<defs><filter id="fbHoodCut" x="-6%" y="-8%" width="112%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <image href="/img/badges/side-quests.webp" x="4" y="9" width="112" height="72" preserveAspectRatio="xMidYMid meet" filter="url(#fbHoodCut)"/>`,
   fan: b => html`<ellipse cx="60" cy="45" rx="46" ry="23" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8"/><ellipse cx="60" cy="45" rx="46" ry="23" fill="#E8242C" stroke="#111111" stroke-width="2.4"/>
     ${fT(60, 41, b.top, { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', st: '#111111', sw: 5, ls: '-.05em', L: 106 })}${fT(60, 41, b.top, { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', ls: '-.05em', L: 106 })}${fT(60, 59, 'Era', { ff: 'Rubik', s: 9.5, w: 800, f: '#FFFFFF', ls: '-.02em' })}`,
   // Kotis's own name tag art, used as is.
@@ -1698,7 +1698,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
-const fbPin = b => b.key === 'plan' || b.key === 'main' ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.first)(b)}</g>`;
+const fbPin = b => ['plan', 'main', 'hood'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.first)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
