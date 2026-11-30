@@ -1378,8 +1378,8 @@ const fpCount = n => el => {
 };
 
 function FriendProfile(v) {
-  const fv = fpVar(); // design options G, H and I; removed once one is picked
-  if (fv === 'G') return FriendProfileG(v); if (fv === 'H') return FriendProfileH(v); if (fv === 'I') return FriendProfileI(v);
+  const fv = fpVar(); // design options (J is the mix); the rest are removed once one is picked
+  if (fv === 'G') return FriendProfileG(v); if (fv === 'H') return FriendProfileH(v); if (fv === 'I') return FriendProfileI(v); if (fv === 'J') return FriendProfileJ(v);
   const p = v.frProf, tabI = Math.max(0, p.tabs.findIndex(t => t.on));
   const statTab = ['saved', 'been', 'lists'];
   const save = x => x.mine ? html`<span style=${S('flex:none;height:30px;font-size:12px;font-weight:800;color:#52C496;display:inline-flex;align-items:center;gap:4px;animation:fpPop .3s cubic-bezier(.3,1.6,.5,1)')}>${Ico('M5 12l5 5 9-10', 13, '#52C496', 2.8)}On Map</span>`
@@ -1483,7 +1483,7 @@ function FriendSpotSheet(p, x) {
 }
 
 // ---- Community options for a friend's profile (G, H, I). Drawn in light colors, so S() flips them for dark mode. ----
-const fpVar = () => window.__fpv || (location.search.match(/[?&]fp=([EGHI])/) || [])[1] || 'E';
+const fpVar = () => window.__fpv || (location.search.match(/[?&]fp=([EGHIJ])/) || [])[1] || 'J';
 const FPL_BG = 'position:absolute;inset:0;z-index:1045;background:#FFF3DF;display:flex;flex-direction:column;animation:fpUp .3s cubic-bezier(.2,.9,.3,1)';
 const fplSave = x => x.mine
   ? html`<span style=${S(`flex:none;display:inline-flex;align-items:center;gap:4px;height:30px;font-size:12.5px;font-weight:800;color:${inkOf('#1F9D6B')};animation:fpPop .3s cubic-bezier(.3,1.6,.5,1)`)}>${Ico('M5 12l5 5 9-10', 14, 'currentColor', 2.8)}On Map</span>`
@@ -1630,6 +1630,57 @@ function FriendProfileI(v) {
       ${fplBody(p, fplPass(p), p.tab === 'been' ? stamps : null)}
       ${fplFoot(p)}
      </div>
+    </div>
+    ${p.sheet && FriendSpotSheet(p, p.sheet)}
+  </section>`;
+}
+
+// Option J · the mix: G's color pass header and photo cards, H's taste bar, I's badges, in liquid glass.
+// Clear glass sits on their color (stats, taste bar, close) and on the photos; the tabs float as glass while you scroll.
+const FPJ_GLASS = 'background:linear-gradient(150deg,rgba(232,236,252,.34),rgba(232,236,252,.1) 55%,rgba(232,236,252,.22));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(250,250,255,.42);box-shadow:inset 0 1.5px 0 rgba(250,250,255,.55),inset 0 -1px 1px rgba(250,250,255,.15),0 10px 26px rgba(16,24,63,.16)';
+const FPJ_INK = 'background:linear-gradient(150deg,rgba(10,15,40,.5),rgba(10,15,40,.28));-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1px solid rgba(250,250,255,.28);box-shadow:inset 0 1px 0 rgba(250,250,255,.3)';
+function FriendProfileJ(v) {
+  const p = v.frProf, tot = p.mix.reduce((a, m) => a + m.n, 0) || 1;
+  const card = (x, i) => html`<div key=${x.key} class="fp-row" role="button" tabindex="0" aria-label=${'Open ' + x.name} onClick=${() => p.toggleSpot(x.key)} onKeyDown=${e => { if (e.key === 'Enter') p.toggleSpot(x.key); }} style=${S(`animation-delay:${Math.min(i, 10) * 40}ms;position:relative;height:188px;border-radius:24px;overflow:hidden;background:${x.col};display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 22px rgba(16,24,63,.14)`)}>
+    <span aria-hidden="true" style=${S('position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);background-size:20px 20px')}></span>
+    <span style=${S('margin-top:-40px;display:flex')}>${CatIcon(x.emoji, 38, '#FFFFFF')}</span>${Photo(x.img)}
+    ${x.been && html`<span style=${S(`position:absolute;left:8px;top:8px;height:26px;padding:0 10px;border-radius:999px;${FPJ_INK};color:#FFFFFF;font-size:11.5px;font-weight:900;display:flex;align-items:center;gap:4px`)}>${Ico('M5 12l5 5 9-10', 12, '#FFFFFF', 3)}Been</span>`}
+    ${x.mine ? html`<span aria-label="On Your Map" style=${S('position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:#1F9D6B;border:2px solid #FFFFFF;display:flex;align-items:center;justify-content:center;animation:fpPop .3s cubic-bezier(.3,1.6,.5,1)')}>${Ico('M5 12l5 5 9-10', 15, '#FFFFFF', 3)}</span>`
+      : html`<button class="lg" onClick=${e => { e.stopPropagation(); x.save(e); }} aria-label=${'Save ' + x.name + ' To My Map'} style=${S(`position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;padding:0;${FPJ_INK};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M12 5v14M5 12h14', 15, '#FFFFFF', 3)}</button>`}
+    <span style=${S(`position:absolute;left:6px;right:6px;bottom:6px;border-radius:18px;padding:8px 11px;${FPJ_INK};display:flex;flex-direction:column;gap:1px;text-align:left`)}><span style=${S('font-size:14.5px;font-weight:900;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span><span style=${S('font-size:11.5px;font-weight:700;color:#FFFFFF;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.area || x.catName}</span></span></div>`;
+  const grid = xs => html`<div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${xs.map(card)}</div>`;
+  const ti = Math.max(0, p.tabs.findIndex(t => t.on));
+  return html`
+  <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S(FPL_BG)}>
+    <div style=${S(`position:absolute;z-index:3;top:${T(52)};right:14px`)}><button class="lg" onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S(`width:42px;height:42px;border-radius:50%;padding:0;${FPJ_INK};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M6 6l12 12 M18 6L6 18', 17, '#FFFFFF', 2.6)}</button></div>
+    <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      <div style=${S(`position:relative;overflow:hidden;background:${p.bg};padding:${T(54)} 16px 18px`)}>
+        <svg aria-hidden="true" viewBox="0 0 400 260" preserveAspectRatio="xMaxYMin slice" style=${S('position:absolute;inset:0;width:100%;height:100%;opacity:.9')}>${AC_LINE.map((c, i) => html`<path key=${c} d=${`M${230 + i * 22} -10 L${230 + i * 22} ${90 + i * 10} Q${230 + i * 22} ${130 + i * 12} ${270 + i * 22} ${150 + i * 12} L420 ${150 + i * 12}`} fill="none" stroke=${c} stroke-width="11" stroke-linecap="round"/>`)}${AC_LINE.map((c, i) => html`<circle key=${'s' + c} cx=${230 + i * 22} cy=${60 + i * 6} r="7" fill="#FFFFFF" stroke=${c} stroke-width="4"/>`)}</svg>
+        <div style=${S('position:relative;max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
+          <div style=${S('display:flex;flex-direction:column;gap:6px;padding-top:4px')}>
+            ${Avatar(p.src, p.initial, 76, p.bg, 'border:4px solid #FFFFFF;box-shadow:0 8px 20px rgba(16,24,63,.2)')}
+            <h2 style=${S('margin:8px 0 0;font-size:34px;line-height:1;letter-spacing:-1px;font-weight:900;color:#FFFFFF')}>${p.name}</h2>
+            <span style=${S('display:flex;align-items:center;gap:8px;flex-wrap:wrap')}>${p.handle && html`<span style=${S('font-size:15px;font-weight:800;color:#FFFFFF;opacity:.92')}>${p.handle}</span>`}${p.since && html`<span style=${S(`height:24px;padding:0 10px;border-radius:999px;${FPJ_GLASS};color:#FFFFFF;font-size:11.5px;font-weight:800;display:flex;align-items:center`)}>Friends Since ${p.since}</span>`}</span>
+          </div>
+          <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px')}>${p.counts.map(([n, l], i) => { const on = p.tab === ['saved', 'been', 'lists'][i]; return html`<button key=${l} class="lg" onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-pressed=${on} style=${S(`position:relative;border-radius:20px;padding:12px;${FPJ_GLASS};${on ? 'border:1.5px solid #FFFFFF;' : ''}color:#FFFFFF;font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px`)}><span style=${S(`position:absolute;right:12px;top:14px;width:9px;height:9px;border-radius:50%;background:${['#FF6B1A', '#1F9D6B', '#FFC93C'][i]};box-shadow:0 0 0 2px rgba(250,250,255,.6)`)}></span><span ref=${fpCount(n)} style=${S('font-size:28px;line-height:1;font-weight:900')}>${String(n).padStart(2, '0')}</span><span style=${S('font-size:12px;font-weight:800;opacity:.92')}>${l === 'SPOTS' ? 'Spots' : l === 'LISTS' ? 'Lists' : 'Been There'}</span></button>`; })}</div>
+          ${p.mix.length > 0 && html`<div style=${S(`border-radius:22px;padding:13px 14px;${FPJ_GLASS};display:flex;flex-direction:column;gap:10px`)}>
+            <span style=${S('display:flex;align-items:center;justify-content:space-between;gap:8px')}><span style=${S('font-size:15px;font-weight:900;color:#FFFFFF')}>${p.name}’s Taste</span>${p.cat && html`<button onClick=${() => p.pickCat('')} style=${S('border:0;background:none;padding:0;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:underline')}>Show All</button>`}</span>
+            <div style=${S('display:flex;height:16px;border-radius:999px;overflow:hidden;gap:2px;background:rgba(10,15,40,.18)')}>${p.mix.map(m => html`<button key=${m.key} onClick=${() => { if (p.tab === 'lists') p.tabs[1].pick(); p.pickCat(p.cat === m.key ? '' : m.key); }} aria-label=${'Show ' + m.name + ' (' + m.n + ')'} aria-pressed=${p.cat === m.key} style=${S(`flex:${m.n};border:0;padding:0;background:${m.col};cursor:pointer;opacity:${p.cat && p.cat !== m.key ? .3 : 1};transition:opacity .2s`)}></button>`)}</div>
+            <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${p.mix.map(m => { const on = p.cat === m.key; return html`<button key=${m.key} onClick=${() => { if (p.tab === 'lists') p.tabs[1].pick(); p.pickCat(on ? '' : m.key); }} style=${S(`height:28px;padding:0 10px;border-radius:999px;border:0;background:${on ? '#FFFFFF' : 'rgba(10,15,40,.2)'};color:${on ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px`)}><span style=${S(`width:9px;height:9px;border-radius:3px;background:${m.col}`)}></span>${m.name}<span style=${S('opacity:.75')}>${Math.round(m.n / tot * 100)}%</span></button>`; })}</div>
+          </div>`}
+        </div>
+      </div>
+      <div style=${S(`max-width:560px;margin:0 auto;padding:16px 16px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
+        ${p.badges.length > 0 && html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>${fplHead('Badges')}<div class="noscroll" style=${S('display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px 6px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row" style=${S(`animation-delay:${i * 60}ms;position:relative;overflow:hidden;flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:20px;background:${b.col};box-shadow:inset 0 1.5px 0 rgba(250,250,255,.5),0 8px 18px rgba(16,24,63,.14)`)}><span aria-hidden="true" style=${S('position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(rgba(250,250,255,.28),rgba(250,250,255,0))')}></span><span style=${S(`position:relative;width:38px;height:38px;border-radius:12px;${FPJ_GLASS};display:flex;align-items:center;justify-content:center;transform:rotate(-6deg)`)}>${Ico('M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z', 18, '#FFFFFF', 2.2)}</span><span style=${S('position:relative;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:13.5px;font-weight:900;color:#FFFFFF;white-space:nowrap')}>${b.label}</span><span style=${S('font-size:11.5px;font-weight:700;color:#FFFFFF;opacity:.88;white-space:nowrap')}>${b.sub}</span></span></div>`)}</div></div>`}
+        ${fplShare(v, p)}
+        ${fplCommon(v, p)}
+        <div role="tablist" aria-label=${p.name + '’s Places'} style=${S(`position:sticky;top:${T(102)};z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:999px;${GLX}`)}>
+          <span aria-hidden="true" style=${S(`position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 3);border-radius:999px;background:${p.bg};box-shadow:inset 0 1.5px 0 rgba(250,250,255,.45),0 4px 10px rgba(16,24,63,.18);transform:translateX(${ti * 100}%);transition:transform .35s cubic-bezier(.3,1.3,.5,1)`)}></span>
+          ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`position:relative;height:38px;border:0;border-radius:999px;background:transparent;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;transition:color .2s;color:${t.on ? '#FFFFFF' : '#10183F'}`)}>${t.label}</button>`)}</div>
+        ${fplChips(p)}
+        ${fplBody(p, fplPass(p), grid)}
+        ${fplFoot(p)}
+      </div>
     </div>
     ${p.sheet && FriendSpotSheet(p, p.sheet)}
   </section>`;
