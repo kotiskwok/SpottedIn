@@ -1665,9 +1665,9 @@ const FB = {
     ${fT(60, 24.8, 'SPOTTED IN', { ff: 'Roboto Slab', s: 7.5, w: 800, f: '#F5B92E', ls: '.04em' })}${fT(60, 47, 'HOOD HOPPER', { ff: 'Roboto Slab', s: 17, w: 900, f: '#111111', L: 94, ls: '-.02em' })}${fT(60, 65, 'EVERY NEIGHBORHOOD', { ff: 'Roboto Slab', s: 6, w: 800, f: '#1E2B6B', ls: '.04em' })}`,
   fan: b => html`<ellipse cx="60" cy="45" rx="46" ry="23" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8"/><ellipse cx="60" cy="45" rx="46" ry="23" fill="#E8242C" stroke="#111111" stroke-width="2.4"/>
     ${fT(60, 41, b.top, { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', st: '#111111', sw: 5, ls: '-.05em', L: 106 })}${fT(60, 41, b.top, { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', ls: '-.05em', L: 106 })}${fT(60, 59, 'Era', { ff: 'Rubik', s: 9.5, w: 800, f: '#FFFFFF', ls: '-.02em' })}`,
-  plan: () => html`${fCut('M8 20 a6 6 0 0 1 6 -6 H106 a6 6 0 0 1 6 6 V70 a6 6 0 0 1 -6 6 H14 a6 6 0 0 1 -6 -6Z', '#4F8FD8')}<rect x="13" y="38" width="94" height="33" rx="2" fill="#FFFFFF"/>
-    ${fT(60, 24, 'HELLO', { ff: 'Nunito', s: 14, w: 900, f: '#FFFFFF' })}${fT(60, 33, 'MY NAME IS', { ff: 'Nunito', s: 6, w: 900, f: '#FFFFFF' })}
-    ${fT(60, 52, 'The Planner', { ff: 'Permanent Marker', s: 14, w: 400, f: '#10183F', L: 84, r: -3 })}${fT(60, 65, 'OF THE GROUP CHAT', { ff: 'Nunito', s: 5, w: 900, f: '#4F8FD8', ls: '.06em' })}<polygon points=${fbStar(5, 5, 2.2, 98, 24)} fill="#FFFFFF" opacity=".9"/><polygon points=${fbStar(5, 3.2, 1.4, 22, 26)} fill="#FFFFFF" opacity=".7"/>`,
+  // Kotis's own name tag art, used as is.
+  plan: () => html`<defs><clipPath id="fbPlanClip"><rect x="4" y="7.75" width="112" height="74.5" rx="4.5"/></clipPath></defs><rect x="4" y="7.75" width="112" height="74.5" rx="4.5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="7"/>
+    <image href="/img/badges/group-chat-planner.webp" x="4" y="7.75" width="112" height="74.5" preserveAspectRatio="xMidYMid slice" clip-path="url(#fbPlanClip)"/>`,
   main: () => html`${['#FFFFFF', '#C2185B', '#FF8DC7'].map((c, i) => html`<g key=${i} transform=${i === 1 ? 'translate(1.4 1.8)' : ''}>${fT(46, 30, 'Certified', { ff: 'Lobster', s: 15, w: 400, f: c, st: i ? null : '#FFFFFF', sw: i ? null : 8 })}${fT(62, 56, 'Icon', { ff: 'Lobster', s: 40, w: 400, f: c, st: i ? null : '#FFFFFF', sw: i ? null : 10 })}</g>`)}`,
   bougie: () => html`<defs><radialGradient id="fbBg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5C8BF0"/><stop offset="1" stop-color="#1F47B8"/></radialGradient></defs><defs><pattern id="fbHt" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="1.3" cy="1.3" r=".75" fill="#0B2A86" opacity=".45"/></pattern></defs>${fCutE(54, 30, 'url(#fbBg)')}<ellipse cx="60" cy="45" rx="54" ry="30" fill="url(#fbHt)"/>
     ${fbSpark(24, 30, 6, '#FFFFFF', .9)}${fbSpark(96, 58, 5, '#FFFFFF', .85)}${fbSpark(90, 24, 3, '#FFFFFF', .7)}${fbSpark(30, 62, 2.6, '#FFFFFF', .6)}
@@ -1697,7 +1697,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
-const fbPin = b => html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.first)(b)}</g>`;
+const fbPin = b => b.key === 'plan' ? FB.plan(b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.first)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
