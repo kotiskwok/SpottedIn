@@ -190,21 +190,21 @@ Object.assign(Component.prototype, {
         // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
         const all = [
           [been.length >= 1, { key: 'first', label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
-          [been.length >= 5, { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
-          [prof.areas >= 3, { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
-          [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn.toUpperCase() || 'FOOD', bot: 'ERA', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
-          [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'HELLO, I AM', bot: 'THE PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
+          [been.length >= 5, { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', big: 'top', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
+          [prof.areas >= 3, { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', big: 'top', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
+          [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn.toUpperCase() || 'FOOD', bot: 'ERA', big: 'top', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
+          [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
           [sp.length >= 10, { key: 'scout', label: 'Never Gatekeeps', top: 'NEVER', bot: 'GATEKEEPS', sub: sp.length + ' Spots Shared', rule: '10+ Spots Shared' }],
           [bars >= 3, { key: 'owl', label: 'Night Owl', top: 'CERTIFIED', bot: 'NIGHT OWL', sub: bars + ' Bars Saved', rule: '3+ Bars Saved', fresh: 1 }],
-          [coffee >= 3, { key: 'bean', label: 'Caffeine Dependent', top: 'CAFFEINE', bot: 'DEPENDENT', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
-          [sp.length >= 25, { key: 'main', label: 'Main Character', top: 'MAIN', bot: 'CHARACTER', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
-          [tiktok >= 5, { key: 'fyp', label: 'FYP Finder', top: 'FOUND IT ON', bot: 'THE FYP', sub: tiktok + ' From TikTok', rule: '5+ Saved From TikTok', fresh: 1 }],
+          [coffee >= 3, { key: 'bean', label: 'Caffeine Dependent', top: 'CAFFEINE', bot: 'DEPENDENT', big: 'top', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
+          [sp.length >= 25, { key: 'main', label: 'Main Character', top: 'MAIN', bot: 'CHARACTER', big: 'top', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+          [tiktok >= 5, { key: 'fyp', label: 'FYP Finder', top: 'FOUND ON THE', bot: 'FYP', sub: tiktok + ' From TikTok', rule: '5+ Saved From TikTok', fresh: 1 }],
           [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
           [cheap >= 5, { key: 'budget', label: 'Budget Baddie', top: 'BUDGET', bot: 'BADDIE', sub: cheap + ' Cheap Eats', rule: '5+ $ Spots', fresh: 1 }],
           [done, { key: 'noskip', label: 'No Skips', top: 'EVERY STOP', bot: 'NO SKIPS', sub: 'Finished A List', rule: 'Been To Every Stop On A List', fresh: 1 }],
-          [weekend >= 3, { key: 'weekend', label: 'Weekend Warrior', top: 'WEEKEND', bot: 'WARRIOR', sub: weekend + ' Weekend Trips', rule: '3+ Places On Weekends', fresh: 1 }],
-          [wish >= 20, { key: 'delulu', label: 'Delulu Wishlist', top: 'DELULU', bot: 'WISHLIST', sub: wish + ' Want To Go', rule: '20+ Want To Go', fresh: 1 }],
-          [early, { key: 'dayone', label: 'Day One', top: 'DAY', bot: 'ONE', sub: 'Here Before Launch', rule: 'Joined Before Dec 1', fresh: 1 }]];
+          [weekend >= 3, { key: 'weekend', label: 'Weekend Warrior', top: 'WEEKEND', bot: 'WARRIOR', big: 'top', sub: weekend + ' Weekend Trips', rule: '3+ Places On Weekends', fresh: 1 }],
+          [wish >= 20, { key: 'delulu', label: 'Delulu Wishlist', top: 'DELULU', bot: 'WISHLIST', big: 'top', sub: wish + ' Want To Go', rule: '20+ Want To Go', fresh: 1 }],
+          [early, { key: 'dayone', label: 'Day One', top: 'SINCE', bot: 'DAY ONE', sub: 'Here Before Launch', rule: 'Joined Before Dec 1', fresh: 1 }]];
         const showAll = window.__fball || /[?&]badges=all/.test(location.search);
         prof.badges = all.filter(([ok]) => ok || showAll).map(([ok, b]) => showAll ? { ...b, sub: b.rule } : b); } }
       prof.myMode = (s.frMe || {}).mode || 'none';
