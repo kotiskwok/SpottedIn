@@ -67,10 +67,10 @@ class ShareViewController: UIViewController {
             content.title = tr("Reading The Post…", "睇緊個 post…")
             content.body = tr("From \(sourceName(link)). Hang tight.", "來自 \(sourceName(link))。等陣先。")
         } else if saved {
-            content.title = tr("Saved To Spotted In", "儲咗入 Spotted In")
-            content.body = tr("From \(sourceName(link)) to My Map\(city.isEmpty ? "" : " · " + city).\nIt fills itself in next time you open the app.", "由 \(sourceName(link)) 儲咗入我個地圖\(city.isEmpty ? "" : " · " + city)。\n下次開 app 就會自動填好。")
+            content.title = tr("Saved To Spotted In", "save咗入 Spotted In")
+            content.body = tr("From \(sourceName(link)) to My Map\(city.isEmpty ? "" : " · " + city).\nIt fills itself in next time you open the app.", "由 \(sourceName(link)) save咗入我個地圖\(city.isEmpty ? "" : " · " + city)。\n下次開 app 就會自動填好。")
         } else {
-            content.title = tr("Nothing To Save", "冇嘢可以儲")
+            content.title = tr("Nothing To Save", "冇嘢可以save")
             content.body = tr("There was no link in that.\nTry Share → Copy Link, then paste it in the app.", "入面冇連結喎。\n試下分享 → 複製連結，再喺 app 貼上。")
         }
         content.threadIdentifier = "share"
@@ -241,7 +241,7 @@ struct ShareCard: View {
             DashedLine().stroke(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
                 .frame(width: 2).padding(.vertical, 12)
             VStack(alignment: .leading, spacing: 10) {
-                Text(saved ? tr("Saved To Spotted In", "儲咗入 Spotted In") : tr("No Link Found", "搵唔到連結"))
+                Text(saved ? tr("Saved To Spotted In", "save咗入 Spotted In") : tr("No Link Found", "搵唔到連結"))
                     .font(.system(size: 19, weight: .black)).italic()
                     .foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.75)
                 if saved {
