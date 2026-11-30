@@ -134,7 +134,7 @@ Object.assign(Component.prototype, {
     base.frDock = k && !!s.desk && !!s.deskWide && s.frSetup !== 'missing';
     if (!base.frOpen && !base.frDock) return base;
     const fmtSpot = (fid, p) => { const c = this.frCats(fid)[p.cat] || { name: 'Spot', color: '#888' };
-      return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '',
+      return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, added: p.at ? ago(p.at) : '',
         mine: this.onMyMap(p), save: e => { e && e.stopPropagation(); this.frSave(fid, p); } }; };
     const feed = this.frFeed(), dayMs = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
     const groups = []; feed.forEach(x => { const g = x.t >= +today ? 'TODAY' : x.t >= +today - 6 * dayMs ? 'THIS WEEK' : 'EARLIER';
@@ -148,13 +148,19 @@ Object.assign(Component.prototype, {
       const tab = s.frProfTab || 'lists', been = sp.filter(p => p.been);
       prof = { ...person(pf), since: (d => isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))(new Date(pf.since)), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
         sharing: d.mode && d.mode !== 'none', onlyBeen: d.mode === 'been',
-        tabs: [['lists', 'Lists'], ['saved', 'Saved'], ['been', 'Been There']].map(([key, label]) => ({ key, label, on: tab === key, pick: () => this.setState({ frProfTab: key }) })),
+        tabs: [['lists', 'Lists'], ['saved', 'Saved'], ['been', 'Been There']].map(([key, label]) => ({ key, label, on: tab === key, pick: () => this.setState({ frProfTab: key, frProfCat: '', frProfSpot: null }) })),
         tab, lists: lists.map((l, i) => { const w = WALLET[i % WALLET.length], open = s.frListOpen === l.id;
           return { key: l.id, name: l.name, code: listCode(l.name), n: l.stops.length, bg: w[1], fg: w[3], line: w[2], open, toggle: () => this.setState({ frListOpen: open ? null : l.id }),
             stops: open ? l.stops.map((p, j) => ({ ...fmtSpot(pf.id, p), key: l.id + j })) : [] }; }),
-        spots: (tab === 'been' ? been : sp.filter(p => !p.been || d.mode === 'all')).slice().sort((a, b) => (b.vat || b.at || 0) - (a.vat || a.at || 0)).slice(0, 300).map(p => fmtSpot(pf.id, p)),
-        back: () => this.setState({ frProfile: null, frConfirm: null }), confirm: s.frConfirm === pf.id,
+        spots: [], cat: s.frProfCat || '', openSpot: s.frProfSpot || null,
+        pickCat: k => this.setState({ frProfCat: k, frProfSpot: null }), toggleSpot: k => this.setState({ frProfSpot: s.frProfSpot === k ? null : k }),
+        back: () => this.setState({ frProfile: null, frConfirm: null, frProfCat: '', frProfSpot: null }), confirm: s.frConfirm === pf.id,
         askRemove: () => this.setState({ frConfirm: pf.id }), cancelRemove: () => this.setState({ frConfirm: null }), remove: () => this.frRemove(pf.id) };
+      const pool = (tab === 'been' ? been : sp.filter(p => !p.been || d.mode === 'all')).slice().sort((a, b) => (b.vat || b.at || 0) - (a.vat || a.at || 0)).slice(0, 300).map(p => fmtSpot(pf.id, p));
+      const cm = {}; pool.forEach(x => { const c = cm[x.cat] || (cm[x.cat] = { key: x.cat, name: x.catName, col: x.col, n: 0 }); c.n++; });
+      prof.cats = Object.values(cm).sort((a, b) => b.n - a.n); prof.total = pool.length;
+      if (prof.cat && !cm[prof.cat]) prof.cat = '';
+      prof.spots = prof.cat ? pool.filter(x => x.cat === prof.cat) : pool;
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
     return { ...base,

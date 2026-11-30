@@ -1362,324 +1362,81 @@ function FriendsDrawer(v, docked) {
   <div ref=${dragLeft(v.frClose)} onClick=${v.frClose} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1040;background:rgba(16,24,63,.12);animation:frFade .2s ease')}>${panel}</div>`;
 }
 
-// A friend's profile, drawn like Your Account: a navy pass card (photo, name, @username, counts), a flat tab bar,
-// then a timetable of their spots. A shared list opens as a line with its spots as stops.
+// A friend's profile (design E · Glass HUD): a deep navy glass panel over the map in both themes, with mono readouts.
+// Counts tick up on open and jump to their tab, the tab thumb slides, category chips filter the spots, a spot opens
+// to show its details, a shared list draws as a line with its spots as stops, and dragging the top down closes it.
+const LQ_DARK = 'background:linear-gradient(160deg,rgba(30,39,87,.74),rgba(14,20,51,.66));-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 34px rgba(0,0,0,.3)';
+const FP_DIM = 'rgba(255,255,255,.6)';
+const fpMono = (t, c, px) => html`<span style=${S(`${MONO};font-size:${px || 10}px;font-weight:700;letter-spacing:1.3px;color:${c || FP_DIM}`)}>${t}</span>`;
+// Counts tick up from 00 the first time they show (and again when the number changes).
+const fpCount = n => el => {
+  if (!el || el._n === n) return; el._n = n; const to = +n || 0, pad = v => String(v).padStart(2, '0');
+  if (!to || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { el.textContent = pad(to); return; }
+  const t0 = performance.now(), dur = 650; cancelAnimationFrame(el._raf);
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = pad(Math.round(to * e)); if (k < 1) el._raf = requestAnimationFrame(step); };
+  el.textContent = '00'; el._raf = requestAnimationFrame(step);
+};
+
 function FriendProfile(v) {
-  const fv = fpVar(); // design options, removed once one is picked
-  if (fv === 'B') return FriendProfileB(v); if (fv === 'C') return FriendProfileC(v); if (fv === 'D') return FriendProfileD(v); if (fv === 'E') return FriendProfileE(v); if (fv === 'F') return FriendProfileF(v);
-  const p = v.frProf, dk = THEME.dark;
-  const save = x => x.mine
-    ? html`<span style=${S(`flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;color:${inkOf('#1F9D6B')}`)}>${Ico('M5 12l5 5 9-10', 14, 'currentColor', 2.8)}On Your Map</span>`
-    : html`<button onClick=${x.save} aria-label=${'Save ' + x.name + ' To My Map'} style=${S(`flex:none;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(16,24,63,.14);background:transparent;color:${dk ? '#8FA6FF' : '#1B3DB8'};font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px`)}>${Ico('M12 5v14M5 12h14', 13, 'currentColor', 2.8)}Save</button>`;
-  const spot = (x, line, first, last) => html`<div key=${x.key} style=${S('position:relative;min-height:64px;box-sizing:border-box;padding:10px 14px;display:flex;align-items:center;gap:12px')}>
-    ${line ? html`<span aria-hidden="true" style=${S('position:relative;flex:none;width:44px;align-self:stretch;display:flex;align-items:center;justify-content:center')}><span style=${S(`position:absolute;top:${first ? '50%' : '-10px'};bottom:${last ? '50%' : '-11px'};width:5px;background:${line}`)}></span><span style=${S(`position:relative;width:14px;height:14px;border-radius:50%;background:#FFFFFF;border:3.5px solid ${line};box-sizing:border-box`)}></span></span>` : frThumb(x, 44)}
-    <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
-      <span style=${S('font-size:15px;font-weight:800;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>
-      <span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.sub}${x.dish ? ' · Get the ' + x.dish.toLowerCase() : ''}</span>
+  const p = v.frProf, tabI = Math.max(0, p.tabs.findIndex(t => t.on));
+  const statTab = ['saved', 'been', 'lists'];
+  const save = x => x.mine ? html`<span style=${S('flex:none;height:30px;font-size:12px;font-weight:800;color:#52C496;display:inline-flex;align-items:center;gap:4px;animation:fpPop .3s cubic-bezier(.3,1.6,.5,1)')}>${Ico('M5 12l5 5 9-10', 13, '#52C496', 2.8)}On Map</span>`
+    : html`<button class="lg" onClick=${e => { e.stopPropagation(); x.save(e); }} aria-label=${'Save ' + x.name + ' To My Map'} style=${S('flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(232,236,252,.08);color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px')}>${Ico('M12 5v14M5 12h14', 12, '#FFFFFF', 2.8)}Save</button>`;
+  const detail = (label, val, col) => val && html`<span style=${S('display:flex;gap:10px;align-items:baseline')}><span style=${S('flex:none;width:62px')}>${fpMono(label)}</span><span style=${S(`font-size:13px;font-weight:700;color:${col || '#FFFFFF'}`)}>${val}</span></span>`;
+  const row = (x, i, col) => { const open = p.openSpot === x.key; return html`<div key=${x.key} class="fp-row" style=${S(`border-top:1px solid rgba(255,255,255,.1);animation-delay:${Math.min(i, 12) * 35}ms`)}>
+    <div role="button" tabindex="0" aria-expanded=${open} onClick=${() => p.toggleSpot(x.key)} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.toggleSpot(x.key); } }} style=${S('min-height:58px;padding:8px 0;display:flex;align-items:center;gap:12px;cursor:pointer')}>
+      <span style=${S(`flex:none;width:28px;${MONO};font-size:12px;font-weight:700;color:${col || '#FF8A4C'}`)}>${String(i + 1).padStart(2, '0')}</span>
+      <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:15px;font-weight:800;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>${fpMono(x.sub.toUpperCase())}</div>
+      ${save(x)}
     </div>
-    ${save(x)}</div>`;
-  const rows = (xs, line) => xs.map((x, i) => html`${i > 0 && html`<div aria-hidden="true" style=${S('height:1px;margin-left:70px;background:rgba(16,24,63,.08)')}></div>`}${spot(x, line, i === 0, i === xs.length - 1)}`);
-  const tabN = { lists: p.counts[2][0], saved: null, been: p.counts[1][0] };
-  return html`
-  <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;background:#FFF3DF;display:flex;flex-direction:column;animation:frFade .2s ease')}>
-    <div style=${S('flex:none;border-bottom:1px solid rgba(16,24,63,.08);background:#FFF3DF')}>
-      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(54)} 16px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px`)}>
-        <div style=${S('min-width:0;display:flex;flex-direction:column;gap:4px')}>
-          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>SPOTTED IN · FRIEND</span>
-          <h2 style=${S('margin:0;font-size:26px;line-height:1;letter-spacing:-.6px;font-weight:900;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}’s Profile</h2>
-        </div>
-        <button onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S(acBtn('#10183F', '#FFFFFF') + ';flex:none;height:44px;display:flex;align-items:center;gap:6px')}>${Ico('M6 6l12 12 M18 6L6 18', 15, '#FFFFFF', 2.6)}Done</button>
-      </div>
-    </div>
-    <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-     <div style=${S(`max-width:560px;margin:0 auto;padding:14px 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
-      <section aria-label=${p.name + '’s Pass'} style=${S('position:relative;overflow:hidden;border-radius:22px;background:#10183F;color:#FFFFFF;padding:16px 16px 22px;display:flex;flex-direction:column;gap:14px')}>
-        <div style=${S('display:flex;align-items:center;gap:14px')}>
-          ${Avatar(p.src, p.initial, 60, p.bg, 'border:2px solid rgba(255,255,255,.9)')}
-          <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:5px')}>
-            <span style=${S('font-size:21px;line-height:1.1;font-weight:900;letter-spacing:-.3px;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${p.name}</span>
-            ${p.handle && html`<span style=${S('font-size:14.5px;font-weight:800;color:#FFC425;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${p.handle}</span>`}
-          </div>
-          ${p.since && html`<span style=${S('flex:none;display:flex;flex-direction:column;gap:3px;text-align:right')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>FRIENDS SINCE</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF')}>${p.since}</span></span>`}
-        </div>
-        <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:12px;border-top:1.5px dashed rgba(255,255,255,.22)')}>
-          ${p.counts.map(([n, l], i) => html`<span key=${l} style=${S(`display:flex;flex-direction:column;gap:3px;${i ? 'padding-left:12px;border-left:1px solid rgba(255,255,255,.14)' : ''}`)}><span style=${S('font-size:24px;line-height:1;font-weight:900;letter-spacing:-.5px;color:#FFFFFF')}>${n}</span><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>${l}</span></span>`)}
-        </div>
-        <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;bottom:0;height:6px;display:flex')}>${AC_LINE.map(c => html`<span key=${c} style=${S(`flex:1;background:${c}`)}></span>`)}</div>
-      </section>
-
-      <div role="tablist" aria-label=${p.name + '’s Places'} style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#FFFFFF;border:1px solid rgba(16,24,63,.09)')}>
-        ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`height:38px;border:0;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;${t.on ? 'background:#10183F;color:#FFFFFF' : 'background:transparent;color:#4A5275'}`)}>${t.label}${tabN[t.key] != null && html`<span style=${S(`${MONO};font-size:10.5px;font-weight:700;opacity:.65`)}>${tabN[t.key]}</span>`}</button>`)}
-      </div>
-
-      ${p.empty ? acGroup(html`<div style=${S('padding:18px 14px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;line-height:1.4;color:#4A5275')}>${Ico(p.tab === 'lists' ? 'M4 6h16M4 12h16M4 18h10' : 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 20, '#8A8FA8')}<span>${p.empty}</span></div>`)
-        : p.tab === 'lists' ? html`${acSec(String(p.lists.length).padStart(2, '0'), p.lists.length === 1 ? 'SHARED LIST' : 'SHARED LISTS')}${p.lists.map(l => acGroup(
-          html`<button key=${l.key} onClick=${l.toggle} aria-expanded=${l.open} style=${S(`min-height:60px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:${l.open ? 'rgba(16,24,63,.035)' : 'transparent'};font-family:inherit;text-align:left;color:#10183F;cursor:pointer`)}>
-            <span style=${S(`flex:none;min-width:44px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:8px;background:${l.bg};color:${l.fg};${MONO};font-size:12px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;justify-content:center`)}>${l.code}</span>
-            <span style=${S('flex:1;min-width:0;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span>
-            <span style=${S(`flex:none;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${l.n} ${l.n === 1 ? 'STOP' : 'STOPS'}</span>
-            ${Ico(l.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 16, '#4A5275', 2.4)}</button>`,
-          l.open && l.stops.length > 0 && html`<div aria-hidden="true" style=${S('height:1px;background:rgba(16,24,63,.08)')}></div>`,
-          l.open && rows(l.stops, l.bg)))}`
-        : html`${acSec(String(p.spots.length).padStart(2, '0'), p.tab === 'been' ? 'BEEN THERE' : 'SAVED SPOTS')}${acGroup(rows(p.spots))}`}
-
-      <div style=${S('display:flex;align-items:center;gap:8px;padding:2px 4px;color:#4A5275;font-size:12.5px;font-weight:600')}>${Ico(LOCK_I, 14)}${p.name} chose what you see here.</div>
-
-      ${acGroup(
-        acRow('Remove Friend', '', p.confirm ? acAct('', true) : Ico('M5 12h14', 17, '#E8242C', 2.4), p.confirm ? p.cancelRemove : p.askRemove, { color: '#E8242C', open: p.confirm, expand: true }),
-        p.confirm && acEditor(html`<div role="alertdialog" aria-label="Remove Friend" style=${S('display:flex;flex-direction:column;gap:10px')}>
-          <span style=${S('font-size:13.5px;font-weight:600;color:#4A5275;line-height:1.45')}>You stop seeing each other’s spots. ${p.name} isn’t told.</span>
-          <div style=${S('display:flex;gap:8px')}><button onClick=${p.remove} style=${S(acBtn('#E8242C', '#FFFFFF'))}>Remove ${p.name}</button><button onClick=${p.cancelRemove} style=${S(acBtn('rgba(16,24,63,.07)', '#10183F'))}>Keep</button></div>
-        </div>`))}
-     </div>
-    </div>
-  </section>`;
-}
-
-const fpVar = () => window.__fpv || (location.search.match(/[?&]fp=([A-F])/) || [])[1] || 'A';
-const fpGlassy = () => 'DEF'.includes(fpVar());
-// Liquid glass: clear, high-saturation blur with a bright rim and a specular top edge. No colored glows.
-const LQ = 'background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.34) 45%,rgba(255,255,255,.48));-webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.05);backdrop-filter:blur(26px) saturate(190%) brightness(1.05);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.4),0 12px 32px rgba(16,24,63,.16)';
-const LQ_THICK = 'background:linear-gradient(170deg,rgba(255,255,255,.8),rgba(255,255,255,.6));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1.5px 0 rgba(255,255,255,1),0 -10px 40px rgba(16,24,63,.18)';
-const LQ_DARK = 'background:linear-gradient(160deg,rgba(30,39,87,.72),rgba(14,20,51,.62));-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 34px rgba(0,0,0,.3)';
-const lqBtn = (d, label, onClick, px) => html`<button class="lg" onClick=${onClick} aria-label=${label} style=${S(`width:${px || 44}px;height:${px || 44}px;flex:none;border-radius:50%;${LQ};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>${Ico(d, 18, 'currentColor', 2.6)}</button>`;
-const lqRow = (x, lead) => html`<div key=${x.key} style=${S('min-height:62px;padding:9px 12px;display:flex;align-items:center;gap:12px')}>
-  ${lead || frThumb(x, 44)}
-  <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
-    <span style=${S('font-size:15px;font-weight:800;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>
-    <span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.sub}</span>
-  </div>${fpSave(x, true)}</div>`;
-const lqHair = (ml) => html`<div aria-hidden="true" style=${S(`height:1px;margin-left:${ml || 68}px;background:rgba(16,24,63,.08)`)}></div>`;
-const lqList = (xs, lead) => xs.map((x, i) => html`${i > 0 && lqHair()}${lqRow(x, lead && lead(x, i))}`);
-
-// Option D · Glass Sheet: the map stays visible on top; a floating glass pass and a thick glass sheet hold the profile.
-function FriendProfileD(v) {
-  const p = v.frProf;
-  return html`
-  <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;display:flex;flex-direction:column;animation:frFade .2s ease;background:rgba(255,243,223,.18);-webkit-backdrop-filter:blur(6px) saturate(140%);backdrop-filter:blur(6px) saturate(140%)')}>
-    <div style=${S(`flex:none;padding:${T(54)} 14px 14px;display:flex;flex-direction:column;gap:12px`)}>
-      <div style=${S('display:flex;align-items:center;justify-content:space-between')}>${lqBtn('M6 6l12 12 M18 6L6 18', 'Close ' + p.name + '’s Profile', p.back)}<span class="lg" style=${S(`${LQ};height:34px;padding:0 14px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#10183F`)}>FRIEND · ${p.since ? p.since.toUpperCase() : ''}</span></div>
-      <div style=${S(`${LQ};border-radius:28px;padding:14px;display:flex;flex-direction:column;gap:14px`)}>
-        <div style=${S('display:flex;align-items:center;gap:12px')}>
-          ${Avatar(p.src, p.initial, 58, p.bg, 'border:2px solid #FFFFFF')}
-          <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
-            <h2 style=${S('margin:0;font-size:26px;line-height:1;letter-spacing:-.7px;font-weight:900;color:#10183F')}>${p.name}</h2>
-            ${p.handle && html`<span style=${S('font-size:14px;font-weight:700;color:#1B3DB8')}>${p.handle}</span>`}
-          </div>
-        </div>
-        <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px')}>${p.counts.map(([n, l]) => html`<span key=${l} style=${S('border-radius:16px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);padding:9px 10px;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:21px;line-height:1;font-weight:900;color:#10183F')}>${n}</span><span style=${S(`${MONO};font-size:9px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${l}</span></span>`)}</div>
-      </div>
-    </div>
-    <div style=${S(`flex:1;min-height:0;${LQ_THICK};border-radius:30px 30px 0 0;border-bottom:0;display:flex;flex-direction:column`)}>
-      <div style=${S('flex:none;padding:12px 14px 6px;display:flex;flex-direction:column;gap:10px')}>
-        ${Grab()}
-        <div role="tablist" aria-label=${p.name + '’s Places'} style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.06)')}>
-          ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`height:36px;border:0;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;${t.on ? 'background:#FFFFFF;color:#10183F;box-shadow:0 2px 6px rgba(16,24,63,.12)' : 'background:transparent;color:#4A5275'}`)}>${t.label}</button>`)}
-        </div>
-      </div>
-      <div class="noscroll" style=${S(`flex:1;min-height:0;overflow-y:auto;padding:6px 14px ${B(24)};display:flex;flex-direction:column;gap:10px`)}>
-        ${p.empty ? fpEmpty(p) : p.tab === 'lists' ? p.lists.map(l => html`<div key=${l.key} style=${S('border-radius:20px;background:rgba(255,255,255,.7);border:1px solid rgba(16,24,63,.07);overflow:hidden')}>
-            <button onClick=${l.toggle} aria-expanded=${l.open} style=${S('width:100%;min-height:58px;padding:8px 12px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
-              <span style=${S(`flex:none;width:40px;height:40px;border-radius:12px;background:${l.bg};color:${l.fg};${MONO};font-size:11px;font-weight:700;letter-spacing:.8px;display:flex;align-items:center;justify-content:center`)}>${l.code}</span>
-              <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${l.n} ${l.n === 1 ? 'Spot' : 'Spots'}</span></span>
-              ${Ico(l.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 16, '#4A5275', 2.4)}</button>
-            ${l.open && html`${lqHair(12)}${lqList(l.stops)}`}</div>`)
-          : html`<div style=${S('border-radius:20px;background:rgba(255,255,255,.7);border:1px solid rgba(16,24,63,.07);overflow:hidden')}>${lqList(p.spots)}</div>`}
-        ${fpNote(p)}
-        ${fpRemove(p)}
-      </div>
-    </div>
-  </section>`;
-}
-
-// Option E · Glass HUD: deep navy glass over the map in both themes, mono readouts, thin rules, colored line bullets.
-function FriendProfileE(v) {
-  const p = v.frProf, W = '#FFFFFF', DIM = 'rgba(255,255,255,.6)';
-  const mono = (t, c) => html`<span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1.3px;color:${c || DIM}`)}>${t}</span>`;
-  const save = x => x.mine ? html`<span style=${S('flex:none;font-size:12px;font-weight:800;color:#52C496;display:inline-flex;align-items:center;gap:4px')}>${Ico('M5 12l5 5 9-10', 13, '#52C496', 2.8)}On Map</span>`
-    : html`<button onClick=${x.save} aria-label=${'Save ' + x.name + ' To My Map'} style=${S('flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px')}>${Ico('M12 5v14M5 12h14', 12, '#FFFFFF', 2.8)}Save</button>`;
-  const row = (x, i, col) => html`<div key=${x.key} style=${S('min-height:58px;padding:8px 0;display:flex;align-items:center;gap:12px;border-top:1px solid rgba(255,255,255,.1)')}>
-    <span style=${S(`flex:none;width:28px;${MONO};font-size:12px;font-weight:700;color:${col || '#FF8A4C'}`)}>${String(i + 1).padStart(2, '0')}</span>
-    <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:15px;font-weight:800;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>${mono(x.sub.toUpperCase())}</div>${save(x)}</div>`;
+    ${open && html`<div style=${S('margin:0 0 12px 40px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:7px;animation:fpDrop .22s ease')}>
+      ${detail('STATUS', x.been ? 'Been There' : 'Wants To Go', x.been ? '#52C496' : '#FFC425')}
+      ${detail('ORDER', x.dish && 'Get the ' + x.dish.toLowerCase())}
+      ${detail('AREA', x.area)}
+      ${detail('ADDED', x.added && x.added + ' ago')}
+    </div>`}</div>`; };
+  const chip = (k, label, n, col) => { const on = p.cat === k; return html`<button key=${k || 'all'} class="lg" onClick=${() => p.pickCat(k)} aria-pressed=${on} style=${S(`flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid ${on ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.14)'};background:${on ? 'rgba(232,236,252,.18)' : 'rgba(232,236,252,.05)'};color:${on ? '#FFFFFF' : 'rgba(255,255,255,.75)'};font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap`)}>${col && html`<span style=${S(`width:8px;height:8px;border-radius:50%;background:${col}`)}></span>`}${label}<span style=${S(`${MONO};font-size:10.5px;opacity:.65`)}>${n}</span></button>`; };
   return html`
   <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;display:flex;flex-direction:column;animation:frFade .2s ease;background:rgba(5,9,30,.3);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)')}>
-    <div style=${S(`flex:1;min-height:0;margin:${T(50)} 10px ${B(10)};${LQ_DARK};border-radius:30px;display:flex;flex-direction:column;overflow:hidden;color:#FFFFFF`)}>
-      <div style=${S('flex:none;padding:14px 16px 0;display:flex;flex-direction:column;gap:14px')}>
+    <div data-sheet style=${S(`flex:1;min-height:0;width:calc(100% - 20px);max-width:560px;box-sizing:border-box;align-self:center;margin:${T(50)} 0 ${B(10)};${LQ_DARK};border-radius:30px;display:flex;flex-direction:column;overflow:hidden;color:#FFFFFF;transition:transform .3s cubic-bezier(.2,.9,.3,1);animation:fpUp .32s cubic-bezier(.2,.9,.3,1)`)}>
+      <div ref=${dragHandle(p.back, null)} style=${S('flex:none;padding:8px 16px 0;display:flex;flex-direction:column;gap:12px;touch-action:none')}>
+        <div aria-hidden="true" style=${S('align-self:center;width:38px;height:5px;border-radius:3px;background:rgba(232,236,252,.28)')}></div>
         <div style=${S('display:flex;align-items:center;justify-content:space-between')}>
-          ${mono('● FRIEND PROFILE', '#52C496')}
-          <button onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S('width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)')}>${Ico('M6 6l12 12 M18 6L6 18', 16, '#FFFFFF', 2.6)}</button>
+          <span style=${S('display:flex;align-items:center;gap:7px')}><span class="fp-live" style=${S(`width:7px;height:7px;border-radius:50%;background:${p.sharing ? '#52C496' : '#8A8FA8'}`)}></span>${fpMono(!p.sharing ? 'NOT SHARING SPOTS' : p.onlyBeen ? 'SHARING BEEN THERE' : 'SHARING ALL SPOTS', p.sharing ? '#52C496' : FP_DIM)}</span>
+          <button class="lg" onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S('width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(232,236,252,.1);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)')}>${Ico('M6 6l12 12 M18 6L6 18', 16, '#FFFFFF', 2.6)}</button>
         </div>
         <div style=${S('display:flex;align-items:center;gap:14px')}>
           ${Avatar(p.src, p.initial, 62, p.bg, 'border:1.5px solid rgba(255,255,255,.6)')}
           <div style=${S('min-width:0;display:flex;flex-direction:column;gap:4px')}>
-            <h2 style=${S('margin:0;font-size:30px;line-height:1;letter-spacing:-.8px;font-weight:900;color:#FFFFFF')}>${p.name}</h2>
-            <span style=${S('display:flex;gap:10px;align-items:center')}>${p.handle && html`<span style=${S('font-size:14px;font-weight:700;color:#FFC425')}>${p.handle}</span>`}${p.since && mono('SINCE ' + p.since.toUpperCase())}</span>
+            <h2 style=${S('margin:0;font-size:30px;line-height:1;letter-spacing:-.8px;font-weight:900;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</h2>
+            <span style=${S('display:flex;gap:10px;align-items:center;flex-wrap:wrap')}>${p.handle && html`<span style=${S('font-size:14px;font-weight:700;color:#FFC425')}>${p.handle}</span>`}${p.since && fpMono('SINCE ' + p.since.toUpperCase())}</span>
           </div>
         </div>
         <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)')}>
-          ${p.counts.map(([n, l], i) => html`<span key=${l} style=${S(`padding:12px 0 12px ${i ? 12 : 0}px;display:flex;flex-direction:column;gap:5px;${i ? 'border-left:1px solid rgba(255,255,255,.12)' : ''}`)}><span style=${S(`${MONO};font-size:26px;line-height:1;font-weight:700;color:#FFFFFF`)}>${String(n).padStart(2, '0')}</span>${mono(l)}</span>`)}
+          ${p.counts.map(([n, l], i) => { const on = p.tab === statTab[i]; return html`<button key=${l} onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-label=${n + ' ' + l + ': Show'} style=${S(`position:relative;padding:12px 0 12px ${i ? 12 : 0}px;border:0;${i ? 'border-left:1px solid rgba(255,255,255,.12);' : ''}background:transparent;color:#FFFFFF;font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px`)}>
+            <span ref=${fpCount(n)} style=${S(`${MONO};font-size:26px;line-height:1;font-weight:700;color:${on ? '#FFFFFF' : 'rgba(255,255,255,.72)'}`)}>${String(n).padStart(2, '0')}</span>${fpMono(l, on ? '#FF8A4C' : FP_DIM)}
+            <span aria-hidden="true" style=${S(`position:absolute;left:${i ? 12 : 0}px;bottom:-1px;height:2px;width:${on ? 28 : 0}px;background:#FF8A4C;transition:width .25s ease`)}></span></button>`; })}
         </div>
-        <div role="tablist" aria-label=${p.name + '’s Places'} style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1)')}>
-          ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`height:36px;border:0;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;${t.on ? 'background:rgba(255,255,255,.16);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)' : 'background:transparent;color:rgba(255,255,255,.6)'}`)}>${t.label}</button>`)}
+        <div role="tablist" aria-label=${p.name + '’s Places'} style=${S('position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1)')}>
+          <span aria-hidden="true" style=${S(`position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 3);border-radius:10px;background:rgba(232,236,252,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transform:translateX(${tabI * 100}%);transition:transform .35s cubic-bezier(.3,1.3,.5,1)`)}></span>
+          ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`position:relative;height:36px;border:0;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;background:transparent;transition:color .2s;color:${t.on ? '#FFFFFF' : 'rgba(255,255,255,.6)'}`)}>${t.label}</button>`)}
         </div>
       </div>
-      <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;padding:8px 16px 18px;display:flex;flex-direction:column;gap:4px')}>
-        ${p.empty ? html`<div style=${S('padding:16px 0;font-size:14px;font-weight:600;color:rgba(255,255,255,.7)')}>${p.empty}</div>` : p.tab === 'lists' ? p.lists.map(l => html`<div key=${l.key}>
+      <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 16px 18px;display:flex;flex-direction:column;gap:4px')}>
+        ${p.tab !== 'lists' && p.cats.length > 1 && html`<div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px 8px;padding:2px 16px')}>${chip('', 'All', p.total)}${p.cats.map(c => chip(c.key, c.name, c.n, c.col))}</div>`}
+        <div key=${p.tab + '|' + p.cat} style=${S('display:flex;flex-direction:column')}>
+        ${p.empty ? html`<div style=${S('padding:16px 0;font-size:14px;font-weight:600;color:rgba(255,255,255,.7)')}>${p.empty}</div>` : p.tab === 'lists' ? p.lists.map((l, li) => html`<div key=${l.key} class="fp-row" style=${S(`animation-delay:${li * 40}ms`)}>
             <button onClick=${l.toggle} aria-expanded=${l.open} style=${S('width:100%;min-height:58px;padding:8px 0;display:flex;align-items:center;gap:12px;border:0;border-top:1px solid rgba(255,255,255,.1);background:transparent;font-family:inherit;text-align:left;color:#FFFFFF;cursor:pointer')}>
-              <span style=${S(`flex:none;width:28px;height:28px;border-radius:50%;background:${l.bg};color:${l.fg};font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center`)}>${l.code[0]}</span>
-              <span style=${S('flex:1;min-width:0;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span>${mono(l.n + (l.n === 1 ? ' STOP' : ' STOPS'))}${Ico(l.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 16, '#FFFFFF', 2.4)}</button>
-            ${l.open && html`<div style=${S(`margin-left:13px;padding-left:15px;border-left:3px solid ${l.bg}`)}>${l.stops.map((x, i) => row(x, i, l.bg))}</div>`}</div>`)
+              <span style=${S(`flex:none;width:28px;height:28px;border-radius:50%;background:${l.bg};color:${l.fg};font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;transition:transform .25s;transform:scale(${l.open ? 1.12 : 1})`)}>${l.code[0]}</span>
+              <span style=${S('flex:1;min-width:0;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span>${fpMono(l.n + (l.n === 1 ? ' STOP' : ' STOPS'))}
+              <span style=${S(`display:flex;transition:transform .25s;transform:rotate(${l.open ? 180 : 0}deg)`)}>${Ico('M6 9l6 6 6-6', 16, '#FFFFFF', 2.4)}</span></button>
+            ${l.open && html`<div style=${S('position:relative;margin-left:13px;padding-left:15px')}><span aria-hidden="true" style=${S(`position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:2px;background:${l.bg};transform-origin:top;animation:fpLine .45s cubic-bezier(.3,.9,.4,1)`)}></span>${l.stops.map((x, i) => row(x, i, l.bg))}</div>`}</div>`)
           : p.spots.map((x, i) => row(x, i))}
+        </div>
         <div style=${S('display:flex;align-items:center;gap:8px;padding:12px 0 4px;border-top:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.6);font-size:12.5px;font-weight:600')}>${Ico(LOCK_I, 14, 'rgba(255,255,255,.6)')}${p.name} chose what you see here.</div>
-        <button onClick=${p.confirm ? p.remove : p.askRemove} style=${S(`margin-top:8px;height:46px;border-radius:14px;border:1px solid ${p.confirm ? '#E8242C' : 'rgba(255,107,107,.45)'};background:${p.confirm ? '#E8242C' : 'rgba(232,36,44,.12)'};color:${p.confirm ? '#FFFFFF' : '#FF8A8A'};font-family:inherit;font-size:14px;font-weight:800;cursor:pointer`)}>${p.confirm ? 'Tap Again To Remove ' + p.name : 'Remove Friend'}</button>
-        ${p.confirm && html`<button onClick=${p.cancelRemove} style=${S('height:40px;border:0;background:transparent;color:rgba(255,255,255,.7);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer')}>Keep ${p.name}</button>`}
+        <button class="lg" onClick=${p.confirm ? p.remove : p.askRemove} style=${S(`margin-top:8px;height:46px;flex:none;border-radius:14px;border:1px solid ${p.confirm ? '#E8242C' : 'rgba(255,107,107,.45)'};background:${p.confirm ? '#E8242C' : 'rgba(232,36,44,.12)'};color:${p.confirm ? '#FFFFFF' : '#FF8A8A'};font-family:inherit;font-size:14px;font-weight:800;cursor:pointer`)}>${p.confirm ? 'Tap Again To Remove ' + p.name : 'Remove Friend'}</button>
+        ${p.confirm && html`<button onClick=${p.cancelRemove} style=${S('height:40px;flex:none;border:0;background:transparent;color:rgba(255,255,255,.7);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer')}>Keep ${p.name}</button>`}
       </div>
-    </div>
-  </section>`;
-}
-
-// Option F · Floating Glass: the map blurs behind everything; the profile is a stack of glass cards and an iOS 26 style
-// floating glass tab bar at the bottom.
-function FriendProfileF(v) {
-  const p = v.frProf;
-  const card = (kids, extra) => html`<div style=${S(`${LQ};border-radius:24px;overflow:hidden;${extra || ''}`)}>${kids}</div>`;
-  return html`
-  <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;animation:frFade .2s ease;background:rgba(255,243,223,.35);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)')}>
-    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-     <div style=${S(`max-width:560px;margin:0 auto;padding:${T(104)} 14px ${B(110)};display:flex;flex-direction:column;gap:12px`)}>
-      ${card(html`<div style=${S('padding:18px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center')}>
-        ${Avatar(p.src, p.initial, 84, p.bg, 'border:3px solid #FFFFFF;box-shadow:0 8px 20px rgba(16,24,63,.18)')}
-        <h2 style=${S('margin:8px 0 0;font-size:28px;line-height:1;letter-spacing:-.7px;font-weight:900;color:#10183F')}>${p.name}</h2>
-        ${p.handle && html`<span style=${S('font-size:14px;font-weight:700;color:#1B3DB8')}>${p.handle}</span>`}
-        <div style=${S('margin-top:10px;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(16,24,63,.08);padding-top:12px')}>${p.counts.map(([n, l], i) => html`<span key=${l} style=${S(`display:flex;flex-direction:column;align-items:center;gap:3px;${i ? 'border-left:1px solid rgba(16,24,63,.08)' : ''}`)}><span style=${S('font-size:22px;line-height:1;font-weight:900;color:#10183F')}>${n}</span><span style=${S(`${MONO};font-size:9px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${l}</span></span>`)}</div>
-      </div>`)}
-      ${p.empty ? card(html`<div style=${S('padding:16px')}>${fpEmpty(p)}</div>`) : p.tab === 'lists' ? p.lists.map(l => card(html`
-          <button onClick=${l.toggle} aria-expanded=${l.open} style=${S('width:100%;min-height:62px;padding:10px 14px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
-            <span style=${S(`flex:none;width:6px;align-self:stretch;border-radius:3px;background:${l.bg}`)}></span>
-            <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span><span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${l.code} · ${l.n} ${l.n === 1 ? 'STOP' : 'STOPS'}</span></span>
-            ${Ico(l.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 16, '#4A5275', 2.4)}</button>
-          ${l.open && html`${lqHair(14)}${lqList(l.stops)}`}`))
-        : card(lqList(p.spots))}
-      ${fpNote(p)}
-      ${card(fpRemove(p), 'background:rgba(255,255,255,.5)')}
-     </div>
-    </div>
-    <div style=${S(`position:absolute;left:14px;right:14px;top:${T(54)};display:flex;align-items:center;justify-content:space-between;pointer-events:none`)}>
-      <span style=${S('pointer-events:auto')}>${lqBtn('M6 6l12 12 M18 6L6 18', 'Close ' + p.name + '’s Profile', p.back)}</span>
-      ${p.since && html`<span class="lg" style=${S(`${LQ};height:34px;padding:0 14px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#10183F`)}>FRIENDS SINCE ${p.since.toUpperCase()}</span>`}
-    </div>
-    <nav role="tablist" aria-label=${p.name + '’s Places'} class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);bottom:${B(20)};width:min(calc(100% - 40px),380px);height:60px;box-sizing:border-box;${LQ};border-radius:999px;padding:5px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px`)}>
-      ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`border:0;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;${t.on ? 'background:#10183F;color:#FFFFFF' : 'background:transparent;color:#10183F'}`)}>${t.label}</button>`)}
-    </nav>
-  </section>`;
-}
-
-// Shared pieces for the profile options.
-const fpSave = (x, small) => x.mine
-  ? html`<span style=${S(`flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;color:${inkOf('#1F9D6B')}`)}>${Ico('M5 12l5 5 9-10', 14, 'currentColor', 2.8)}On Your Map</span>`
-  : html`<button onClick=${x.save} aria-label=${'Save ' + x.name + ' To My Map'} style=${S(`flex:none;height:${small ? 30 : 32}px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(16,24,63,.14);background:transparent;color:${THEME.dark ? '#8FA6FF' : '#1B3DB8'};font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px`)}>${Ico('M12 5v14M5 12h14', 13, 'currentColor', 2.8)}Save</button>`;
-const fpRemove = p => acGroup(
-  acRow('Remove Friend', '', p.confirm ? acAct('', true) : Ico('M5 12h14', 17, '#E8242C', 2.4), p.confirm ? p.cancelRemove : p.askRemove, { color: '#E8242C', open: p.confirm, expand: true }),
-  p.confirm && acEditor(html`<div role="alertdialog" aria-label="Remove Friend" style=${S('display:flex;flex-direction:column;gap:10px')}>
-    <span style=${S('font-size:13.5px;font-weight:600;color:#4A5275;line-height:1.45')}>You stop seeing each other’s spots. ${p.name} isn’t told.</span>
-    <div style=${S('display:flex;gap:8px')}><button onClick=${p.remove} style=${S(acBtn('#E8242C', '#FFFFFF'))}>Remove ${p.name}</button><button onClick=${p.cancelRemove} style=${S(acBtn('rgba(16,24,63,.07)', '#10183F'))}>Keep</button></div>
-  </div>`));
-const fpNote = p => html`<div style=${S('display:flex;align-items:center;gap:8px;padding:2px 4px;color:#4A5275;font-size:12.5px;font-weight:600')}>${Ico(LOCK_I, 14)}${p.name} chose what you see here.</div>`;
-const fpEmpty = p => html`<div style=${S('padding:18px 4px;font-size:14px;font-weight:600;line-height:1.4;color:#4A5275')}>${p.empty}</div>`;
-
-// Option B · Departure Board: a full-width navy board with split-flap counts, underline tabs, and a numbered timetable.
-function FriendProfileB(v) {
-  const p = v.frProf, open = p.lists.find(l => l.open);
-  const flap = n => html`<span style=${S('display:flex;gap:3px')}>${String(n).padStart(2, '0').split('').map((d, i) => html`<span key=${i} style=${S(`position:relative;width:26px;height:36px;border-radius:5px;background:#1E2757;color:#FFC425;${MONO};font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center`)}>${d}<span aria-hidden="true" style=${S('position:absolute;left:0;right:0;top:50%;height:1px;background:#10183F')}></span></span>`)}</span>`;
-  const row = (x, i, bullet) => html`<div key=${x.key} style=${S('min-height:62px;padding:10px 2px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(16,24,63,.09)')}>
-    ${bullet ? html`<span style=${S(`flex:none;width:30px;height:30px;border-radius:50%;background:${bullet.bg};color:${bullet.fg};${MONO};font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center`)}>${i + 1}</span>`
-      : html`<span style=${S(`flex:none;width:30px;${MONO};font-size:13px;font-weight:700;color:#FF6B1A`)}>${String(i + 1).padStart(2, '0')}</span>`}
-    <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
-      <span style=${S('font-size:15.5px;font-weight:800;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>
-      <span style=${S(`${MONO};font-size:11px;font-weight:700;letter-spacing:.6px;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase`)}>${x.sub}</span>
-    </div>${fpSave(x)}</div>`;
-  return html`
-  <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;background:#FFF3DF;display:flex;flex-direction:column;animation:frFade .2s ease')}>
-    <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-      <div style=${S('background:#10183F;color:#FFFFFF')}>
-       <div style=${S(`max-width:560px;margin:0 auto;padding:${T(54)} 16px 0;display:flex;flex-direction:column;gap:18px`)}>
-        <div style=${S('display:flex;align-items:center;justify-content:space-between')}>
-          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.4px;color:rgba(255,255,255,.6)`)}>FRIEND · ${p.handle ? p.handle.toUpperCase() : ''}</span>
-          <button onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S('height:40px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px')}>${Ico('M6 6l12 12 M18 6L6 18', 14, '#FFFFFF', 2.6)}Close</button>
-        </div>
-        <div style=${S('display:flex;align-items:center;gap:14px')}>
-          ${Avatar(p.src, p.initial, 64, p.bg, 'border:2px solid #FFFFFF')}
-          <div style=${S('min-width:0;display:flex;flex-direction:column;gap:4px')}>
-            <h2 style=${S('margin:0;font-size:34px;line-height:1;letter-spacing:-1px;font-weight:900;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</h2>
-            ${p.since && html`<span style=${S('font-size:13.5px;font-weight:700;color:rgba(255,255,255,.7)')}>Friends Since ${p.since}</span>`}
-          </div>
-        </div>
-        <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0 18px;border-top:1px solid rgba(255,255,255,.14)')}>
-          ${p.counts.map(([n, l]) => html`<span key=${l} style=${S('display:flex;flex-direction:column;gap:7px')}>${flap(n)}<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.6)`)}>${l}</span></span>`)}
-        </div>
-       </div>
-       <div aria-hidden="true" style=${S('height:6px;display:flex')}>${AC_LINE.map(c => html`<span key=${c} style=${S(`flex:1;background:${c}`)}></span>`)}</div>
-      </div>
-      <div style=${S(`max-width:560px;margin:0 auto;padding:0 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
-        <div role="tablist" aria-label=${p.name + '’s Places'} style=${S('display:flex;gap:22px;border-bottom:1.5px solid rgba(16,24,63,.12)')}>
-          ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`height:48px;margin-bottom:-1.5px;padding:0;border:0;border-bottom:3px solid ${t.on ? '#FF6B1A' : 'transparent'};background:transparent;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;color:${t.on ? '#10183F' : '#4A5275'}`)}>${t.label}</button>`)}
-        </div>
-        ${p.empty ? fpEmpty(p) : p.tab === 'lists' ? html`<div style=${S('display:flex;flex-direction:column')}>${p.lists.map(l => html`<div key=${l.key}>
-            <button onClick=${l.toggle} aria-expanded=${l.open} style=${S('width:100%;min-height:62px;padding:10px 2px;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid rgba(16,24,63,.09);background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
-              <span style=${S(`flex:none;width:30px;height:30px;border-radius:50%;background:${l.bg};color:${l.fg};font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center`)}>${l.code[0]}</span>
-              <span style=${S('flex:1;min-width:0;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span>
-              <span style=${S(`${MONO};font-size:11px;font-weight:700;letter-spacing:.8px;color:#4A5275`)}>${l.n} ${l.n === 1 ? 'STOP' : 'STOPS'}</span>${Ico(l.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 16, '#4A5275', 2.4)}</button>
-            ${l.open && html`<div style=${S('padding-left:20px')}>${l.stops.map((x, i) => row(x, i, l))}</div>`}</div>`)}</div>`
-          : html`<div style=${S('display:flex;flex-direction:column')}>${p.spots.map((x, i) => row(x, i))}</div>`}
-        ${fpNote(p)}
-        ${fpRemove(p)}
-      </div>
-    </div>
-  </section>`;
-}
-
-// Option C · Clean Social: a centered profile with a big photo, stat tiles, and spots as a two-column grid of cards.
-function FriendProfileC(v) {
-  const p = v.frProf, openL = p.lists.find(l => l.open);
-  const card = x => html`<div key=${x.key} style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.09);border-radius:16px;overflow:hidden;display:flex;flex-direction:column')}>
-    <span style=${S(`position:relative;overflow:hidden;height:96px;background:${tintOf(x.col)};color:${inkOf(x.col)};display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, 34, 'currentColor')}${Photo(x.img)}</span>
-    <div style=${S('padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1')}>
-      <span style=${S('font-size:14.5px;font-weight:800;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>
-      <span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.sub}</span>
-      <span style=${S('margin-top:8px;display:flex')}>${fpSave(x, true)}</span>
-    </div></div>`;
-  const grid = xs => html`<div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${xs.map(card)}</div>`;
-  return html`
-  <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;background:#FFF3DF;display:flex;flex-direction:column;animation:frFade .2s ease')}>
-    <div style=${S('flex:none;border-bottom:1px solid rgba(16,24,63,.08)')}>
-      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(52)} 12px 8px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center`)}>
-        <button onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S('width:44px;height:44px;border-radius:50%;border:0;background:#10183F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${Ico('M6 6l12 12 M18 6L6 18', 17, '#FFFFFF', 2.6)}</button>
-        <span style=${S('text-align:center;font-size:16px;font-weight:900;color:#10183F')}>${p.handle || p.name}</span>
-        <span></span>
-      </div>
-    </div>
-    <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-     <div style=${S(`max-width:560px;margin:0 auto;padding:20px 16px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
-      <div style=${S('display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center')}>
-        ${Avatar(p.src, p.initial, 96, p.bg, 'border:3px solid #FFFFFF;box-shadow:0 0 0 1.5px rgba(16,24,63,.12)')}
-        <h2 style=${S('margin:6px 0 0;font-size:28px;line-height:1;letter-spacing:-.6px;font-weight:900;color:#10183F')}>${p.name}</h2>
-        ${p.since && html`<span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>FRIENDS SINCE ${p.since.toUpperCase()}</span>`}
-      </div>
-      <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px')}>
-        ${p.counts.map(([n, l], i) => html`<span key=${l} style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.09);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px')}><span style=${S(`font-size:24px;line-height:1;font-weight:900;color:${['#FF6B1A', '#1F9D6B', '#1B3DB8'][i]}`)}>${n}</span><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${l}</span></span>`)}
-      </div>
-      <div role="tablist" aria-label=${p.name + '’s Places'} style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.07)')}>
-        ${p.tabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.pick} style=${S(`height:36px;border:0;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;${t.on ? 'background:#FFFFFF;color:#10183F;box-shadow:0 1px 3px rgba(16,24,63,.12)' : 'background:transparent;color:#4A5275'}`)}>${t.label}</button>`)}
-      </div>
-      ${p.empty ? fpEmpty(p) : p.tab === 'lists' ? html`
-        <div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${p.lists.map(l => html`<button key=${l.key} onClick=${l.toggle} aria-expanded=${l.open} style=${S(`min-height:92px;border:${l.open ? '3px solid #10183F' : '3px solid transparent'};border-radius:16px;padding:12px;box-sizing:border-box;background:${l.bg};color:${l.fg};font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:10px`)}>
-          <span style=${S(`${MONO};font-size:12px;font-weight:700;letter-spacing:1.4px;opacity:.85`)}>${l.code}</span>
-          <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:16px;font-weight:900;line-height:1.15')}>${l.name}</span><span style=${S('font-size:12px;font-weight:700;opacity:.85')}>${l.n} ${l.n === 1 ? 'Spot' : 'Spots'}</span></span></button>`)}</div>
-        ${openL && html`${acSec(openL.code, openL.name.toUpperCase())}${grid(openL.stops)}`}`
-        : grid(p.spots)}
-      ${fpNote(p)}
-      ${fpRemove(p)}
-     </div>
     </div>
   </section>`;
 }
@@ -1773,7 +1530,7 @@ function TabBar(v) {
   const tab = (go, fg, label, icon) => on(fg) ? html`
     <button onClick=${go} aria-current="page" aria-label=${label} style=${S('height:48px;min-width:0;padding:0 16px;border:none;border-radius:999px;background:#FFFFFF;color:#10183F;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(16,24,63,.14),inset 0 1px 0 #fff;flex:none')}>${icon}<span>${label}</span></button>` : html`
     <button onClick=${go} aria-label=${label} style=${S('width:48px;height:48px;flex:none;border:none;border-radius:50%;background:transparent;color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0')}>${icon}</button>`;
-  const show = (v.hasSel && v.onMapTab) || (v.frOpen && v.frProf && fpGlassy()) ? 'none' : 'flex';
+  const show = (v.hasSel && v.onMapTab) || (v.frOpen && v.frProf) ? 'none' : 'flex';
   return html`
   <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;left:16px;right:92px;bottom:${B(22)};height:64px;z-index:950;${GLX};border-radius:999px;display:${show};align-items:center;justify-content:space-between;padding:0 8px`)}>
     ${tab(v.goMap, v.tabMapFg, 'Map', Ico('M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', 20))}
@@ -2611,7 +2368,7 @@ function DeskApp(v) {
         ${v.hasSel && PlaceCard(v)}${v.hasTripSel && TripSelCard(v)}${v.routeOpen && RouteSheet(v)}
       </div>
     </div>
-    ${v.frOpen && !v.frDock && !(v.frProf && fpGlassy()) && FriendsDrawer(v)}
+    ${v.frOpen && !v.frDock && !v.frProf && FriendsDrawer(v)}
     ${sheetOpen && html`<div aria-hidden="true" style=${S('position:absolute;inset:0;z-index:1090;background:rgba(16,24,63,.3)')}></div>`}
     <div class="desk-sheet" style=${S('position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:460px;height:min(880px,calc(100vh - 40px));z-index:1100;border-radius:38px;overflow:hidden;pointer-events:none;--st:30px;--sb:0px')}>
       ${v.pickerOpen && Picker(v)}
@@ -2658,7 +2415,7 @@ function App(v) {
         ${v.routeOpen && RouteSheet(v)}
         ${v.pickerOpen && Picker(v)}
         ${TabBar(v)}
-        ${v.frOpen && !(v.frProf && fpGlassy()) && FriendsDrawer(v)}
+        ${v.frOpen && !v.frProf && FriendsDrawer(v)}
         ${v.frOpen && v.frProf && FriendProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
