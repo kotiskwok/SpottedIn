@@ -189,7 +189,7 @@ Object.assign(Component.prototype, {
         const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many);
         // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
         const all = [
-          [been.length >= 1, { key: 'first', label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
+          [been.length >= 1, { key: 'first', n: been.length, label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
           [been.length >= 5, { key: 'locked', label: 'Locked In', top: 'LOCKED', bot: 'IN', big: 'top', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
           [prof.areas >= 3, { key: 'hood', label: 'Side Quest Era', top: 'SIDE QUEST', bot: 'ERA', big: 'top', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
           [!!(cat && cat.n >= 2), { key: 'fan', label: cn + ' Era', top: cn.toUpperCase() || 'FOOD', bot: 'ERA', big: 'top', sub: cat ? cat.n + ' ' + cn + ' Spots' : '', rule: 'Top Category', emoji: cat && cat.emoji }],
