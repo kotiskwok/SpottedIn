@@ -1,5 +1,6 @@
 // View: a faithful translation of the prototype's template into React (via htm).
-const html = htm.bind(React.createElement);
+// In Cantonese, I18N.h swaps each English string for its zh-HK copy as the view draws (src/i18n.js).
+const html = htm.bind(window.I18N && I18N.lang !== 'en' ? I18N.h : React.createElement);
 
 const _css = new Map(); // S() cache (cleared when the theme changes)
 // Light / dark appearance. THEME.pref is 'system', 'light' or 'dark' (saved on this device); THEME.dark is what's showing.
@@ -92,6 +93,9 @@ const Grab = () => html`<div aria-hidden="true" style=${S('align-self:center;wid
 // (Ave., St., Dr., a.m., e.g. …) or a single initial doesn't end the sentence.
 const ABBR = /(?:^|[\s(])(?:ave|st|dr|blvd|rd|pl|sq|pkwy|ln|hwy|mt|ft|bldg|apt|ste|no|nos|mr|mrs|ms|jr|sr|vs|etc|e\.g|i\.e|approx|min|mins|hr|hrs|sec|oz|lb|lbs|a\.m|p\.m|[a-z])\.$/i;
 const noteLines = txt => {
+  // Cantonese: translate the whole text first (the copy doesn't always break where the English sentences do),
+  // then start a new line after each Chinese full stop.
+  if (I18N.zh && txt) { const z = I18N.t(String(txt)); if (z !== String(txt)) return z.split(/\n+/).flatMap(p => p.split(/(?<=[。！？])/)).map(x => x.trim()).filter(Boolean); }
   const out = [];
   String(txt || '').split(/\n+/).forEach(par => {
     let cur = '';
@@ -2063,6 +2067,13 @@ function AccountSheet(v) {
           <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>Automatic follows your phone’s light or dark setting.</span>
         </div>`,
         acHair(),
+        html`<div style=${S('padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px')}>
+          <span style=${S('font-size:15px;font-weight:800;color:#10183F')}>Language</span>
+          <div role="radiogroup" aria-label="Language" style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:rgba(16,24,63,.07)')}>
+            ${v.langOpts.map(t => html`<button key=${t.key} role="radio" aria-checked=${t.on} lang=${t.key} onClick=${t.onClick} style=${S(`height:36px;border:0;border-radius:9px;font-family:inherit;font-size:13px;cursor:pointer;background:${t.on ? '#10183F' : 'transparent'};font-weight:800;color:${t.on ? '#FFFFFF' : '#4A5275'}`)}>${t.label}</button>`)}
+          </div>
+        </div>`,
+        acHair(),
         html`<button role="switch" aria-checked=${v.nudgesOn} onClick=${v.toggleNudges} style=${S('min-height:60px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
             <span style=${S('font-size:15px;font-weight:800')}>Nearby Nudges</span>
@@ -2412,7 +2423,7 @@ function AuthScreen(v) {
       </div>`}
       <form onSubmit=${v.authSubmit} class="lg" style=${S(`align-self:stretch;width:100%;max-width:420px;margin:0 auto;text-align:left;${glass};border-radius:34px;padding:22px 18px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px`)}>
         <div style=${S('text-align:center;margin-bottom:2px')}>
-          <div style=${S('font-size:30px;line-height:1;letter-spacing:-.9px;color:#10183F')}><span style=${S('font-weight:900;font-style:italic')}>${v.authTitleA}</span> <span style=${S('font-weight:200')}>${v.authTitleB}</span></div>
+          <div style=${S('font-size:30px;line-height:1;letter-spacing:-.9px;color:#10183F')}><span style=${S('font-weight:900;font-style:italic')}>${I18N.zh ? v.authTitle : v.authTitleA}</span> <span style=${S('font-weight:200')}>${I18N.zh ? '' : v.authTitleB}</span></div>
           <div style=${S('font-size:14px;font-weight:600;color:#4A5275;margin-top:6px;line-height:1.35')}>Sign in to keep your spots in sync on every device.</div>
         </div>
         ${v.authUp && v.hasJoin && html`
