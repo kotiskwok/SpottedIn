@@ -259,6 +259,7 @@ I18N.add('zh-HK', {
   'TO': 'TO', 'PLAN': '會籍', 'NYC': 'NYC', '+ Plan': '+ 行程', 'Route': '路線', 'My': '我嘅', 'Details': '詳情', 'Find': '搵', 'PROFILE': '個人資料', 'Name': '名', 'SECURITY': '安全', 'APP': 'App', 'OFF': '閂', 'ON': '開',
   'Sync': '同步', 'You': '你', 'Activity': '動態', 'Vote': '投票', 'Subway': '地鐵', 'Filters': '篩選', 'Local, Select Bus & Express': '普通、Select Bus 同特快', '← SKIP · PLAN →': '← 跳過 · 加入行程 →',
   'California': '加州', 'Massachusetts': '麻省', 'Florida': '佛羅里達', 'Illinois': '伊利諾', 'Pennsylvania': '賓夕法尼亞', 'Texas': '德州', 'Washington': '華盛頓', 'Canada': '加拿大',
+  'Hamilton': '咸美頓', 'Hamilton, ON': '咸美頓', 'Hamilton, Ontario, Canada': '加拿大安大略省咸美頓', 'Burlington': '伯靈頓', 'Burlington, ON': '伯靈頓', 'Burlington, Ontario, Canada': '加拿大安大略省伯靈頓', 'Ontario': '安大略',
   'Miami': '邁阿密', 'Chicago': '芝加哥', 'Philadelphia': '費城', 'Austin': '奧斯汀', 'Seattle': '西雅圖', 'Train': '火車', 'Metro': '地鐵',
 });
 {

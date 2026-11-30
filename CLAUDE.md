@@ -1,6 +1,6 @@
 # Spotted In
 
-Read `HANDOFF.md` first: it covers the app, its eight maps (NYC, Singapore, Hong Kong, Toronto, Boston, Washington DC, San Francisco Bay, and the New Jersey state map), the services (GitHub, Vercel, Supabase, Anthropic, Google, OpenAI, Apple), the data model, every file and how to ship an iPhone build.
+Read `HANDOFF.md` first: it covers the app, its ten maps (NYC, Singapore, Hong Kong, Toronto, Burlington, Hamilton, Boston, Washington DC, San Francisco Bay, and the New Jersey state map), the services (GitHub, Vercel, Supabase, Anthropic, Google, OpenAI, Apple), the data model, every file and how to ship an iPhone build.
 
 Rules of thumb:
 - No build step. Edit `src/*.js` and `api/*.js` directly; views use htm templates in `src/view.js`.
