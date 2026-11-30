@@ -142,7 +142,20 @@ Object.assign(Component.prototype, {
       G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); });
     const friends = (st.friends || []).map(f => { const d = (s.frData || {})[f.id], sp = this.frSpots(f.id);
       return { ...person(f), sub: !d || d.mode === 'none' || !d.data || !d.data.spots ? 'Not sharing spots yet' : sp.length + (sp.length === 1 ? ' spot' : ' spots') + ' · ' + sp.filter(p => p.been).length + ' been',
-        open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }) }; });
+        open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }),
+        // For the livelier panel: their taste colors, when they last did something, and how many spots you share.
+        ...(() => { const c = this.frCats(f.id), m = {}; sp.forEach(p => { const k = p.cat || '_'; m[k] = (m[k] || 0) + 1; });
+          const cols = Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 3).map(k => (c[k] || {}).color || '#8A8FA8');
+          const last = Math.max(0, ...sp.map(p => Math.max(p.vat || 0, d && d.mode === 'all' ? p.at || 0 : 0)));
+          return { cols, fresh: last > Date.now() - 3 * dayMs, last: last ? ago(last) : '', common: sp.filter(p => this.onMyMap(p)).length, n: sp.length }; })() }; });
+    // Spots more than one friend has saved, most shared first.
+    const trend = {}; (st.friends || []).forEach(f => this.frSpots(f.id).forEach(p => { const k = (p.name || '').toLowerCase().trim(); if (!k) return;
+      const t = trend[k] = trend[k] || { f: f.id, p, who: [] }; if (!t.who.some(w => w.id === f.id)) t.who.push(person(f)); }));
+    const trending = Object.values(trend).filter(t => t.who.length > 1).sort((a, b) => b.who.length - a.who.length).slice(0, 8)
+      .map(t => ({ ...fmtSpot(t.f, t.p), who: t.who, open: () => this.setState({ frProfile: t.f, frProfTab: 'saved' }) }));
+    const myAll = [...s.places, ...(s.otherPlaces || [])].filter(p => !p.draft);
+    const meCard = { name: (window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'You', handle: (s.frMe || {}).username ? '@' + s.frMe.username : '',
+      counts: [[myAll.length, 'Spots'], [myAll.filter(p => p.visited).length, 'Been'], [(s.trips || []).filter(t => t.owner === me).length, 'Lists']], invite: () => this.frShare() };
     let prof = null; const pf = s.frProfile && (st.friends || []).find(f => f.id === s.frProfile);
     if (pf) { const d = (s.frData || {})[pf.id] || {}, sp = this.frSpots(pf.id), lists = (d.data && d.data.lists) || [], cats = this.frCats(pf.id);
       const tab = s.frProfTab || 'lists', been = sp.filter(p => p.been);
@@ -208,7 +221,7 @@ Object.assign(Component.prototype, {
       frClose: () => this.setState({ frOpen: false, frProfile: null, frAddOpen: false, frSeeOpen: false, frConfirm: null }),
       frSetup: s.frSetup === 'missing', frTab: s.frTab || 'feed', frSetTab: t => this.setState({ frTab: t }),
       frMeName: (window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'You', frOpenAcct: () => this.setState({ frOpen: false, acctOpen: true }),
-      frPeople: friends, frCount: friends.length, frGroups: groups, frIncoming: incoming,
+      frPeople: friends, frCount: friends.length, frGroups: groups, frTrending: trending, frMeCard: meCard, frIncoming: incoming,
       frFeedEmpty: !groups.length ? (friends.length ? 'Nothing new from your friends yet.\nWhen they add spots or go somewhere, it shows up here.' : 'Add your friends to see where they’re going and what they’re saving.') : '',
       frProf: prof,
       frAdd: s.frAddOpen ? { q: s.frQ || '', onQ: e => this.frSearch(e.target.value), clearQ: () => this.frSearch(''), searching: !!s.frSearching,
