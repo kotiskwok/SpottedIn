@@ -1727,8 +1727,6 @@ const FB = {
   // Kotis's own Side Quests plate art, used as is, with a white die-cut edge drawn around it.
   hood: () => html`<defs><filter id="fbHoodCut" x="-6%" y="-8%" width="112%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <image href="/img/badges/side-quests.webp" x="4" y="9" width="112" height="72" preserveAspectRatio="xMidYMid meet" filter="url(#fbHoodCut)"/>`,
-  fan: b => html`<ellipse cx="60" cy="45" rx="46" ry="23" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8"/><ellipse cx="60" cy="45" rx="46" ry="23" fill="#E8242C" stroke="#111111" stroke-width="2.4"/>
-    ${fT(60, 34, 'CERTIFIED', { ff: 'Rubik', s: 8.5, w: 800, f: '#FFFFFF', ls: '.14em' })}${fT(60, 56, 'Foodie', { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', st: '#111111', sw: 5, ls: '-.04em', L: 90 })}${fT(60, 56, 'Foodie', { ff: 'Rubik', s: 25, w: 900, f: '#FFC93C', ls: '-.04em', L: 90 })}`,
   // Kotis's own name tag art, used as is.
   plan: () => html`<defs><clipPath id="fbPlanClip"><rect x="4" y="7.75" width="112" height="74.5" rx="4.5"/></clipPath></defs><rect x="4" y="7.75" width="112" height="74.5" rx="4.5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="7"/>
     <image href="/img/badges/group-chat-planner.webp" x="4" y="7.75" width="112" height="74.5" preserveAspectRatio="xMidYMid slice" clip-path="url(#fbPlanClip)"/>`,
