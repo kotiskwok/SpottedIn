@@ -56,6 +56,7 @@ const CITIES = {
   hk: { name: 'Hong Kong', short: 'Hong Kong', area: 'Hong Kong (Hong Kong Island, Kowloon, the New Territories and the outlying islands)', eg: '"Sheung Wan", "Mong Kok"', eg1: '"Sheung Wan"', addr: '"18 Hollywood Rd"', box: [22.15, 113.82, 22.57, 114.45] },
   bos: { name: 'Boston', short: 'Boston', area: 'Boston and its close neighbors (Cambridge, Somerville, Brookline and nearby towns)', eg: '"Back Bay", "North End"', eg1: '"South End"', addr: '"100 Hanover St"', box: [42.22, -71.2, 42.43, -70.95] },
   dc: { name: 'Washington, DC', short: 'DC', area: 'Washington, DC and its close neighbors (Arlington, Alexandria, Bethesda, Silver Spring and nearby)', eg: '"Dupont Circle", "Navy Yard"', eg1: '"Shaw"', addr: '"1309 5th St NE"', box: [38.76, -77.25, 39.04, -76.88] },
+  ham: { name: 'Hamilton', short: 'Hamilton', area: 'Hamilton, Ontario (with Dundas, Ancaster, Stoney Creek, Waterdown and Burlington)', eg: '"James Street North", "Locke Street"', eg1: '"Westdale"', addr: '"100 King St W"', box: [43.17, -80.03, 43.36, -79.7] },
   to: { name: 'Toronto', short: 'Toronto', area: 'the City of Toronto', eg: '"Kensington Market", "Leslieville"', eg1: '"Queen West"', addr: '"100 Queen St W"', box: [43.58, -79.64, 43.86, -79.11] },
   // Coming Soon cities (status 'soon' in src/logic.js): spots there are saved on a simple map of the city.
   // New Jersey (outline matches data/nj-data.js in the app). The NYC box also covers Jersey City and Hoboken; cityAt() sends them here.

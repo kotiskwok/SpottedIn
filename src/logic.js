@@ -36,14 +36,16 @@ CITIES.dc={id:'dc',name:'Washington, DC',short:'DC',emoji:'🏛️',q:'Washingto
 CITIES.sf={id:'sf',name:'San Francisco Bay',short:'SF',emoji:'🌁',q:'San Francisco, CA',qc:'San Francisco, California',center:[37.77,-122.42],box:[37.6,-122.55,37.92,-122.15],bounds:[[37.48,-122.72],[38.02,-121.98]],
   regions:['San Francisco','Oakland','Berkeley','East Bay','Peninsula','Marin'],transit:'BART & Muni',layerSub:'BART, Muni Metro & Caltrain Stations',layers:['bus','ferry','bike'],busSub:'Muni & AC Transit',
   ferry:{label:'Ferries',sub:'SF Bay Ferry & Golden Gate Ferry',col:'#0B7BC1'},bike:{name:'Bay Wheels',url:'https://gbfs.lyft.com/gbfs/2.3/bay/en/',ext:'.json'}};
+CITIES.ham={id:'ham',name:'Hamilton',short:'HAM',emoji:'🐯',q:'Hamilton, ON',qc:'Hamilton, Ontario, Canada',center:[43.2557,-79.8711],z:13,box:[43.17,-80.03,43.36,-79.7],bounds:[[43.1,-80.15],[43.42,-79.6]],
+  regions:['Lower City','West Hamilton','Mountain','Dundas','Ancaster','Stoney Creek','Waterdown','Burlington'],transit:'GO & HSR',layerSub:'GO Trains, B-Line & A-Line Stops',layers:['bus'],busSub:'HSR Bus Routes'};
 // New Jersey: a state map (data/nj-data.js: outline, towns grouped into regions, NJ Transit, PATH and light rail stations).
 // Trips start from your NYC home (by car, NJ Transit or PATH) until you set a home here.
 CITIES.nj={id:'nj',name:'New Jersey',short:'NJ',emoji:'🍅',state:1,data:'NJS',hoodKm:25,labZ:12,q:'New Jersey',qc:'New Jersey',center:[40.15,-74.6],z:8,minZ:7,box:[38.9,-75.6,41.37,-73.88],bounds:[[38.4,-76.4],[41.8,-73.2]],
   regions:(window.NJS||{}).regions||[],transit:'Train',layerSub:'NJ Transit, PATH & Light Rail Stations',layers:[]};
-const CITY_ORDER=['nyc','sg','hk','to','bos','dc','sf','nj'];
+const CITY_ORDER=['nyc','sg','hk','to','ham','bos','dc','sf','nj'];
 // Where each map is (state or country) for Pick A City, which groups cities by state.
 Object.assign(CITIES.nyc,{st:'NY',stName:'New York'});Object.assign(CITIES.bos,{st:'MA',stName:'Massachusetts'});Object.assign(CITIES.dc,{st:'DC',stName:'Washington, DC'});Object.assign(CITIES.nj,{st:'NJ',stName:'New Jersey'});Object.assign(CITIES.sf,{st:'CA',stName:'California'});
-Object.assign(CITIES.to,{country:'Canada'});Object.assign(CITIES.sg,{country:'Singapore'});Object.assign(CITIES.hk,{country:'Hong Kong'});
+Object.assign(CITIES.to,{country:'Canada'});Object.assign(CITIES.ham,{country:'Canada'});Object.assign(CITIES.sg,{country:'Singapore'});Object.assign(CITIES.hk,{country:'Hong Kong'});
 // Coming Soon cities (status 'soon'): spots saved there are filed under the city and show on a simple map of it
 // (pins only: no transit, neighborhoods or bike layers yet), and people can vote to open it (supabase/cities.sql).
 // To open one, give it transit data like the other maps (see "Adding a map" in HANDOFF.md) and take status off.
@@ -300,7 +302,7 @@ const SHARED_LINK=(()=>{try{const q=new URLSearchParams(location.search);const r
 const withCity=q=>{const re=CUR.id==='nyc'?/new york|nyc|brooklyn|queens|bronx|staten/i:new RegExp(CUR.q,'i');return re.test(q)?q:q+', '+CUR.qc;};
 // Opening hours (from /api/hours, stored on the spot as hours:{p:[[openDay,openMin,closeDay,closeMin]…],s,t}).
 // Each map's clock, so Open Now is right wherever you are.
-const TZ={nyc:'America/New_York',nys:'America/New_York',nj:'America/New_York',bos:'America/New_York',dc:'America/New_York',to:'America/Toronto',sg:'Asia/Singapore',hk:'Asia/Hong_Kong',
+const TZ={nyc:'America/New_York',nys:'America/New_York',nj:'America/New_York',bos:'America/New_York',dc:'America/New_York',to:'America/Toronto',ham:'America/Toronto',sg:'Asia/Singapore',hk:'Asia/Hong_Kong',
   phl:'America/New_York',mia:'America/New_York',chi:'America/Chicago',atx:'America/Chicago',la:'America/Los_Angeles',sf:'America/Los_Angeles',sea:'America/Los_Angeles'};
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WEEK=10080;
 const cityNow=id=>{try{const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ[id]||TZ.nyc,weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()),g=t=>(f.find(x=>x.type===t)||{}).value;
@@ -1224,7 +1226,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
             btn:voted?'You Voted':'Vote To Open',vote:()=>this.voteCity(CUR.id)};})():null,
       hasLayers:!isSoon(CUR),
       layerRows:(()=>{const lr=(key,label,sub,on,stv,col,onClick)=>({key,label,sub:on&&stv==='loading'?'Loading…':on&&stv==='error'?'Not Available Right Now':sub,on,col,onClick});
-        const rows=[{key:'sub',label:CUR.id==='nyc'?'Subway':CUR.transit,sub:CUR.layerSub,on:s.showSubway,col:CUR.id==='nyc'?'#EE352E':CUR.id==='sg'?'#D42E12':CUR.id==='hk'?'#ED1D24':CUR.id==='nys'?'#0039A6':CUR.id==='nj'?'#003DA5':CUR.id==='bos'?'#DA291C':CUR.id==='dc'?'#BF0D3E':CUR.id==='sf'?'#0099D8':'#DA251D',onClick:()=>this.setState({showSubway:!s.showSubway})}];
+        const rows=[{key:'sub',label:CUR.id==='nyc'?'Subway':CUR.transit,sub:CUR.layerSub,on:s.showSubway,col:CUR.id==='nyc'?'#EE352E':CUR.id==='sg'?'#D42E12':CUR.id==='hk'?'#ED1D24':CUR.id==='nys'?'#0039A6':CUR.id==='nj'?'#003DA5':CUR.id==='bos'?'#DA291C':CUR.id==='dc'?'#BF0D3E':CUR.id==='sf'?'#0099D8':CUR.id==='ham'?'#00853F':'#DA251D',onClick:()=>this.setState({showSubway:!s.showSubway})}];
         CUR.layers.forEach(k=>{
           if(k==='bus')rows.push(lr('bus','Bus Routes',CUR.busSub,s.showBus,s.busState,'#006CB7',()=>this.setState({showBus:!s.showBus,busState:s.busState==='error'?'':s.busState})));
           if(k==='tram')rows.push(lr('tram',CUR.tram.label,CUR.tram.sub,s.showTram,s.tramState,CUR.tram.col,()=>this.setState({showTram:!s.showTram,tramState:s.tramState==='error'?'':s.tramState})));
