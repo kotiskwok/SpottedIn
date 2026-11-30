@@ -1704,6 +1704,42 @@ const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;g
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
     <svg viewBox="0 0 120 90" width="112" height="84" role="img" aria-label=${b.label} style=${S('filter:drop-shadow(0 4px 6px rgba(16,24,63,.18));overflow:visible')}>${fbPin(b)}</svg>
     <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
+// Header options for Kotis to compare (?head=K|L|M on the preview; J is the navy pass).
+const fphVar = () => window.__fph || (location.search.match(/[?&]head=([JKLM])/) || [])[1] || 'J';
+const fphStats = (p, o) => { o = o || {}; return html`<div style=${S(`display:grid;grid-template-columns:repeat(3,minmax(0,1fr));${o.box || ''}`)}>${p.counts.map(([n, l], i) => { const on = p.tab === ['saved', 'been', 'lists'][i];
+  return html`<button key=${l} onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-pressed=${on} style=${S(`position:relative;border:0;${i ? 'border-left:1px solid rgba(16,24,63,.1);' : ''}background:transparent;padding:${o.pad || '4px 0 10px'};color:#10183F;font-family:inherit;text-align:${o.left ? 'left' : 'center'};${o.left && i ? 'padding-left:16px;' : ''}cursor:pointer;display:flex;flex-direction:column;align-items:${o.left ? 'flex-start' : 'center'};gap:4px`)}>
+    <span ref=${fpCount(n)} style=${S(`font-size:${o.big || 24}px;line-height:1;font-weight:900;letter-spacing:-.5px`)}>${n}</span><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>${l === 'SPOTS' ? 'Spots' : l === 'LISTS' ? 'Lists' : 'Been There'}</span>
+    ${on && html`<span style=${S(`position:absolute;${o.left ? `left:${i ? 16 : 0}px;width:28px` : 'left:50%;width:28px;margin-left:-14px'};bottom:0;height:3px;border-radius:2px;background:#FF6B1A`)}></span>`}</button>`; })}</div>`; };
+const fphChips = (p, pickMix, tot) => html`<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${p.mix.map(m => { const on = p.cat === m.key; return html`<button key=${m.key} onClick=${() => pickMix(m.key)} aria-pressed=${on} style=${S(`height:30px;padding:0 11px;border-radius:999px;border:1px solid ${on ? m.col : 'rgba(16,24,63,.1)'};background:${on ? tintOf(m.col) : '#FFFFFF'};color:#10183F;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;opacity:${p.cat && !on ? .5 : 1}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${m.col}`)}></span>${m.name}<span style=${S(`${MONO};font-size:11px;color:#4A5275`)}>${Math.round(m.n / tot * 100)}%</span></button>`; })}</div>`;
+const fphMeta = p => html`${p.handle && html`<span>${p.handle}</span>`}${p.handle && p.since && html`<span style=${S('opacity:.5')}>·</span>`}${p.since && html`<span>Friends Since ${p.since}</span>`}`;
+const FPJ_HEAD = {
+  // K · Transit card: a white card like a metro card, their taste as the colored stripes along the top.
+  K: (p, pickMix, tot) => html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
+    <div style=${S('border-radius:22px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);box-shadow:0 10px 24px rgba(16,24,63,.08);overflow:hidden')}>
+      <div style=${S('display:flex;flex-direction:column;gap:2px')}>${(p.mix.length ? p.mix : [{ key: '_', col: '#10183F', n: 1 }]).slice(0, 4).map(m => html`<button key=${m.key} onClick=${() => m.name && pickMix(m.key)} aria-label=${m.name ? 'Show ' + m.name : 'Spots'} style=${S(`height:7px;border:0;padding:0;background:${m.col};cursor:pointer;margin-right:${100 - Math.round(m.n / tot * 100)}%;border-radius:0 4px 4px 0;opacity:${p.cat && p.cat !== m.key ? .3 : 1};transition:opacity .2s,margin .3s`)}></button>`)}</div>
+      <div style=${S('padding:16px;display:flex;align-items:center;gap:14px')}>${Avatar(p.src, p.initial, 60, p.bg, 'border:2px solid #FFFFFF;box-shadow:0 0 0 1px rgba(16,24,63,.12)')}
+        <div style=${S('min-width:0;display:flex;flex-direction:column;gap:4px')}><h2 style=${S('margin:0;font-size:26px;line-height:1.05;letter-spacing:-.6px;font-weight:900;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</h2>
+          <span style=${S('display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#4A5275')}>${fphMeta(p)}</span></div></div>
+      <div style=${S('border-top:1px dashed rgba(16,24,63,.16);padding:12px 16px 0')}>${fphStats(p, { left: 1, pad: '2px 0 12px' })}</div>
+    </div>
+    ${p.mix.length > 0 && fphChips(p, pickMix, tot)}</div></div>`,
+  // L · Centered: big avatar with a ring split into their taste colors (tap a color to filter).
+  L: (p, pickMix, tot) => { const R = 56, C = 2 * Math.PI * R; let at = 0;
+    return html`<div style=${S(`padding:${T(54)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:12px')}>
+      <div style=${S('position:relative;width:128px;height:128px')}>
+        <svg viewBox="0 0 128 128" width="128" height="128" style=${S('position:absolute;inset:0;transform:rotate(-90deg)')}>${p.mix.map(m => { const len = m.n / tot * C, off = at; at += len; return html`<circle key=${m.key} cx="64" cy="64" r=${R} fill="none" stroke=${m.col} stroke-width="6" stroke-linecap="round" stroke-dasharray=${`${Math.max(len - 7, 1)} ${C}`} stroke-dashoffset=${-off - 3.5} opacity=${p.cat && p.cat !== m.key ? .25 : 1} onClick=${() => pickMix(m.key)} style=${{ cursor: 'pointer', transition: 'opacity .2s' }}/>`; })}</svg>
+        <div style=${S('position:absolute;inset:14px')}>${Avatar(p.src, p.initial, 100, p.bg, '')}</div></div>
+      <h2 style=${S('margin:2px 0 0;font-size:28px;line-height:1.05;letter-spacing:-.7px;font-weight:900;color:#10183F;text-align:center')}>${p.name}</h2>
+      <span style=${S('display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:13.5px;font-weight:700;color:#4A5275;margin-top:-4px')}>${fphMeta(p)}</span>
+      <div style=${S('width:100%;max-width:340px')}>${fphStats(p)}</div>
+      ${p.mix.length > 0 && html`<div style=${S('display:flex;justify-content:center')}>${fphChips(p, pickMix, tot)}</div>`}</div></div>`; },
+  // M · Bold type: big name, numbers as the headline, and a full-width taste bar with names inside.
+  M: (p, pickMix, tot) => html`<div style=${S(`padding:${T(58)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:16px')}>
+    <div style=${S('display:flex;align-items:center;gap:12px;padding-right:52px')}>${Avatar(p.src, p.initial, 44, p.bg, '')}<span style=${S('display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:700;color:#4A5275')}>${p.handle && html`<span style=${S('color:#10183F;font-weight:800')}>${p.handle}</span>`}${p.since && html`<span>Friends Since ${p.since}</span>`}</span></div>
+    <h2 style=${S('margin:0;font-size:44px;line-height:.95;letter-spacing:-1.6px;font-weight:900;color:#10183F;font-stretch:85%')}>${p.name}</h2>
+    ${fphStats(p, { left: 1, big: 34, pad: '0 0 12px' })}
+    ${p.mix.length > 0 && html`<div style=${S('display:flex;height:34px;border-radius:12px;overflow:hidden;gap:3px')}>${p.mix.map(m => { const pc = Math.round(m.n / tot * 100); return html`<button key=${m.key} onClick=${() => pickMix(m.key)} aria-pressed=${p.cat === m.key} aria-label=${'Show ' + m.name} style=${S(`flex:${m.n};min-width:0;border:0;padding:0 10px;background:${m.col};color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:800;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;opacity:${p.cat && p.cat !== m.key ? .3 : 1};transition:opacity .2s`)}>${pc >= 30 ? m.name + ' ' + pc + '%' : pc >= 15 ? m.name : ''}</button>`; })}</div>`}</div></div>`,
+};
 function FriendProfileJ(v) {
   const p = v.frProf, tot = p.mix.reduce((a, m) => a + m.n, 0) || 1;
   const card = (x, i) => html`<div key=${x.key} class="fp-row" role="button" tabindex="0" aria-label=${'Open ' + x.name} onClick=${() => p.toggleSpot(x.key)} onKeyDown=${e => { if (e.key === 'Enter') p.toggleSpot(x.key); }} style=${S(`animation-delay:${Math.min(i, 10) * 40}ms;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer`)}>
@@ -1725,10 +1761,12 @@ function FriendProfileJ(v) {
   const mine = p.myMode, shareAll = mine === 'all';
   const ti = Math.max(0, p.tabs.findIndex(t => t.on));
   const pickMix = k => { if (p.tab === 'lists') p.tabs[1].pick(); p.pickCat(p.cat === k ? '' : k); };
+  const fph = fphVar();
   return html`
   <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S(FPL_BG)}>
-    <div style=${S(`position:absolute;z-index:3;top:${T(52)};right:14px`)}><button class="lg" onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S(`width:40px;height:40px;border-radius:50%;padding:0;${FPJ_INK};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M6 6l12 12 M18 6L6 18', 16, '#FFFFFF', 2.6)}</button></div>
+    <div style=${S(`position:absolute;z-index:3;top:${T(52)};right:14px`)}><button class="lg" onClick=${p.back} aria-label=${'Close ' + p.name + '’s Profile'} style=${S(`width:40px;height:40px;border-radius:50%;padding:0;${fph === 'J' ? FPJ_INK : 'background:#FFFFFF;border:1px solid rgba(16,24,63,.12)'};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M6 6l12 12 M18 6L6 18', 16, fph === 'J' || THEME.dark ? '#FFFFFF' : '#10183F', 2.6)}</button></div>
     <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      ${fph === 'J' ? html`
       <div style=${S(`position:relative;overflow:hidden;background:linear-gradient(170deg,#1A2560,#10183F 70%);padding:${T(54)} 16px 18px;border-radius:0 0 28px 28px`)}>
         <svg aria-hidden="true" viewBox="0 0 400 260" preserveAspectRatio="xMaxYMin slice" style=${S('position:absolute;inset:0;width:100%;height:100%;opacity:.32')}>${AC_LINE.map((c, i) => html`<path key=${c} d=${`M${250 + i * 16} -10 L${250 + i * 16} ${70 + i * 8} Q${250 + i * 16} ${100 + i * 10} ${280 + i * 16} ${116 + i * 10} L420 ${116 + i * 10}`} fill="none" stroke=${c} stroke-width="5" stroke-linecap="round"/>`)}</svg>
         <div style=${S('position:relative;max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
@@ -1746,7 +1784,7 @@ function FriendProfileJ(v) {
             <div style=${S('display:flex;flex-wrap:wrap;gap:4px 14px')}>${p.mix.map(m => html`<button key=${m.key} onClick=${() => pickMix(m.key)} style=${S(`border:0;background:none;padding:2px 0;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;opacity:${p.cat && p.cat !== m.key ? .45 : 1}`)}><span style=${S(`width:7px;height:7px;border-radius:50%;background:${m.col}`)}></span>${m.name}<span style=${S(`${MONO};font-size:11px;opacity:.6`)}>${Math.round(m.n / tot * 100)}%</span></button>`)}</div>
           </div>`}
         </div>
-      </div>
+      </div>` : FPJ_HEAD[fph](p, pickMix, tot)}
       <div style=${S(`max-width:560px;margin:0 auto;padding:18px 16px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
         ${p.badges.length > 0 && fpjBadges(p)}
         <div style=${S('border-radius:20px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
