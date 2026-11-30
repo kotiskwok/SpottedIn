@@ -6,7 +6,7 @@
 // Building takes ~35 s per layer (too long for a Vercel function), so scripts/build-routes.js runs it in a GitHub Action
 // and saves the results to data/routes/<city>-<kind>.json, which the app loads directly.
 
-const BOX = { sg: [1.2, 103.6, 1.48, 104.05], hk: [22.15, 113.82, 22.57, 114.45], to: [43.58, -79.64, 43.86, -79.11], bos: [42.22, -71.2, 42.43, -70.95], dc: [38.76, -77.25, 39.04, -76.88] };
+const BOX = { sg: [1.2, 103.6, 1.48, 104.05], hk: [22.15, 113.82, 22.57, 114.45], to: [43.58, -79.64, 43.86, -79.11], bos: [42.22, -71.2, 42.43, -70.95], dc: [38.76, -77.25, 39.04, -76.88], sf: [37.6, -122.55, 37.92, -122.15] };
 // Which relations make up each layer.
 const FILTER = {
   'sg:bus': '["route"="bus"]',
@@ -17,7 +17,9 @@ const FILTER = {
   'to:tram': '["route"="tram"]["network"="TTC"]',
   'bos:bus': '["route"="bus"]["network"~"MBTA"]',
   'bos:ferry': '["route"="ferry"]',
-  'dc:bus': '["route"="bus"]["network"~"Metrobus|WMATA"]'
+  'dc:bus': '["route"="bus"]["network"~"Metrobus|WMATA"]',
+  'sf:bus': '["route"="bus"]["network"~"Muni|SFMTA|AC Transit"]',
+  'sf:ferry': '["route"="ferry"]'
 };
 const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 
@@ -27,6 +29,7 @@ function colorFor(city, kind, tags) {
   if (kind === 'tram') return city === 'hk' ? '#007F3D' : '#DA251D';
   if (kind === 'ferry') return city === 'bos' ? '#008EAA' : '#0B7BC1';
   if (city === 'dc') return '#C8102E';
+  if (city === 'sf') return /AC Transit/i.test((tags.network || '') + ' ' + (tags.operator || '')) ? '#00A55E' : '#BF2B45';
   if (city === 'bos') return /^SL/i.test(tags.ref || '') ? '#7C878E' : '#E0A500';
   const op = (tags.operator || '') + ' ' + (tags.network || '');
   if (city === 'hk') {
