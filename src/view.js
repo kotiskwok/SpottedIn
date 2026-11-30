@@ -1655,10 +1655,10 @@ const fCutE = (rx, ry, fill, line, lw) => html`<ellipse cx="60" cy="45" rx=${rx}
 const F_TICKET = 'M14 16 H106 a6 6 0 0 0 6 6 V68 a6 6 0 0 0 -6 6 H14 a6 6 0 0 0 -6 -6 V22 a6 6 0 0 0 6 -6Z';
 const fPad = n => String(n || 1).padStart(6, '0');
 const FB = {
-  first: b => html`${fCut(F_TICKET, '#BCD0AC')}<rect x="15" y="22" width="90" height="46" rx="3" fill="none" stroke="#56794D" stroke-width="1.3"/><path d="M27 22 V68 M93 22 V68" stroke="#56794D" stroke-width="1.3"/>
+  first: b => html`${fCut('M10 14 H110 V76 H10Z', '#BCD0AC')}${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => html`<circle key=${'l' + i} cx="10" cy=${17 + i * 6.3} r="2.1" fill="#FFFFFF"/><circle key=${'r' + i} cx="110" cy=${17 + i * 6.3} r="2.1" fill="#FFFFFF"/>`)}<rect x="15" y="22" width="90" height="46" rx="3" fill="none" stroke="#56794D" stroke-width="1.3"/><path d="M27 22 V68 M93 22 V68" stroke="#56794D" stroke-width="1.3"/>
     ${fT(21, 45, fPad(b.n), { m: 1, s: 5.2, w: 700, f: '#2E3B2A', r: 90 })}${fT(99, 45, fPad(b.n), { m: 1, s: 5.2, w: 700, f: '#2E3B2A', r: -90 })}
     ${fT(60, 35, 'TOUCHED', { s: 11, w: 600, f: '#1E2A1C', ls: '.06em' })}${fT(60, 52, 'GRASS', { s: 24, w: 900, f: '#1E2A1C', L: 60 })}`,
-  locked: () => html`<g transform="rotate(-5 60 45)">${fCut('M10 24 H110 V66 H10Z', '#EDECE8')}<rect x="14" y="28" width="92" height="34" fill="none" stroke="#9A9893" stroke-width=".8" stroke-dasharray="2 1.6"/>
+  locked: () => html`<g transform="rotate(-5 60 45)">${fCut('M10 24 H110 V66 H10Z', '#EDECE8')}${Array.from({ length: 21 }).map((_, i) => html`<path key=${i} d=${`M10 ${25 + i * 2} H110`} stroke="#BDBAB3" stroke-opacity=".35" stroke-width=".6"/>`)}<rect x="14" y="28" width="92" height="34" fill="none" stroke="#9A9893" stroke-width=".8" stroke-dasharray="2 1.6"/>
     ${fT(60, 41, 'LOCKED IN.', { s: 21, w: 900, f: '#1A1A1A', L: 84 })}${fT(60, 55, 'MADE WITH FOCUS', { m: 1, s: 4.6, w: 700, f: '#1A1A1A' })}</g>`,
   hood: () => html`${fCut('M8 24 a6 6 0 0 1 6 -6 H106 a6 6 0 0 1 6 6 V66 a6 6 0 0 1 -6 6 H14 a6 6 0 0 1 -6 -6Z', '#F5B92E', '#1E2B6B', 1.5)}<path d="M9 31 H111" stroke="#1E2B6B" stroke-width="1"/><path d="M9.5 24 a5 5 0 0 1 5 -5 H105.5 a5 5 0 0 1 5 5 V30 H9.5Z" fill="#1E2B6B"/>
     <rect x="26" y="34" width="9" height="3" rx="1.5" fill="#FFFFFF"/><rect x="85" y="34" width="9" height="3" rx="1.5" fill="#FFFFFF"/>
@@ -1680,7 +1680,7 @@ const FB = {
   main: () => html`${['#FFFFFF', '#C2185B', '#FF8DC7'].map((c, i) => html`<g key=${i} transform=${i === 1 ? 'translate(1.6 2)' : ''}>${fT(60, 38, 'MAIN', { n: 1, s: 30, w: 900, f: c, st: i ? null : '#FFFFFF', sw: i ? null : 10, L: 70 })}${fT(60, 62, 'CHARACTER', { s: 15, w: 900, f: c, st: i ? null : '#FFFFFF', sw: i ? null : 9, ls: '.04em', L: 80 })}</g>`)}`,
   fyp: () => html`${fCut('M14 26 a10 10 0 0 1 10 -10 H96 a10 10 0 0 1 10 10 V64 a10 10 0 0 1 -10 10 H24 a10 10 0 0 1 -10 -10Z', '#111216')}<circle cx="25" cy="27" r="2.4" fill="#E8242C"/>${fT(36, 27.3, 'REC', { m: 1, s: 4.6, w: 700, f: '#FFFFFF' })}
     ${fT(60, 37, 'FOUND ON THE', { m: 1, s: 5, w: 700, f: '#FFFFFF' })}${fT(58.6, 54, 'FYP', { s: 30, w: 900, f: '#25D7E3' })}${fT(61.4, 54, 'FYP', { s: 30, w: 900, f: '#F45FA0' })}${fT(60, 54, 'FYP', { s: 30, w: 900, f: '#FFFFFF' })}`,
-  bougie: () => html`<defs><radialGradient id="fbBg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5C8BF0"/><stop offset="1" stop-color="#1F47B8"/></radialGradient></defs>${fCutE(54, 30, 'url(#fbBg)')}
+  bougie: () => html`<defs><radialGradient id="fbBg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5C8BF0"/><stop offset="1" stop-color="#1F47B8"/></radialGradient></defs><defs><pattern id="fbHt" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="1.3" cy="1.3" r=".75" fill="#0B2A86" opacity=".45"/></pattern></defs>${fCutE(54, 30, 'url(#fbBg)')}<ellipse cx="60" cy="45" rx="54" ry="30" fill="url(#fbHt)"/>
     ${fbSpark(24, 30, 6, '#FFFFFF', .9)}${fbSpark(96, 58, 5, '#FFFFFF', .85)}${fbSpark(90, 24, 3, '#FFFFFF', .7)}${fbSpark(30, 62, 2.6, '#FFFFFF', .6)}
     ${fT(60, 33, 'LOWKEY', { s: 10, w: 800, f: '#FFE45C' })}${fT(60, 50, 'BOUGIE', { s: 24, w: 900, f: '#FFE45C', st: '#173A9E', sw: 1, L: 70 })}`,
   budget: () => html`${fCut('M24 20 H104 a6 6 0 0 1 6 6 V64 a6 6 0 0 1 -6 6 H24 L8 45Z', '#FFF3DF', '#10183F', 1.4)}<circle cx="21" cy="45" r="3.4" fill="#FFFFFF" stroke="#10183F" stroke-width="1.2"/>
@@ -1696,7 +1696,17 @@ const FB = {
     <g transform="rotate(-2 60 62)"><rect x="30" y="53" width="60" height="17" rx="1.2" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4"/><rect x="30" y="53" width="60" height="17" rx="1.2" fill="#F7F1E6"/>${fT(60, 61.8, 'WISHLIST', { s: 10, w: 800, f: '#2B2B2B', ls: '.16em' })}</g>`; },
   dayone: () => { let x = 18; const bars = []; for (let i = 0; x < 101; i++) { const w = [1, 2.4, 1, 1.6, 3, 1, 1.2, 2][(i * 7 + 3) % 8]; if (i % 2 === 0) bars.push(html`<rect key=${i} x=${x} y="22" width=${w} height="30" fill="#111111"/>`); x += w + .2 + (i % 3) * .5; }
     return html`${fCut('M10 16 H110 V74 H10Z', '#FFFFFF')}${bars}${fT(60, 61, 'DAY ONE', { s: 14, w: 900, f: '#111111', ls: '.12em' })}${fT(60, 70, 'LIMITED EDITION', { m: 1, s: 4.4, w: 700, f: '#111111' })}`; } };
-const fbPin = b => (FB[b.key] || FB.first)(b);
+// Print texture shared by every sticker: fine paper grain and a little worn ink, so they read like real paper,
+// fabric and enamel rather than flat vectors. Filter ids are per badge so several can sit on one page.
+const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed=${k.length * 7} result="n"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed=${k.length * 11} result="w"/>
+    <feColorMatrix in="w" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -9 0 0 0 7.6" result="wear"/>
+    <feComposite in="SourceGraphic" in2="wear" operator="in" result="worn"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  .55 0 0 0 -.24" result="grain"/>
+    <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
+    <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
+const fbPin = b => html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.first)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
   <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
