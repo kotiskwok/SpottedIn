@@ -1382,19 +1382,13 @@ function FriendProfile(v) {
   const statTab = ['saved', 'been', 'lists'];
   const save = x => x.mine ? html`<span style=${S('flex:none;height:30px;font-size:12px;font-weight:800;color:#52C496;display:inline-flex;align-items:center;gap:4px;animation:fpPop .3s cubic-bezier(.3,1.6,.5,1)')}>${Ico('M5 12l5 5 9-10', 13, '#52C496', 2.8)}On Map</span>`
     : html`<button class="lg" onClick=${e => { e.stopPropagation(); x.save(e); }} aria-label=${'Save ' + x.name + ' To My Map'} style=${S('flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(232,236,252,.08);color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px')}>${Ico('M12 5v14M5 12h14', 12, '#FFFFFF', 2.8)}Save</button>`;
-  const detail = (label, val, col) => val && html`<span style=${S('display:flex;gap:10px;align-items:baseline')}><span style=${S('flex:none;width:62px')}>${fpMono(label)}</span><span style=${S(`font-size:13px;font-weight:700;color:${col || '#FFFFFF'}`)}>${val}</span></span>`;
-  const row = (x, i, col) => { const open = p.openSpot === x.key; return html`<div key=${x.key} class="fp-row" style=${S(`border-top:1px solid rgba(255,255,255,.1);animation-delay:${Math.min(i, 12) * 35}ms`)}>
-    <div role="button" tabindex="0" aria-expanded=${open} onClick=${() => p.toggleSpot(x.key)} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.toggleSpot(x.key); } }} style=${S('min-height:58px;padding:8px 0;display:flex;align-items:center;gap:12px;cursor:pointer')}>
-      <span style=${S(`flex:none;width:28px;${MONO};font-size:12px;font-weight:700;color:${col || '#FF8A4C'}`)}>${String(i + 1).padStart(2, '0')}</span>
+    const row = (x, i, col) => html`<div key=${x.key} class="fp-row" style=${S(`border-top:1px solid rgba(255,255,255,.1);animation-delay:${Math.min(i, 12) * 35}ms`)}>
+    <div role="button" tabindex="0" aria-label=${'Open ' + x.name} onClick=${() => p.toggleSpot(x.key)} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.toggleSpot(x.key); } }} style=${S('min-height:62px;padding:8px 0;display:flex;align-items:center;gap:11px;cursor:pointer')}>
+      <span style=${S(`flex:none;width:24px;${MONO};font-size:12px;font-weight:700;color:${col || '#FF8A4C'}`)}>${String(i + 1).padStart(2, '0')}</span>
+      <span style=${S(`position:relative;overflow:hidden;flex:none;width:44px;height:44px;border-radius:12px;background:${x.col}40;color:#FFFFFF;display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, 19, '#FFFFFF')}${Photo(x.img)}</span>
       <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:15px;font-weight:800;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>${fpMono(x.sub.toUpperCase())}</div>
       ${save(x)}
-    </div>
-    ${open && html`<div style=${S('margin:0 0 12px 40px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:7px;animation:fpDrop .22s ease')}>
-      ${detail('STATUS', x.been ? 'Been There' : 'Wants To Go', x.been ? '#52C496' : '#FFC425')}
-      ${detail('ORDER', x.dish && 'Get the ' + x.dish.toLowerCase())}
-      ${detail('AREA', x.area)}
-      ${detail('ADDED', x.added && x.added + ' ago')}
-    </div>`}</div>`; };
+    </div></div>`;
   const chip = (k, label, n, col) => { const on = p.cat === k; return html`<button key=${k || 'all'} class="lg" onClick=${() => p.pickCat(k)} aria-pressed=${on} style=${S(`flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid ${on ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.14)'};background:${on ? 'rgba(232,236,252,.18)' : 'rgba(232,236,252,.05)'};color:${on ? '#FFFFFF' : 'rgba(255,255,255,.75)'};font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap`)}>${col && html`<span style=${S(`width:8px;height:8px;border-radius:50%;background:${col}`)}></span>`}${label}<span style=${S(`${MONO};font-size:10.5px;opacity:.65`)}>${n}</span></button>`; };
   return html`
   <section role="dialog" aria-modal="true" aria-label=${p.name + '’s Profile'} class="fr-anim" style=${S('position:absolute;inset:0;z-index:1045;display:flex;flex-direction:column;animation:frFade .2s ease;background:rgba(5,9,30,.3);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)')}>
@@ -1438,7 +1432,52 @@ function FriendProfile(v) {
         ${p.confirm && html`<button onClick=${p.cancelRemove} style=${S('height:40px;flex:none;border:0;background:transparent;color:rgba(255,255,255,.7);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer')}>Keep ${p.name}</button>`}
       </div>
     </div>
+    ${p.sheet && FriendSpotSheet(p, p.sheet)}
   </section>`;
+}
+
+// A friend's spot, opened from their profile: the photo, what it is, where it is and what to get, like a card in
+// Explore, in the same navy glass. Save puts it on your map; if it's already there, View On My Map opens yours.
+function FriendSpotSheet(p, x) {
+  const words = String(x.name || '').trim().split(/\s+/), split = words.length > 1 && x.name.length > 8;
+  const cell = (big, label, extra) => html`<div style=${S(`min-width:0;padding:0 12px;display:flex;flex-direction:column;gap:6px;${extra || ''}`)}>${big}${fpMono(label)}</div>`;
+  const num = t => html`<span style=${S(`${MONO};font-size:22px;line-height:1;font-weight:700;color:#FFFFFF;white-space:nowrap`)}>${t}</span>`;
+  const act = (label, d, onClick, primary, full) => html`<button class="lg" onClick=${onClick} style=${S(`${full ? 'flex:none;width:100%' : 'flex:1'};min-width:0;height:48px;border-radius:14px;border:1px solid ${primary ? '#FF6B1A' : 'rgba(255,255,255,.22)'};background:${primary ? '#FF6B1A' : 'rgba(232,236,252,.08)'};color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap`)}>${Ico(d, 16, '#FFFFFF', 2.6)}${label}</button>`;
+  return html`
+  <div onClick=${x.close} style=${S('position:absolute;inset:0;z-index:2;background:rgba(5,9,30,.45);animation:frFade .2s ease;display:flex;flex-direction:column;justify-content:flex-end')}>
+    <div data-sheet role="dialog" aria-modal="true" aria-label=${x.name} onClick=${e => e.stopPropagation()} style=${S(`width:calc(100% - 20px);max-width:560px;max-height:calc(100% - ${T(70)});box-sizing:border-box;align-self:center;margin-bottom:${B(10)};${LQ_DARK};background:linear-gradient(160deg,rgba(32,42,94,.94),rgba(14,20,51,.92));border-radius:30px;overflow:hidden;display:flex;flex-direction:column;color:#FFFFFF;transition:transform .3s cubic-bezier(.2,.9,.3,1);animation:fpUp .32s cubic-bezier(.2,.9,.3,1)`)}>
+      <div class="noscroll" style=${S('overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 14px;display:flex;flex-direction:column;gap:14px')}>
+        <div ref=${dragHandle(x.close, null)} style=${S(`position:relative;flex:none;height:210px;border-radius:22px;overflow:hidden;background:linear-gradient(150deg,${x.col}99,${x.col});display:flex;align-items:center;justify-content:center;touch-action:none`)}>
+          <div aria-hidden="true" style=${S('position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);background-size:24px 24px')}></div>
+          <span style=${S('position:relative;opacity:.85')}>${CatIcon(x.emoji, 58, '#FFFFFF')}</span>
+          ${Photo(x.img, x.name)}
+          <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;top:0;height:70px;background:linear-gradient(rgba(5,9,30,.45),rgba(5,9,30,0))')}></div>
+          <span style=${S('position:absolute;left:50%;top:7px;transform:translateX(-50%);width:38px;height:5px;border-radius:3px;background:rgba(232,236,252,.6)')}></span>
+          <span style=${S(`position:absolute;left:12px;top:14px;height:28px;padding:0 11px;border-radius:999px;display:flex;align-items:center;gap:6px;background:rgba(5,9,30,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);font-size:12px;font-weight:800;color:#FFFFFF`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${x.col}`)}></span>${x.catName}</span>
+          <button class="lg" onClick=${x.close} aria-label=${'Close ' + x.name} style=${S('position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(5,9,30,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0')}>${Ico('M6 6l12 12 M18 6L6 18', 15, '#FFFFFF', 2.6)}</button>
+          ${x.img && html`<span style=${S('position:absolute;left:12px;bottom:10px;font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)')}>Photo From Google Maps</span>`}
+        </div>
+        <div style=${S('padding:0 6px;display:flex;flex-direction:column;gap:8px')}>
+          ${fpMono([x.area, x.catName].filter(Boolean).join(' · ').toUpperCase())}
+          <h2 style=${S('margin:0;font-size:38px;line-height:.95;font-weight:900;letter-spacing:-1.4px;color:#FFFFFF;overflow-wrap:anywhere')}>${split ? html`${words.slice(0, -1).join(' ')} <span style=${S('font-weight:300')}>${words[words.length - 1]}</span>` : x.name}</h2>
+          <span style=${S('display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:' + (x.been ? '#52C496' : '#FFC425'))}><span style=${S('width:8px;height:8px;border-radius:50%;background:currentColor')}></span>${x.been ? p.name + ' Has Been Here' : p.name + ' Wants To Go'}${x.added ? html`<span style=${S(`${MONO};font-size:10px;letter-spacing:1px;color:${FP_DIM};font-weight:700`)}>· ADDED ${x.added.toUpperCase()} AGO</span>` : ''}</span>
+        </div>
+        <div style=${S('margin:0 6px;padding:12px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)')}>
+          ${cell(x.station ? html`<span style=${S('display:flex;align-items:center;gap:6px;min-width:0')}><span style=${S('display:flex;gap:2px;flex:none')}>${x.station.routes.slice(0, 3).map(Bul)}</span>${num(x.station.walk.replace(' Min', '').replace(' Hr', 'h'))}</span>` : num('—'), x.station ? ('MIN WALK · ' + x.station.name).toUpperCase() : 'NEAREST STATION', 'padding-left:0')}
+          ${cell(num(x.price || '—'), 'PRICE', 'border-left:1px solid rgba(255,255,255,.12)')}
+        </div>
+        ${x.note && html`<div style=${S('margin:0 6px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:6px')}>${fpMono(p.name.toUpperCase() + '’S NOTE', '#FFC425')}<span style=${S('font-size:14px;line-height:1.45;font-weight:600;color:#FFFFFF')}>${x.note}</span></div>`}
+        ${x.order.length > 0 && html`<div style=${S('margin:0 6px;display:flex;flex-direction:column;gap:8px')}>${fpMono('WHAT TO GET')}<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${x.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border-radius:999px;background:rgba(255,196,37,.16);border:1px solid rgba(255,196,37,.4);color:#FFFFFF;font-size:13.5px;font-weight:800')}>${i === 0 && html`<span style=${S('color:#FFC425')}>★</span>`}${d}</span>`)}</div></div>`}
+        <div style=${S('margin:0 6px;display:flex;flex-direction:column;gap:8px')}>
+          ${x.viewMine ? act('View On My Map', 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', x.viewMine, true, true) : x.mine ? act('On Your Map', 'M5 12l5 5 9-10', () => {}, false, true) : act('Save To My Map', 'M12 5v14M5 12h14', x.save, true, true)}
+          <div style=${S('display:flex;gap:8px')}>
+            ${act('Google Maps', ARROW_NE, x.dirs)}
+            ${x.source && act(x.source.label.replace('Added By Name', 'Source'), ARROW_NE, x.source.open)}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
 }
 
 function UsernameCard(u, bare) {
