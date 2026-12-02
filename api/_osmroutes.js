@@ -128,7 +128,7 @@ async function build(city, kind, opt) {
   for (const url of MIRRORS) {
     try {
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), wait);
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'SpottedIn/1.0 (nyc-lovat.vercel.app)' }, signal: ac.signal });
+      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'SpottedIn/1.0 (www.spottedinapp.com)' }, signal: ac.signal });
       const txt = await r.text(); clearTimeout(timer);
       if (txt[0] !== '{') { last = new Error('overpass ' + r.status); continue; }
       const out = process(JSON.parse(txt), city, kind);

@@ -27,7 +27,7 @@ It has seven maps, each with its own spots, home and day plan:
 
 Every spot is filed by its coordinates, not by the map you were on: a Jersey City or Hoboken spot saved from the NYC map goes to New Jersey (New Jersey is cut out of the NYC box by `NJ_EDGE`). This runs on every load (`refile()` in `logic.js`), so spots once filed under NYC, or under the old `nys` state map, move to the right map on every device. The New Jersey map (a state map, `data/nj-data.js`) was reopened in Nov 2026 so a New Jersey beta tester's spots have a home.
 
-- **Website:** https://spottedinapp.com (intro page) with the web app at https://spottedinapp.com/app (also installs to the home screen). The Vercel address https://nyc-lovat.vercel.app serves the app at "/" too.
+- **Website:** https://spottedinapp.com (intro page) with the web app at https://spottedinapp.com/app (also installs to the home screen). The Vercel address https://nyc-lovat.vercel.app serves the app at "/" too, as long as it stays in Vercel → project nyc → Domains. The iPhone app (`siteUrl` in `config.js`) and the share sheet call `/api` on https://www.spottedinapp.com; builds 38 and older still call nyc-lovat.vercel.app, so never remove that domain while they are in use.
 - **iPhone app:** the same site wrapped with Capacitor, on TestFlight as **"Spotted in: Places To Go"**.
 - **Accounts:** email and password; everything syncs between devices.
 

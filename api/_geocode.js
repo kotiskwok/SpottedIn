@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
   p.set('format', 'jsonv2'); p.set('limit', String(Math.min(10, +p.get('limit') || 5)));
   try {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
-    const r = await fetch('https://nominatim.openstreetmap.org/search?' + p, { signal: ac.signal, headers: { 'user-agent': 'SpottedIn/1.0 (https://nyc-lovat.vercel.app)', referer: 'https://nyc-lovat.vercel.app/', 'accept-language': 'en' } });
+    const r = await fetch('https://nominatim.openstreetmap.org/search?' + p, { signal: ac.signal, headers: { 'user-agent': 'SpottedIn/1.0 (https://www.spottedinapp.com)', referer: 'https://www.spottedinapp.com/', 'accept-language': 'en' } });
     clearTimeout(t);
     const txt = await r.text();
     if (!r.ok || txt[0] !== '[') return send(res, 502, { error: 'Address search is unavailable.' });
