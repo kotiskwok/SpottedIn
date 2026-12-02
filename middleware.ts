@@ -1,5 +1,5 @@
 // spottedinapp.com shows the intro page (home.html) at its root. Every other address, including
-// nyc-lovat.vercel.app and the iPhone app's server calls, keeps serving the app at "/".
+// the vercel.app addresses and the iPhone app's server calls, keeps serving the app at "/".
 // The web app itself lives at /app on every host (vercel.json rewrites /app to index.html).
 import { rewrite } from '@vercel/functions';
 

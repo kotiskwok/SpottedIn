@@ -11,7 +11,7 @@ const { apnsSendAll } = require('./_apns');
 const { aiCheck } = require('./_plus');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co';
 const ANON = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg';
-const SITE = 'https://nyc-lovat.vercel.app';
+const SITE = 'https://www.spottedinapp.com';
 
 const rpc = (name, args) => fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, { method: 'POST',
   headers: { apikey: ANON, authorization: 'Bearer ' + ANON, 'content-type': 'application/json' }, body: JSON.stringify(args) });

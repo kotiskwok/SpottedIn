@@ -87,7 +87,7 @@ class ShareViewController: UIViewController {
     private func sendToServer(_ link: String) -> Bool {
         let defaults = UserDefaults(suiteName: suite)
         guard let shareKey = defaults?.string(forKey: "shareKey"), shareKey.count >= 48,
-              let site = URL(string: (defaults?.string(forKey: "siteUrl") ?? "https://nyc-lovat.vercel.app") + "/api/extract"),
+              let site = URL(string: (defaults?.string(forKey: "siteUrl") ?? "https://www.spottedinapp.com") + "/api/extract"),
               let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suite),
               let body = try? JSONSerialization.data(withJSONObject: ["share_key": shareKey, "url": link]) else { return false }
         let file = folder.appendingPathComponent("share-\(UUID().uuidString).json")
