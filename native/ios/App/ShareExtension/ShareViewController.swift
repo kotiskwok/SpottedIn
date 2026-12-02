@@ -10,15 +10,7 @@ class ShareViewController: UIViewController {
     private let suite = "group.com.kotiskwok.nyclist"
     private let key = "pendingLinks"
     private let cityKey = "currentCity"   // written by the app (AppGroupPlugin.setCity)
-    private let langKey = "appLang"       // "en" or "zh-HK", written by the app (AppGroupPlugin.setLang)
 
-    /// Hong Kong Cantonese when the app is set to it (or, before the app has said, when the phone is in Hong Kong Chinese).
-    private var cantonese: Bool {
-        if let l = UserDefaults(suiteName: suite)?.string(forKey: langKey) { return l == "zh-HK" }
-        let p = (Locale.preferredLanguages.first ?? "").lowercased()
-        return p.hasPrefix("yue") || (p.hasPrefix("zh") && (p.hasSuffix("-hk") || p.hasSuffix("-mo")))
-    }
-    private func tr(_ en: String, _ zh: String) -> String { cantonese ? zh : en }
 
     // Show the ticket straight over the app you shared from: no sheet or dimmed backdrop behind it.
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
@@ -168,6 +160,15 @@ class ShareViewController: UIViewController {
         return nil
     }
 }
+
+/// Hong Kong Cantonese when the app is set to it (or, before the app has said, when the phone is in Hong Kong Chinese).
+/// "appLang" is "en" or "zh-HK", written by the app (AppGroupPlugin.setLang). File-level so ShareCard can use tr() too.
+fileprivate var cantonese: Bool {
+    if let l = UserDefaults(suiteName: "group.com.kotiskwok.nyclist")?.string(forKey: "appLang") { return l == "zh-HK" }
+    let p = (Locale.preferredLanguages.first ?? "").lowercased()
+    return p.hasPrefix("yue") || (p.hasPrefix("zh") && (p.hasSuffix("-hk") || p.hasSuffix("-mo")))
+}
+fileprivate func tr(_ en: String, _ zh: String) -> String { cantonese ? zh : en }
 
 /// Where a link is from, like the app's source badges.
 fileprivate func sourceName(_ link: String) -> String {
