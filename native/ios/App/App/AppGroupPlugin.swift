@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 import UserNotifications
 import Security
@@ -18,7 +19,9 @@ public class AppGroupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "takeSent", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keep", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recall", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clipCheck", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clipRead", returnType: CAPPluginReturnPromise)
     ]
 
     static let suite = "group.com.kotiskwok.nyclist"
@@ -77,6 +80,31 @@ public class AppGroupPlugin: CAPPlugin, CAPBridgedPlugin {
         let sent = defaults?.dictionary(forKey: "sentLinks") as? [String: Double] ?? [:]
         defaults?.removeObject(forKey: "sentLinks")
         call.resolve(["sent": sent])
+    }
+
+    // ---- A link copied in another app ("Copied A Link?" in the app) ----
+    /// Whether the clipboard probably holds a web link, without reading it, so iOS shows no "Allow Paste" prompt.
+    /// id is the clipboard's change count, so the app offers each copy only once. Resolves { link, id }.
+    @objc func clipCheck(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let board = UIPasteboard.general
+            let id = board.changeCount
+            guard board.hasURLs || board.hasStrings else { call.resolve(["link": false, "id": id]); return }
+            board.detectPatterns(for: [UIPasteboard.DetectionPattern.probableWebURL]) { result in
+                var link = false
+                if case .success(let found) = result { link = found.contains(UIPasteboard.DetectionPattern.probableWebURL) }
+                call.resolve(["link": link, "id": id])
+            }
+        }
+    }
+
+    /// Reads the copied link after the person taps Save It (iOS may ask "Allow Paste" here). Resolves { text }.
+    @objc func clipRead(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let board = UIPasteboard.general
+            let text = board.url?.absoluteString ?? board.string ?? ""
+            call.resolve(["text": text])
+        }
     }
 
     // ---- Your sign-in, backed up in the iPhone's Keychain ----

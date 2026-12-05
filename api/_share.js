@@ -4,7 +4,8 @@
 //   2. The post is read exactly like Add A Spot does (extractCore in extract.js).
 //   3. Their phones get "Spotted Lucali On The Map!!" · "Carroll Gardens · 18 min." · "Get the vodka pizza." with the
 //      spot's photo (the Notification Service extension downloads it) and Plan It / Undo when pressed and held.
-//   4. nyc_share_finish() saves the places on the job; the app adds them to the map the next time it opens.
+//   4. nyc_share_finish() saves the places on the job; the next time the app opens it shows them for review
+//      (tick the spots to keep) before anything goes on the map.
 // If anything fails, the job is marked failed and the app falls back to opening Add A Spot with the link, as before.
 const { send, CITIES } = require('./_shared');
 const { apnsSendAll } = require('./_apns');
@@ -62,12 +63,12 @@ module.exports = async (req, res, body, extractCore) => {
   const p = places[0];
   let title, text;
   if (places.length === 1) {
-    title = 'Spotted ' + p.name + ' On The Map!!';
+    title = 'Spotted ' + p.name + '!!';
     const where = [p.neighborhood || '', travel(home, p, city)].filter(Boolean).join(' · ');
     const dish = Array.isArray(p.must_order) && p.must_order[0] ? 'Get the ' + String(p.must_order[0]).toLowerCase() + '.' : '';
     text = [where ? where + '.' : 'From ' + (json.source === 'tiktok' ? 'TikTok' : json.source === 'instagram' ? 'Instagram' : 'the post') + '.', dish].filter(Boolean).join('\n');
   } else {
-    title = 'Spotted ' + places.length + ' Spots On The Map!!';
+    title = 'Found ' + places.length + ' Spots In That Post!!';
     text = places.length === 2 ? places[0].name + ' and ' + places[1].name + '.' : places[0].name + ', ' + places[1].name + ' and ' + (places.length - 2) + ' more.';
   }
   await finish('done', { places, city, source: json.source || '', title, text });

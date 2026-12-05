@@ -60,6 +60,7 @@ const CITIES = {
   bur: { name: 'Burlington', short: 'Burlington', area: 'Burlington, Ontario (Downtown Burlington, Aldershot, Brant Hills, Millcroft, Alton Village and Appleby)', eg: '"Downtown Burlington", "Aldershot"', eg1: '"Brant Hills"', addr: '"390 Brant St"', box: [43.28, -79.95, 43.49, -79.69],
     poly: [[43.288,  -79.795],  [43.294,  -79.805],  [43.3,  -79.84],  [43.289,  -79.885],  [43.315,  -79.888],  [43.332,  -79.866],  [43.36,  -79.875],  [43.4,  -79.89],  [43.48,  -79.9],  [43.48,  -79.83],  [43.45,  -79.79],  [43.385,  -79.7],  [43.33,  -79.765],  [43.31,  -79.785]] },
   ham: { name: 'Hamilton', short: 'Hamilton', area: 'Hamilton, Ontario (with Dundas, Ancaster, Stoney Creek and Waterdown)', eg: '"James Street North", "Locke Street"', eg1: '"Westdale"', addr: '"100 King St W"', box: [43.17, -80.03, 43.36, -79.7] },
+  ldn: { name: 'London', short: 'London', area: 'Greater London (the City, the West End and every London borough)', eg: '"Shoreditch", "Peckham"', eg1: '"Soho"', addr: '"10 Greek St"', box: [51.28, -0.56, 51.7, 0.34] },
   to: { name: 'Toronto', short: 'Toronto', area: 'the City of Toronto', eg: '"Kensington Market", "Leslieville"', eg1: '"Queen West"', addr: '"100 Queen St W"', box: [43.58, -79.64, 43.86, -79.11] },
   // Coming Soon cities (status 'soon' in src/logic.js): spots there are saved on a simple map of the city.
   // New Jersey (outline matches data/nj-data.js in the app). The NYC box also covers Jersey City and Hoboken; cityAt() sends them here.

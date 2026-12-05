@@ -253,6 +253,15 @@ I18N.add('zh-HK', {
   // Share and misc
   'Share My': '分享我嘅', 'Share The List': '分享list', 'Want It': '想要', 'WANT IT': '想要', 'Spots': '地方', 'spots': '個地方', 'spot': '個地方',
   // Friend badge stickers stay in English: their sticker fonts only carry Latin letters.
+
+  // Share-to-save coach (ShareCoach in view.js) and the Add A Spot share row. TikTok is left out: it isn't in Hong Kong.
+  'Next Time · One Tap': '下次 · 一㩒就得', 'Saw It On TikTok Or IG?': '喺 IG 見到？', 'Tap Share on the post, then Spotted In.': '喺 post 㩒「分享」，再揀 Spotted In。',
+  'Got It': '知道', 'Copied A Link?': 'Copy 咗條 link？', 'Save It To Your Map': 'Save 落你個地圖', 'We’ll read the post and pin the spot.': '我哋會睇晒個 post，幫你 pin 低個 spot。',
+  'Save It': 'Save 佢', 'Your Map Is Empty': '你個地圖仲係空嘅', 'Start With A Post You Saved': '由你 save 咗嘅 post 開始',
+  'Tap Share on a TikTok, IG or Threads post, then Spotted In.': '喺 IG 或者 Threads 嘅 post 㩒「分享」，再揀 Spotted In。',
+  'Paste a TikTok, IG or Threads link.': '貼一條 IG 或者 Threads 嘅 link。', 'AI finds the spot and pins it.': 'AI 會搵到個 spot 幫你 pin 低。',
+  'Faster From TikTok, IG Or Threads': '喺 IG 或 Threads save 仲快', 'Couldn’t read that link.': '讀唔到條 link。', 'Paste it in Add A Spot instead.': '喺「加個spot」度貼返啦。',
+  'That one’s already on your map.': '呢個已經喺你個地圖度。',
 });
 
 I18N.add('zh-HK', {
@@ -260,7 +269,13 @@ I18N.add('zh-HK', {
   'Sync': '同步', 'You': '你', 'Activity': '動態', 'Vote': '投票', 'Subway': '地鐵', 'Filters': '篩選', 'Local, Select Bus & Express': '普通、Select Bus 同特快', '← SKIP · PLAN →': '← 跳過 · 加入行程 →',
   'California': '加州', 'Massachusetts': '麻省', 'Florida': '佛羅里達', 'Illinois': '伊利諾', 'Pennsylvania': '賓夕法尼亞', 'Texas': '德州', 'Washington': '華盛頓', 'Canada': '加拿大',
   'Hamilton': '咸美頓', 'Hamilton, ON': '咸美頓', 'Hamilton, Ontario, Canada': '加拿大安大略省咸美頓', 'Burlington': '伯靈頓', 'Burlington, ON': '伯靈頓', 'Burlington, Ontario, Canada': '加拿大安大略省伯靈頓', 'Ontario': '安大略',
+  'London': '倫敦', 'London, UK': '倫敦', 'London, United Kingdom': '英國倫敦', 'United Kingdom': '英國', 'Tube': '地鐵', 'London Buses': '倫敦巴士', 'River Boats': '泰晤士河船',
+  'Tube, Elizabeth Line, DLR & Overground Stations': '地鐵、伊利沙伯線、DLR 同 Overground 站', 'Uber Boat By Thames Clippers': 'Uber Boat (Thames Clippers)',
   'Miami': '邁阿密', 'Chicago': '芝加哥', 'Philadelphia': '費城', 'Austin': '奧斯汀', 'Seattle': '西雅圖', 'Train': '火車', 'Metro': '地鐵',
+  // Review spots from the share sheet before saving (ShareReview in view.js)
+  'Save This Spot?': 'Save 呢個地方？', 'Pick Your Spots': '揀你想要嘅地方', 'Later': '遲啲先', 'Tick All': '全部剔', 'Untick All': '全部唔剔', 'Save It': 'Save 佢',
+  'Skip This Post': '跳過呢個 post', 'Get:': '必點：', 'Skipped. Nothing saved from that post.': '跳過咗。呢個 post 冇 save 任何嘢。', 'Gone. Nothing saved from that post.': '冇咗。呢個 post 冇 save 任何嘢。',
+  '. Check it looks right.': '。睇下啱唔啱。', '. Untick any you don’t want.': '。唔要嘅就剔走佢。', 'From the post you shared': '來自你分享嘅 post', 'From your ': '來自你分享嘅 ', ' share': '',
 });
 {
   const T = s => I18N.t(s);
@@ -276,4 +291,7 @@ I18N.add('zh-HK', {
   P(/^From (TikTok|Instagram|Threads|Google Maps|Safari)$/, m => `來自 ${m[1]}`);
   P(/^Stay (\d+) min, tap to change$/, m => `逗留 ${m[1]} 分鐘，㩒一下改`);
   P(/^Remove (.+)$/, m => `刪走 ${m[1]}`);
+  P(/^Save (\d+) Spots?$/, m => `Save ${m[1]} 個地方`);
+  P(/^(\d+) more shared posts? to review$/, m => `仲有 ${m[1]} 個分享咗嘅 post 要睇`);
+  P(/^These go on your (.+) map (.+)$/, m => `會放喺你嘅${T(m[1])}地圖 ${m[2]}`);
 }

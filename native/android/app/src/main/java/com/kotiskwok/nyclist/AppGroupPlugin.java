@@ -1,8 +1,13 @@
 package com.kotiskwok.nyclist;
 
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.view.textclassifier.TextClassifier;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -45,6 +50,49 @@ public class AppGroupPlugin extends Plugin {
         // Clear it so a rotation or relaunch doesn't add the same link again.
         intent.setAction(Intent.ACTION_MAIN);
         intent.removeExtra(Intent.EXTRA_TEXT);
+    }
+
+    /**
+     * "Copied A Link?": whether the clipboard holds a link, without reading it (reading shows Android 12's
+     * "pasted from your clipboard" toast). Android 12+ classifies copied text; older phones answer link: false.
+     * id changes with each copy, so the app offers each one only once.
+     */
+    @PluginMethod
+    public void clipCheck(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            JSObject r = new JSObject();
+            r.put("link", false);
+            try {
+                ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipDescription d = cm == null ? null : cm.getPrimaryClipDescription();
+                if (d != null) {
+                    r.put("id", Build.VERSION.SDK_INT >= 26 ? String.valueOf(d.getTimestamp()) : String.valueOf(d.toString().hashCode()));
+                    if (Build.VERSION.SDK_INT >= 31 && d.getClassificationStatus() == ClipDescription.CLASSIFICATION_COMPLETE) {
+                        r.put("link", d.getConfidenceScore(TextClassifier.TYPE_URL) >= 0.5f);
+                    }
+                }
+            } catch (Exception e) {}
+            call.resolve(r);
+        });
+    }
+
+    /** Reads the copied text after the person taps Save It. Resolves { text }. */
+    @PluginMethod
+    public void clipRead(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            JSObject r = new JSObject();
+            String text = "";
+            try {
+                ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData c = cm == null ? null : cm.getPrimaryClip();
+                if (c != null && c.getItemCount() > 0) {
+                    CharSequence t = c.getItemAt(0).coerceToText(getContext());
+                    if (t != null) text = t.toString();
+                }
+            } catch (Exception e) {}
+            r.put("text", text);
+            call.resolve(r);
+        });
     }
 
     @PluginMethod
