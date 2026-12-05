@@ -42,14 +42,18 @@ CITIES.ham={id:'ham',name:'Hamilton',short:'HAM',emoji:'🐯',q:'Hamilton, ON',q
 CITIES.bur={id:'bur',name:'Burlington',short:'BUR',emoji:'⛵',q:'Burlington, ON',qc:'Burlington, Ontario, Canada',center:[43.335,-79.795],z:13,box:[43.28,-79.95,43.49,-79.69],bounds:[[43.22,-80.05],[43.53,-79.6]],
   poly:[[43.288,-79.795],[43.294,-79.805],[43.3,-79.84],[43.289,-79.885],[43.315,-79.888],[43.332,-79.866],[43.36,-79.875],[43.4,-79.89],[43.48,-79.9],[43.48,-79.83],[43.45,-79.79],[43.385,-79.7],[43.33,-79.765],[43.31,-79.785]],
   regions:['Downtown & Lakeshore','Aldershot','Central','North Burlington','East Burlington'],transit:'GO',layerSub:'GO Lakeshore West Stations',layers:['bus'],busSub:'Burlington Transit'};
+// London: Tube, Elizabeth line, DLR and Overground stations (data/city-data.js); trams count for travel but aren't drawn.
+CITIES.ldn={id:'ldn',name:'London',short:'LDN',emoji:'💂',q:'London',qc:'London, United Kingdom',center:[51.509,-0.118],box:[51.28,-0.56,51.7,0.34],bounds:[[51.2,-0.75],[51.78,0.45]],
+  regions:['Central','North','East','South','West'],transit:'Tube',layerSub:'Tube, Elizabeth Line, DLR & Overground Stations',layers:['bus','ferry'],busSub:'London Buses',
+  ferry:{label:'River Boats',sub:'Uber Boat By Thames Clippers',col:'#0B7BC1'}};
 // New Jersey: a state map (data/nj-data.js: outline, towns grouped into regions, NJ Transit, PATH and light rail stations).
 // Trips start from your NYC home (by car, NJ Transit or PATH) until you set a home here.
 CITIES.nj={id:'nj',name:'New Jersey',short:'NJ',emoji:'🍅',state:1,data:'NJS',hoodKm:25,labZ:12,q:'New Jersey',qc:'New Jersey',center:[40.15,-74.6],z:8,minZ:7,box:[38.9,-75.6,41.37,-73.88],bounds:[[38.4,-76.4],[41.8,-73.2]],
   regions:(window.NJS||{}).regions||[],transit:'Train',layerSub:'NJ Transit, PATH & Light Rail Stations',layers:[]};
-const CITY_ORDER=['nyc','sg','hk','to','bur','ham','bos','dc','sf','nj'];
+const CITY_ORDER=['nyc','sg','hk','to','bur','ham','ldn','bos','dc','sf','nj'];
 // Where each map is (state or country) for Pick A City, which groups cities by state.
 Object.assign(CITIES.nyc,{st:'NY',stName:'New York'});Object.assign(CITIES.bos,{st:'MA',stName:'Massachusetts'});Object.assign(CITIES.dc,{st:'DC',stName:'Washington, DC'});Object.assign(CITIES.nj,{st:'NJ',stName:'New Jersey'});Object.assign(CITIES.sf,{st:'CA',stName:'California'});
-Object.assign(CITIES.to,{country:'Canada'});Object.assign(CITIES.ham,{country:'Canada'});Object.assign(CITIES.bur,{country:'Canada'});Object.assign(CITIES.sg,{country:'Singapore'});Object.assign(CITIES.hk,{country:'Hong Kong'});
+Object.assign(CITIES.to,{country:'Canada'});Object.assign(CITIES.ham,{country:'Canada'});Object.assign(CITIES.bur,{country:'Canada'});Object.assign(CITIES.sg,{country:'Singapore'});Object.assign(CITIES.hk,{country:'Hong Kong'});Object.assign(CITIES.ldn,{country:'United Kingdom'});
 // Coming Soon cities (status 'soon'): spots saved there are filed under the city and show on a simple map of it
 // (pins only: no transit, neighborhoods or bike layers yet), and people can vote to open it (supabase/cities.sql).
 // To open one, give it transit data like the other maps (see "Adding a map" in HANDOFF.md) and take status off.
@@ -200,7 +204,8 @@ const PAL={Colorful:{water:'#86C8EE',park:'#7FCB8F',air:'#D8D3C8',line:'rgba(255
 const RC={'1':'#EE352E','2':'#EE352E','3':'#EE352E','4':'#00933C','5':'#00933C','6':'#00933C','7':'#B933AD','A':'#0039A6','C':'#0039A6','E':'#0039A6','B':'#FF6319','D':'#FF6319','F':'#FF6319','M':'#FF6319','G':'#6CBE45','J':'#996633','Z':'#996633','L':'#A7A9AC','N':'#FCCC0A','Q':'#FCCC0A','R':'#FCCC0A','W':'#FCCC0A','S':'#808183','SIR':'#0039A6'};
 const bullet=r=>{if(CUR.state&&(SD().lines||{})[r])return railBul(r);if(!NYCISH()){const x=(CDATA().lines||{})[r];return x?{t:x.t,bg:x.bg,fg:x.fg}:{t:r,bg:'#808183',fg:'#fff'};}return {t:r==='SIR'?'SI':r,bg:RC[r]||'#808183',fg:['N','Q','R','W'].includes(r)?C.navy:'#fff'};};
 const r5=n=>Math.round(n*1e5)/1e5;
-const km=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*84);
+// Degrees of longitude shrink away from the equator (84 km at NYC, 69 km in London, 111 km in Singapore).
+const km=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*111*Math.cos((a[0]+b[0])*Math.PI/360));
 const mi=k=>(k*0.621).toFixed(1)+' Mi';
 const fmtShort=m=>{m=Math.max(1,Math.round(m));return m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');};
 const fmtMin=m=>{m=Math.max(1,Math.round(m));return m<60?m+' Min':Math.floor(m/60)+' Hr'+(m%60?' '+m%60+' Min':'');};
@@ -306,7 +311,7 @@ const SHARED_LINK=(()=>{try{const q=new URLSearchParams(location.search);const r
 const withCity=q=>{const re=CUR.id==='nyc'?/new york|nyc|brooklyn|queens|bronx|staten/i:new RegExp(CUR.q,'i');return re.test(q)?q:q+', '+CUR.qc;};
 // Opening hours (from /api/hours, stored on the spot as hours:{p:[[openDay,openMin,closeDay,closeMin]…],s,t}).
 // Each map's clock, so Open Now is right wherever you are.
-const TZ={nyc:'America/New_York',nys:'America/New_York',nj:'America/New_York',bos:'America/New_York',dc:'America/New_York',to:'America/Toronto',ham:'America/Toronto',bur:'America/Toronto',sg:'Asia/Singapore',hk:'Asia/Hong_Kong',
+const TZ={nyc:'America/New_York',nys:'America/New_York',nj:'America/New_York',bos:'America/New_York',dc:'America/New_York',to:'America/Toronto',ham:'America/Toronto',bur:'America/Toronto',sg:'Asia/Singapore',hk:'Asia/Hong_Kong',ldn:'Europe/London',
   phl:'America/New_York',mia:'America/New_York',chi:'America/Chicago',atx:'America/Chicago',la:'America/Los_Angeles',sf:'America/Los_Angeles',sea:'America/Los_Angeles'};
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WEEK=10080;
 const cityNow=id=>{try{const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ[id]||TZ.nyc,weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()),g=t=>(f.find(x=>x.type===t)||{}).value;
@@ -1230,7 +1235,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
             btn:voted?'You Voted':'Vote To Open',vote:()=>this.voteCity(CUR.id)};})():null,
       hasLayers:!isSoon(CUR),
       layerRows:(()=>{const lr=(key,label,sub,on,stv,col,onClick)=>({key,label,sub:on&&stv==='loading'?'Loading…':on&&stv==='error'?'Not Available Right Now':sub,on,col,onClick});
-        const rows=[{key:'sub',label:CUR.id==='nyc'?'Subway':CUR.transit,sub:CUR.layerSub,on:s.showSubway,col:CUR.id==='nyc'?'#EE352E':CUR.id==='sg'?'#D42E12':CUR.id==='hk'?'#ED1D24':CUR.id==='nys'?'#0039A6':CUR.id==='nj'?'#003DA5':CUR.id==='bos'?'#DA291C':CUR.id==='dc'?'#BF0D3E':CUR.id==='sf'?'#0099D8':CUR.id==='ham'||CUR.id==='bur'?'#00853F':'#DA251D',onClick:()=>this.setState({showSubway:!s.showSubway})}];
+        const rows=[{key:'sub',label:CUR.id==='nyc'?'Subway':CUR.transit,sub:CUR.layerSub,on:s.showSubway,col:CUR.id==='nyc'?'#EE352E':CUR.id==='sg'?'#D42E12':CUR.id==='hk'?'#ED1D24':CUR.id==='nys'?'#0039A6':CUR.id==='nj'?'#003DA5':CUR.id==='bos'?'#DA291C':CUR.id==='dc'?'#BF0D3E':CUR.id==='sf'?'#0099D8':CUR.id==='ham'||CUR.id==='bur'?'#00853F':CUR.id==='ldn'?'#DC241F':'#DA251D',onClick:()=>this.setState({showSubway:!s.showSubway})}];
         CUR.layers.forEach(k=>{
           if(k==='bus')rows.push(lr('bus','Bus Routes',CUR.busSub,s.showBus,s.busState,'#006CB7',()=>this.setState({showBus:!s.showBus,busState:s.busState==='error'?'':s.busState})));
           if(k==='tram')rows.push(lr('tram',CUR.tram.label,CUR.tram.sub,s.showTram,s.tramState,CUR.tram.col,()=>this.setState({showTram:!s.showTram,tramState:s.tramState==='error'?'':s.tramState})));
