@@ -6,7 +6,7 @@
 // Building takes ~35 s per layer (too long for a Vercel function), so scripts/build-routes.js runs it in a GitHub Action
 // and saves the results to data/routes/<city>-<kind>.json, which the app loads directly.
 
-const BOX = { sg: [1.2, 103.6, 1.48, 104.05], hk: [22.15, 113.82, 22.57, 114.45], to: [43.58, -79.64, 43.86, -79.11], bos: [42.22, -71.2, 42.43, -70.95], dc: [38.76, -77.25, 39.04, -76.88], sf: [37.6, -122.55, 37.92, -122.15], ham: [43.17, -80.03, 43.36, -79.7], bur: [43.28, -79.95, 43.49, -79.69] };
+const BOX = { sg: [1.2, 103.6, 1.48, 104.05], hk: [22.15, 113.82, 22.57, 114.45], to: [43.58, -79.64, 43.86, -79.11], bos: [42.22, -71.2, 42.43, -70.95], dc: [38.76, -77.25, 39.04, -76.88], sf: [37.6, -122.55, 37.92, -122.15], ham: [43.17, -80.03, 43.36, -79.7], bur: [43.28, -79.95, 43.49, -79.69], ldn: [51.28, -0.56, 51.7, 0.34] };
 // Which relations make up each layer.
 const FILTER = {
   'sg:bus': '["route"="bus"]',
@@ -21,7 +21,9 @@ const FILTER = {
   'sf:bus': '["route"="bus"]["network"~"Muni|SFMTA|AC Transit"]',
   'sf:ferry': '["route"="ferry"]',
   'ham:bus': '["route"="bus"]["network"~"HSR|Hamilton Street Railway"]',
-  'bur:bus': '["route"="bus"]["network"~"Burlington Transit"]'
+  'bur:bus': '["route"="bus"]["network"~"Burlington Transit"]',
+  'ldn:bus': '["route"="bus"]["network"~"London Buses|TfL"]',
+  'ldn:ferry': '["route"="ferry"]["operator"~"Thames Clippers|Uber Boat|MBNA",i]'
 };
 const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 
@@ -33,6 +35,7 @@ function colorFor(city, kind, tags) {
   if (city === 'dc') return '#C8102E';
   if (city === 'ham') return own || '#0072BC';
   if (city === 'bur') return own || '#0067B1';
+  if (city === 'ldn') return '#DC241F';
   if (city === 'sf') return /AC Transit/i.test((tags.network || '') + ' ' + (tags.operator || '')) ? '#00A55E' : '#BF2B45';
   if (city === 'bos') return /^SL/i.test(tags.ref || '') ? '#7C878E' : '#E0A500';
   const op = (tags.operator || '') + ' ' + (tags.network || '');

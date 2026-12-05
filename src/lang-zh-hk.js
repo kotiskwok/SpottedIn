@@ -269,6 +269,8 @@ I18N.add('zh-HK', {
   'Sync': '同步', 'You': '你', 'Activity': '動態', 'Vote': '投票', 'Subway': '地鐵', 'Filters': '篩選', 'Local, Select Bus & Express': '普通、Select Bus 同特快', '← SKIP · PLAN →': '← 跳過 · 加入行程 →',
   'California': '加州', 'Massachusetts': '麻省', 'Florida': '佛羅里達', 'Illinois': '伊利諾', 'Pennsylvania': '賓夕法尼亞', 'Texas': '德州', 'Washington': '華盛頓', 'Canada': '加拿大',
   'Hamilton': '咸美頓', 'Hamilton, ON': '咸美頓', 'Hamilton, Ontario, Canada': '加拿大安大略省咸美頓', 'Burlington': '伯靈頓', 'Burlington, ON': '伯靈頓', 'Burlington, Ontario, Canada': '加拿大安大略省伯靈頓', 'Ontario': '安大略',
+  'London': '倫敦', 'London, UK': '倫敦', 'London, United Kingdom': '英國倫敦', 'United Kingdom': '英國', 'Tube': '地鐵', 'London Buses': '倫敦巴士', 'River Boats': '泰晤士河船',
+  'Tube, Elizabeth Line, DLR & Overground Stations': '地鐵、伊利沙伯線、DLR 同 Overground 站', 'Uber Boat By Thames Clippers': 'Uber Boat (Thames Clippers)',
   'Miami': '邁阿密', 'Chicago': '芝加哥', 'Philadelphia': '費城', 'Austin': '奧斯汀', 'Seattle': '西雅圖', 'Train': '火車', 'Metro': '地鐵',
   // Review spots from the share sheet before saving (ShareReview in view.js)
   'Save This Spot?': 'Save 呢個地方？', 'Pick Your Spots': '揀你想要嘅地方', 'Later': '遲啲先', 'Tick All': '全部剔', 'Untick All': '全部唔剔', 'Save It': 'Save 佢',

@@ -8,7 +8,7 @@ Everything a new chat needs to keep working on **Spotted In**: what the app does
 
 **Spotted In** is Kotis's map of the places she's been meaning to try (restaurants, cafés, bakeries, gourmet groceries, cute shops), saved straight from TikTok, Instagram, Threads and Google Maps. Share or paste a post and AI reads the caption, photos, on-screen text and what's said in the video, finds the places, and pins them on the map with the nearest station, travel time and opening hours. It also plans a day out, keeps shared trip lists with friends, and lets people rate and review the spots they've saved.
 
-It has seven maps, each with its own spots, home and day plan:
+It has eleven maps, each with its own spots, home and day plan:
 
 | Map | Button | Transit used for travel times |
 |---|---|---|
@@ -20,6 +20,7 @@ It has seven maps, each with its own spots, home and day plan:
 | Washington, DC | DC 🏛️ | Metro (Red, Orange, Blue, Silver, Green, Yellow) |
 | Burlington, Ontario | BUR ⛵ | GO Lakeshore West (Aldershot, Burlington, Appleby); Burlington Transit in the bus layer |
 | Hamilton, Ontario | HAM 🐯 | GO Lakeshore West trains, HSR B-Line and A-Line (no subway; buses in the HSR layer) |
+| London | LDN 💂 | The Tube (all 11 lines), Elizabeth line, DLR, the six Overground lines (Liberty, Lioness, Mildmay, Suffragette, Weaver, Windrush), Tramlink for travel times |
 | San Francisco Bay | SF 🌁 | BART & Muni (BART Red, Orange, Yellow, Green, Blue; Muni Metro J, K, L, M, N, T; Caltrain; F streetcar; cable cars) |
 | New Jersey (whole state) | NJ 🍅 | NJ Transit, PATH and light rail (trips start from your NYC home until you set one in NJ) |
 
@@ -116,6 +117,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 | Washington, DC | Metro stations, Metrobus, Capital Bikeshare |
 | Burlington | GO stations; Burlington Transit routes |
 | Hamilton | GO stations, B-Line & A-Line stops; HSR bus routes |
+| London | Tube, Elizabeth line, DLR & Overground stations; London Buses; River Boats (Uber Boat by Thames Clippers) |
 | San Francisco Bay | BART, Muni Metro, Caltrain, F line and cable car stops; Muni & AC Transit buses, ferries, Bay Wheels |
 
 - **DC map:** Metro stations from OpenStreetMap; neighborhoods grouped by DC quadrant (Northwest, Northeast, Southeast, Southwest, split at the Capitol) plus Arlington, Alexandria, Maryland and Northern Virginia. Metrobus lines come from the weekly route Action (`dc:bus`).
@@ -310,9 +312,9 @@ From the iPhone Claude app you can still change the code and the website; only t
 ### Maps (cities)
 - **Coming Soon demand** (`supabase/cities.sql`): `nyc_city_demand` (one row per person per city: `voted`, `saves`), written only through `nyc_city_note(city, 'vote'|'unvote'|'save')`; totals from `nyc_city_counts()` (votes, people who voted or saved there, spots saved). Somewhere Else saves count under their town (`else:Princeton, NJ`, from the address). **Which city to open next:** run `select * from nyc_city_counts() order by people desc;` in the SQL Editor.
 - **Opening a Coming Soon city:** add its transit data like any new map (§10 "Adding a map"), move it from `SOON` to `CITIES`/`CITY_ORDER` in `logic.js` (and drop `soon` in `api/_shared.js`). Its spots are already filed under its id.
-- **`CITIES` in `logic.js`**: per map `id`, `name`, `short`, `emoji`, `center`, `box` ([south, west, north, east]), `bounds`, `regions`, `transit`, `layerSub`, `layers`, bike GBFS feed. **`CITY_ORDER`** = `nyc, sg, hk, to, bur, ham, bos, dc, sf, nj` (Burlington is inside Hamilton's box, so it has a `poly` outline and comes first). Each map's clock for Open Now is in `TZ`.
+- **`CITIES` in `logic.js`**: per map `id`, `name`, `short`, `emoji`, `center`, `box` ([south, west, north, east]), `bounds`, `regions`, `transit`, `layerSub`, `layers`, bike GBFS feed. **`CITY_ORDER`** = `nyc, sg, hk, to, bur, ham, ldn, bos, dc, sf, nj` (Burlington is inside Hamilton's box, so it has a `poly` outline and comes first). Each map's clock for Open Now is in `TZ`.
 - `setCity()` switches map; `cityMoved()` re-centers and redraws. `state.places` = current map's spots, `state.otherPlaces` = the rest.
-- **Data files:** NYC `data/nyc-map-data.js`, `data/nyc-subway-data.js`, `data/nyc-streets-data.js`; Singapore, Hong Kong, Toronto, Burlington, Hamilton, Boston, DC, SF `data/city-data.js` (`window.CITY_DATA[city]` = `{hoods, st, lines}`; stops with `k:1` count for travel but aren't drawn). New Jersey `data/nj-data.js` (`window.NJS`: outline, towns by region, NJ Transit/PATH/light rail stations and hubs; a state map, `state:1`). (`data/nys-data.js` is the old New York State file and isn't loaded.)
+- **Data files:** NYC `data/nyc-map-data.js`, `data/nyc-subway-data.js`, `data/nyc-streets-data.js`; Singapore, Hong Kong, Toronto, Burlington, Hamilton, London, Boston, DC, SF `data/city-data.js` (`window.CITY_DATA[city]` = `{hoods, st, lines}`; stops with `k:1` count for travel but aren't drawn). New Jersey `data/nj-data.js` (`window.NJS`: outline, towns by region, NJ Transit/PATH/light rail stations and hubs; a state map, `state:1`). (`data/nys-data.js` is the old New York State file and isn't loaded.)
 - **Travel estimates:** `estimate(a, b)` finds the best ride between stations near each end (one transfer), using each line's speed and wait, compared with walking. `inCore` (inside the five boroughs) cuts New Jersey out of the NYC box. `bestOf()` picks the quickest. Helpers: `inBox`, `inCore`, `reach`, `NYCISH()`, `homeFor()`, `hoodAt`.
 - **Bus, tram, streetcar and ferry lines:** other cities use `data/routes/<city>-<kind>.json`, built from OpenStreetMap by the GitHub Action **Build transit routes** (`.github/workflows/routes.yml` → `scripts/build-routes.js` → `api/_osmroutes.js`). It runs weekly; run it by hand from GitHub → Actions (tick **force** to rebuild all). NYC buses come from `/api/bus`. Route files load from the live site, so they don't need a new iPhone build.
 - **Server side:** `CITIES` in `api/_shared.js` mirrors the maps; `localize()` adapts the NYC-written AI prompts to each map. The AI also answers `post_city`, which drives the "Switch To…" question.
@@ -524,6 +526,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 
 - **San Francisco data (2026-11-30):** stations and neighborhoods in `data/city-data.js` were written by hand (OpenStreetMap was too slow that day); surface Muni stops have `k:1`. Swap in OSM data any time.
 - **Hamilton and Burlington data (2026-11-30):** hand-written like SF. A city can have a `poly` outline (`[[lat,lng],…]`) that `inBox()` and the server's `inCityBox()` check after its box. No bike layer yet (Hamilton Bike Share's GBFS feed wasn't checked).
+- **London data (2026-12-05):** stations from Oliver O'Brien's tubecreature file (`github.com/oobrien/vis`, raw.githubusercontent is reachable from Claude's shell), keeping lines open in 2026; National Rail and Thameslink are left out. The Overground was split into its six named lines by hand. Neighborhoods (183, grouped Central/North/East/South/West) were written by hand. Tram stops have `k:1`. No bike layer (Santander Cycles has no public GBFS feed). `km()` now scales longitude by latitude, so distances in London, Singapore and Hong Kong are right (NYC is unchanged).
 
 ## Languages (English and Hong Kong Cantonese)
 - Your Account → Language switches between English and 廣東話 (saved on the device as `nycList.lang`; a Hong Kong phone or browser starts in Cantonese until someone picks).
