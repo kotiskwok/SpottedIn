@@ -341,7 +341,7 @@ class Component extends DCLogic {
       tab:(this.props?.startTab==='Explore')?'explore':(this.props?.startTab==='Plan')?'plan':'map',mapCats:[],selId:null,confirmDel:false,desk:isDesk(),deskWide:isDeskWide(),
       exCats:[],exAreas:[],exPrices:[],exQuery:'',exFilters:false,deck:{key:'',pos:0},deckSeed:1,feedMenu:'',deckDx:0,deckFly:'',planSheet:'half',planStartOpen:false,exStage:'pick',exView:'list',hideVisited:false,openNow:false,hoursBusy:false,vibe:null,vibeBusy:false,vibeMsg:'',orderBusy:null,nudge:null,nudgesOn:nudgesOn(),evOnly:false,friendRev:null,frOpen:false,frState:{},frData:{},frMe:null,frSetup:'',frTab:'feed',frProfile:null,frProfTab:'lists',frListOpen:null,frAddOpen:false,frSeeOpen:false,frConfirm:null,frAt:0,frQ:'',frRes:null,frSearching:false,frUDraft:null,frUMsg:'',frUBusy:false,frUEdit:false,pubMap:null,pubState:'',bookBusy:null,stopNoteDraft:null,reviews:{},reviewSheet:null,reviewMenu:null,listsTab:null,themeV:0,tourOpen:false,tourStep:0,tourFirst:false,addOpen:false,placing:false,placingReturn:null,form:blank(),saving:false,toast:null,
       showSubway:LAYERS.sub2===true,showBus:!!LAYERS.bus,showBike:!!LAYERS.bike,showTram:!!LAYERS.tram,showFerry:!!LAYERS.ferry,layersOpen:false,busState:'',bikeState:'',tramState:'',ferryState:'',avatarBusy:false,avatarMsg:'',avatarV:0,spotPhotoBusy:false,gphoto:false,obNeed:false,obStep:0,obName:'',obAddr:'',obRes:[],obBusy:false,obMsg:'',obHome:null,showPass:false,here:null,locating:false,hereFailed:false,routeFor:null,routeMode:'home',routeSpot:null,routePick:0,pickerOpen:false,
-      auth:window.NYCSync&&NYCSync.enabled?'loading':'local',syncState:'',syncEmail:'',acctOpen:false,acctEdit:'',nameDraft:'',nameBusy:false,nameMsg:'',pwCur:'',pwNew:'',pwShow:false,pwBusy:false,pwMsg:'',pwRecover:false,pwSent:false,authMode:'in',authEmail:'',authPass:'',authMsg:'',authBusy:false,aiBusy:false,aiStage:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,addMode:'link',aiFor:'',aiAdding:false,sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:'',
+      auth:window.NYCSync&&NYCSync.enabled?'loading':'local',syncState:'',syncEmail:'',acctOpen:false,acctEdit:'',nameDraft:'',nameBusy:false,nameMsg:'',pwCur:'',pwNew:'',pwShow:false,pwBusy:false,pwMsg:'',pwRecover:false,pwSent:false,authMode:'in',authEmail:'',authPass:'',authMsg:'',authBusy:false,aiBusy:false,aiStage:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,sharePicks:[],addMode:'link',aiFor:'',aiAdding:false,sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:'',
       trips:[],tripsState:'',tripsSync:'',tripHere:[],tripStopMap:false,tripId:null,tripView:'list',tripSel:null,sharedMaps:{},tripShareOpen:false,tripPickOpen:false,tripPickQ:'',listChoose:null,
       newTripOpen:false,newTripName:'',newTripDays:0,newTripStart:'',newTripMe:'',newTripAddPid:null,newTripBusy:false,confirmTripDel:false,confirmStopDel:false,confirmNewLink:false,tripEditOpen:false,tripEditName:'',tripEditDays:0,tripEditStart:'',joinInfo:null,addTarget:null,addTargetDay:0,tripPickDay:0,authName:'',acctDel:0,cityVotes:(()=>{try{return JSON.parse(localStorage.getItem('nycList.cityVotes'))||{};}catch(e){return {};}})(),cityCounts:{},shareTipDone:!OB_SHARE||shareTipSeen()};})();
 
@@ -966,18 +966,19 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(window.NYCNative&&NYCNative.setShareKey)await NYCNative.setShareKey('');const c=NYCSync.client&&NYCSync.client();
     if(k&&c&&crypto.subtle){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)))].map(x=>x.toString(16).padStart(2,'0')).join('');await c.from('nyc_share_keys').delete().eq('key_hash',h);}catch(e){}}}
   // Add the spots the server read from shared links, then hand back the links still waiting for Add A Spot.
+  // Nothing from the share sheet goes on the map by itself: each read post waits on the server until you review it
+  // and tick the spots to keep (sharePicks, the Review sheet), so a "10 best dumplings" video doesn't drop all ten.
+  shareSpot(j,p,city,n){const cat=p.category_id&&this.state.cats.some(x=>x.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
+    return {id:'p'+Date.now()+n,job:j.id,name:p.name,cat,area:(city===CUR.id&&(this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
+      address:p.address||'',note:p.note||'',order:orderList(p.must_order),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
+      reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,city};}
   async takeShareJobs(){const c=NYCSync.client&&NYCSync.client();if(!c||this.state.auth!=='signedIn')return [];
     const {data,error}=await c.from('nyc_share_jobs').select('id,link,status,result,created_at').order('created_at');if(error||!data)return [];
     const done=data.filter(j=>j.status==='done'),failed=data.filter(j=>j.status==='failed'),stale=data.filter(j=>j.status==='reading'&&Date.now()-new Date(j.created_at)>3*6e4);
-    if(done.length){const all=[];done.forEach(j=>{const r=j.result||{},city=CITIES[r.city]?r.city:CUR.id;(r.places||[]).forEach((p,i)=>{if(!isFinite(p.lat)||!isFinite(p.lng))return;
-        const cat=p.category_id&&this.state.cats.some(x=>x.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
-        all.push({id:'p'+Date.now()+all.length,job:j.id,name:p.name,cat,area:(city===CUR.id&&(this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
-          address:p.address||'',note:p.note||'',order:orderList(p.must_order),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
-          reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,city});});});
-      const {here,there}=this.fileSpots(all);
-      this.setState(st=>({places:[...here,...st.places],otherPlaces:[...there,...(st.otherPlaces||[])]}));
-      this.toast(all.length===1?'Spotted '+all[0].name+' On The Map!!':'Spotted '+all.length+' New Spots On The Map!!');}
-    const clear=[...done,...failed,...stale].map(j=>j.id);if(clear.length)await c.from('nyc_share_jobs').delete().in('id',clear);
+    const picks=[];done.forEach(j=>{const r=j.result||{},city=CITIES[r.city]?r.city:CUR.id,ps=(r.places||[]).filter(p=>p&&p.name&&isFinite(p.lat)&&isFinite(p.lng));
+      if(ps.length)picks.push({job:j.id,link:j.link,city,source:r.source||detect(j.link)||'',places:ps});});
+    if(picks.length)this.setState(st=>{const have=new Set(st.sharePicks.map(x=>x.job)),add=picks.filter(x=>!have.has(x.job)&&!(this._pickGone||new Set()).has(x.job)).map(x=>({...x,skip:[]}));return add.length?{sharePicks:[...st.sharePicks,...add]}:null;});
+    const keep=new Set(picks.map(x=>x.job)),clear=[...done.filter(j=>!keep.has(j.id)),...failed,...stale].map(j=>j.id);if(clear.length)await c.from('nyc_share_jobs').delete().in('id',clear);
     return {done:new Set(done.map(j=>j.link)),reading:new Set(data.filter(j=>j.status==='reading'&&!stale.includes(j)).map(j=>j.link))};}
   // Shared links: skip the ones the server already read (or is reading); open Add A Spot only for the rest.
   async shareFilter(links){if(!NATIVE||!window.NYCNative||!NYCNative.takeSent)return links;const sent=await NYCNative.takeSent();
@@ -985,8 +986,25 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     const keep=links.filter(l=>!r.done.has(l)&&!r.reading.has(l));
     if(links.some(l=>r.reading.has(l))){this.toast('Still reading that post. One sec.');clearTimeout(this._sjT);this._sjT=setTimeout(()=>this.takeShareJobs(),12000);}
     return keep;}
+  // Pick Your Spots: save the ticked spots from a shared post with several, or none of them.
+  async sharePickSave(){const s=this.state,pk=s.sharePicks[0];if(!pk||this._pickBusy)return;this._pickBusy=true;
+    const j={id:pk.job,link:pk.link},made=pk.places.filter((_,i)=>!pk.skip.includes(i)).map((p,i)=>this.shareSpot(j,p,pk.city,i));
+    (this._pickGone=this._pickGone||new Set()).add(pk.job);
+    if(made.length){const {here,there}=this.fileSpots(made);
+      this.setState(st=>({sharePicks:st.sharePicks.filter(x=>x.job!==pk.job),tab:'map',selId:null,mapCats:[],places:[...here,...st.places],otherPlaces:[...there,...(st.otherPlaces||[])]}),
+        ()=>setTimeout(()=>{if(this.maps&&here.length){this.maps.main.map.invalidateSize();this.fit(this.maps.main,here,{padding:[70,70],maxZoom:15});}},120));
+      this.toast(made.length===1?'Spotted '+made[0].name+' On The Map!!':'Spotted '+made.length+' New Spots On The Map!!');}
+    else{this.setState(st=>({sharePicks:st.sharePicks.filter(x=>x.job!==pk.job)}));this.toast('Skipped. Nothing saved from that post.');}
+    this._pickBusy=false;const c=NYCSync.client&&NYCSync.client();if(c)await c.from('nyc_share_jobs').delete().eq('id',pk.job);}
+  // Later: hide it for now. It's still waiting on the server and comes back the next time the app opens.
+  sharePickLater(){this.setState(st=>({sharePicks:st.sharePicks.slice(1)}));}
+  sharePickToggle(i){this.setState(st=>{const [pk,...rest]=st.sharePicks;if(!pk)return null;return {sharePicks:[{...pk,skip:pk.skip.includes(i)?pk.skip.filter(x=>x!==i):[...pk.skip,i]},...rest]};});}
+  sharePickAll(){this.setState(st=>{const [pk,...rest]=st.sharePicks;if(!pk)return null;return {sharePicks:[{...pk,skip:pk.skip.length?[]:pk.places.map((_,i)=>i)},...rest]};});}
   // Plan It / Undo / Open, pressed on "Spotted Lucali On The Map!!".
   async shareAction({job,action}){await this.takeShareJobs();const find=()=>[...this.state.places,...(this.state.otherPlaces||[])].filter(p=>p.job===job);
+    const pk=this.state.sharePicks.find(x=>x.job===job);
+    if(pk){if(action==='undo'){(this._pickGone=this._pickGone||new Set()).add(job);this.setState(st=>({sharePicks:st.sharePicks.filter(x=>x.job!==job)}));const c=NYCSync.client&&NYCSync.client();if(c)await c.from('nyc_share_jobs').delete().eq('id',job);this.toast('Gone. Nothing saved from that post.');}
+      else this.setState(st=>({sharePicks:[pk,...st.sharePicks.filter(x=>x.job!==job)],addOpen:false}));return;}
     const ps=find();if(!ps.length)return;
     if(action==='undo'){this.setState(st=>({places:st.places.filter(p=>p.job!==job),otherPlaces:(st.otherPlaces||[]).filter(p=>p.job!==job)}));this.toast('Gone. Spot deleted.');return;}
     const p=ps[0];if(cityOf(p)!==CUR.id)this.setCity(cityOf(p));
@@ -1340,6 +1358,14 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       aiRun:()=>this.aiFill(),aiCityAsk:s.aiCityAsk?(()=>{const c=CITIES[s.aiCityAsk.city],n=s.aiCityAsk.places.length;return {title:(n===1?'This Spot Is':'These Spots Are')+(c.id==='else'?' Outside Our Cities':' In '+c.name),emoji:c.emoji,sub:'Your map is set to '+CUR.name+'. Switch to see '+(n===1?'it':'them')+' on the map.'+(c.status?' '+(c.id==='else'?'They wait under Somewhere Else.':c.name+' is Coming Soon, so it’s a simple map for now.'):''),btn:'Switch To '+c.short+' '+c.emoji,go:()=>this.aiSwitchCity(),stay:()=>this.setState({aiCityAsk:null,aiMsg:'Kept '+CUR.name+'. Switch cities from the map to save '+(n===1?'that spot':'those spots')+'.'}),stayLbl:'Stay In '+CUR.short};})():null,aiHasMsg:!!s.aiMsg&&!s.aiBusy,aiMsg:s.aiMsg,aiMulti:s.aiPlaces.length>1&&!s.aiBusy,aiCount:s.aiPlaces.length,
       aiPickCount:s.aiPlaces.length-(s.aiSkip||[]).length,aiAddAllLabel:s.aiAdding?'Adding…':`Add ${s.aiPlaces.length-(s.aiSkip||[]).length} To ${s.addTarget?'The List':'My Map'}`,aiAddAll:()=>this.aiAddAll(),
       aiRows:s.aiPlaces.map((p,i)=>{const c=cat[p.category_id];return {name:p.name,emoji:c?emo(c):'📍',bg:c?c.color:'#A9ADC2',sub:[c&&c.name,p.neighborhood].filter(Boolean).join(' · ')||'NYC',on:p.name===f.name,onPick:()=>this.aiApply(p),checked:!(s.aiSkip||[]).includes(i),onCheck:e=>{e.stopPropagation();const k=s.aiSkip||[];this.setState({aiSkip:k.includes(i)?k.filter(x=>x!==i):[...k,i]});}};}),
+      // Review sheet for posts read by the share sheet: tick the spots to keep. Waits while Add A Spot, the intro or the tour is open.
+      sharePick:(()=>{const pk=s.sharePicks[0];if(!pk||s.addOpen||s.obOpen||s.obNeed||s.tourOpen||s.auth!=='signedIn')return null;
+        const n=pk.places.length,k=n-pk.skip.length,src=(SRC[pk.source]||{}).label,c0=s.cats[0],ci=CITIES[pk.city];
+        return {title:n===1?'Save This Spot?':'Pick Your Spots',sub:(src&&src!=='Website'?'From your '+src+' share':'From the post you shared')+(n>1?' · Found '+n+'. Untick any you don’t want.':'. Check it looks right.'),
+          where:pk.city!==CUR.id&&ci?'These go on your '+ci.name+' map '+ci.emoji:'',multi:n>1,allLbl:pk.skip.length?'Tick All':'Untick All',onAll:()=>this.sharePickAll(),
+          rows:pk.places.map((p,i)=>{const c=cat[p.category_id]||c0||{name:'Spot',color:'#A9ADC2'},on=!pk.skip.includes(i);
+            return {key:i,name:p.name,emoji:emo(c),bg:c.color,sub:[c.name,p.neighborhood].filter(Boolean).join(' · '),note:(p.note||'').trim(),order:orderList(p.must_order).slice(0,3).join(', '),on,onClick:()=>this.sharePickToggle(i)};}),
+          saveLbl:!k?'Skip This Post':n===1?'Save It':k===1?'Save 1 Spot':'Save '+k+' Spots',none:!k,onSave:()=>this.sharePickSave(),later:()=>this.sharePickLater(),more:s.sharePicks.length-1};})(),
       aiConfHigh:s.aiPlaces.length>0&&s.aiPlaces.every(p=>p.confidence==='high'),
       addMode:f.id?'name':(s.addMode||'link'),setAddMode:m=>this.setState({addMode:m}),aiReads:({tiktok:'CAPTION · COVER · SPOKEN WORDS',instagram:'CAPTION · COVER IMAGE',threads:'POST TEXT · IMAGE',gmaps:'NAME · ADDRESS · PIN',link:'PAGE TITLE · DESCRIPTION'})[fsrc]||'AUDIO · ON-SCREEN TEXT',srcShort:fsrc?(fsrc==='link'?'WEBSITE':fsrc==='gmaps'?'MAPS':SRC[fsrc].label.toUpperCase()):'',formId:f.id||null,
       addY:s.addOpen?'0%':'105%',formTitle:f.id?'Edit Spot':s.addTarget?'Add To The List':'Add A Spot',formFor:s.addTarget?((s.trips.find(t=>t.id===s.addTarget)||{}).name||''):'',form:f,

@@ -1266,6 +1266,28 @@ function TripPicker(v) {
     ${pk.rows.map(CheckRow)}`);
 }
 
+// Review a post read by the share sheet before anything is saved: tick the spots to keep (one or many).
+function ShareReview(v) {
+  const r = v.sharePick;
+  return Sheet(r.title, r.later, html`
+    <div style=${S('font-size:13px;font-weight:600;color:#4A5275;line-height:1.35;margin-top:-4px')}>${r.sub}</div>
+    ${r.where && html`<div style=${S('font-size:12.5px;font-weight:700;color:#1B3DB8')}>${r.where}</div>`}
+    ${r.multi && html`<button onClick=${r.onAll} style=${S('align-self:flex-end;margin:-4px 0 -4px;height:30px;padding:0 4px;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:13px;cursor:pointer')}>${r.allLbl}</button>`}
+    ${r.rows.map(x => html`
+      <button key=${x.key} onClick=${x.onClick} role="checkbox" aria-checked=${x.on} style=${S(`flex:none;display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid ${x.on ? '#FF6B1A' : 'transparent'};border-radius:18px;padding:10px 12px;cursor:pointer;color:#10183F;${x.on ? '' : 'opacity:.62'}`)}>
+        <span style=${S(`width:36px;height:36px;border-radius:12px;background:${x.bg};flex:none;display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, 18, x.bg === '#FFC425' ? '#10183F' : '#fff')}</span>
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
+          <span style=${S('font-weight:800;font-size:15px;line-height:1.2')}>${x.name}</span>
+          <span style=${S('font-family:var(--mono);font-size:10.5px;color:#3A4470;text-transform:uppercase')}>${x.sub}</span>
+          ${x.note && html`<span style=${S('font-size:12.5px;font-weight:500;color:#4A5275;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden')}>${x.note}</span>`}
+          ${x.order && html`<span style=${S('font-size:12px;font-weight:700;color:#E05A10;line-height:1.3')}>Get: ${x.order}</span>`}
+        </span>
+        <span aria-hidden="true" style=${S(`margin-top:4px;width:28px;height:28px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;${x.on ? 'background:#FF6B1A;color:#fff' : 'border:2px solid rgba(16,24,63,.3)'}`)}>${x.on && Ico('M5 12l5 5 9-10', 15, 'currentColor', 3)}</span>
+      </button>`)}
+    <button onClick=${r.onSave} style=${S(`flex:none;margin-top:4px;height:52px;border-radius:999px;border:0;${r.none ? 'background:rgba(16,24,63,.08);color:#10183F' : 'background:#10183F;color:#FFC425'};font-weight:900;font-size:16px;cursor:pointer`)}>${r.saveLbl}</button>
+    ${r.more > 0 && html`<div style=${S('text-align:center;font-size:12px;font-weight:700;color:#4A5275')}>${r.more === 1 ? '1 more shared post to review' : r.more + ' more shared posts to review'}</div>`}`, 'Later', 1060);
+}
+
 function ListChooser(v) {
   const c = v.listChoose;
   return Sheet('Add “' + c.name + '” To A List', c.close, html`
@@ -2523,6 +2545,7 @@ function DeskApp(v) {
       ${v.tripEdit && EditTripSheet(v)}
       ${v.tripPick && TripPicker(v)}
       ${v.listChoose && ListChooser(v)}
+      ${v.sharePick && ShareReview(v)}
       ${v.newTrip && NewTripSheet(v)}
       ${AddSheet(v)}
       ${v.authOpen && AuthScreen(v)}
@@ -2567,6 +2590,7 @@ function App(v) {
         ${v.tripEdit && EditTripSheet(v)}
         ${v.tripPick && TripPicker(v)}
         ${v.listChoose && ListChooser(v)}
+        ${v.sharePick && ShareReview(v)}
         ${v.newTrip && NewTripSheet(v)}
         ${AddSheet(v)}
         ${v.authOpen && AuthScreen(v)}

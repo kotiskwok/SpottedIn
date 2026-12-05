@@ -261,6 +261,10 @@ I18N.add('zh-HK', {
   'California': '加州', 'Massachusetts': '麻省', 'Florida': '佛羅里達', 'Illinois': '伊利諾', 'Pennsylvania': '賓夕法尼亞', 'Texas': '德州', 'Washington': '華盛頓', 'Canada': '加拿大',
   'Hamilton': '咸美頓', 'Hamilton, ON': '咸美頓', 'Hamilton, Ontario, Canada': '加拿大安大略省咸美頓', 'Burlington': '伯靈頓', 'Burlington, ON': '伯靈頓', 'Burlington, Ontario, Canada': '加拿大安大略省伯靈頓', 'Ontario': '安大略',
   'Miami': '邁阿密', 'Chicago': '芝加哥', 'Philadelphia': '費城', 'Austin': '奧斯汀', 'Seattle': '西雅圖', 'Train': '火車', 'Metro': '地鐵',
+  // Review spots from the share sheet before saving (ShareReview in view.js)
+  'Save This Spot?': 'Save 呢個地方？', 'Pick Your Spots': '揀你想要嘅地方', 'Later': '遲啲先', 'Tick All': '全部剔', 'Untick All': '全部唔剔', 'Save It': 'Save 佢',
+  'Skip This Post': '跳過呢個 post', 'Get:': '必點：', 'Skipped. Nothing saved from that post.': '跳過咗。呢個 post 冇 save 任何嘢。', 'Gone. Nothing saved from that post.': '冇咗。呢個 post 冇 save 任何嘢。',
+  '. Check it looks right.': '。睇下啱唔啱。', '. Untick any you don’t want.': '。唔要嘅就剔走佢。', 'From the post you shared': '來自你分享嘅 post', 'From your ': '來自你分享嘅 ', ' share': '',
 });
 {
   const T = s => I18N.t(s);
@@ -276,4 +280,7 @@ I18N.add('zh-HK', {
   P(/^From (TikTok|Instagram|Threads|Google Maps|Safari)$/, m => `來自 ${m[1]}`);
   P(/^Stay (\d+) min, tap to change$/, m => `逗留 ${m[1]} 分鐘，㩒一下改`);
   P(/^Remove (.+)$/, m => `刪走 ${m[1]}`);
+  P(/^Save (\d+) Spots?$/, m => `Save ${m[1]} 個地方`);
+  P(/^(\d+) more shared posts? to review$/, m => `仲有 ${m[1]} 個分享咗嘅 post 要睇`);
+  P(/^These go on your (.+) map (.+)$/, m => `會放喺你嘅${T(m[1])}地圖 ${m[2]}`);
 }
