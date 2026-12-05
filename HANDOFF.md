@@ -437,7 +437,7 @@ Screenshots are the best!
 ```
 - Apps with posts from other people (reviews) need report/block (built) and terms of use that forbid abusive content (`terms.html`, agreed to at sign-up).
 
-- **Current build number:** 38 (San Francisco opened 2026-11-30. Earlier: 27, `CURRENT_PROJECT_VERSION`; everything up to 2026-11-29: New Jersey map, Coming Soon cities, the one-time AI permission prompt, QR codes on list passes, Spotted In Plus (inert until `PLUS_ENFORCE=1`) and the Android app's shared code). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 27 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
+- **Current build number:** 40 (share-to-save nudges, review sheet before saving, London and booking links, 2026-12-05. Earlier: 38, San Francisco opened 2026-11-30. Earlier: 27, `CURRENT_PROJECT_VERSION`; everything up to 2026-11-29: New Jersey map, Coming Soon cities, the one-time AI permission prompt, QR codes on list passes, Spotted In Plus (inert until `PLUS_ENFORCE=1`) and the Android app's shared code). The Mac's Xcode project needs a pull to get it; if TestFlight doesn't show build 27 yet, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
 
 ### Shipping a new build
 1. **Bump the build number** (Claude, in the repo): `CURRENT_PROJECT_VERSION` in `native/ios/App/App.xcodeproj/project.pbxproj`, all six lines. Push it.
