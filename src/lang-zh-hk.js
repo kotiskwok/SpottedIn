@@ -253,6 +253,15 @@ I18N.add('zh-HK', {
   // Share and misc
   'Share My': '分享我嘅', 'Share The List': '分享list', 'Want It': '想要', 'WANT IT': '想要', 'Spots': '地方', 'spots': '個地方', 'spot': '個地方',
   // Friend badge stickers stay in English: their sticker fonts only carry Latin letters.
+
+  // Share-to-save coach (ShareCoach in view.js) and the Add A Spot share row. TikTok is left out: it isn't in Hong Kong.
+  'Next Time · One Tap': '下次 · 一㩒就得', 'Saw It On TikTok Or IG?': '喺 IG 見到？', 'Tap Share on the post, then Spotted In.': '喺 post 㩒「分享」，再揀 Spotted In。',
+  'Got It': '知道', 'Copied A Link?': 'Copy 咗條 link？', 'Save It To Your Map': 'Save 落你個地圖', 'We’ll read the post and pin the spot.': '我哋會睇晒個 post，幫你 pin 低個 spot。',
+  'Save It': 'Save 佢', 'Your Map Is Empty': '你個地圖仲係空嘅', 'Start With A Post You Saved': '由你 save 咗嘅 post 開始',
+  'Tap Share on a TikTok, IG or Threads post, then Spotted In.': '喺 IG 或者 Threads 嘅 post 㩒「分享」，再揀 Spotted In。',
+  'Paste a TikTok, IG or Threads link.': '貼一條 IG 或者 Threads 嘅 link。', 'AI finds the spot and pins it.': 'AI 會搵到個 spot 幫你 pin 低。',
+  'Faster From TikTok, IG Or Threads': '喺 IG 或 Threads save 仲快', 'Couldn’t read that link.': '讀唔到條 link。', 'Paste it in Add A Spot instead.': '喺「加個spot」度貼返啦。',
+  'That one’s already on your map.': '呢個已經喺你個地圖度。',
 });
 
 I18N.add('zh-HK', {

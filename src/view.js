@@ -742,6 +742,35 @@ function Nudge(n) {
     </div>`;
 }
 
+// Share coach: same banner as the Nearby Nudge. Teaches Share → Spotted In after a slow save, offers a link copied in
+// another app, or starts an empty map. The tile loops share arrow → app icon → pin (a copied link shows a link icon).
+function ShareCoach(c, v) {
+  const f = (k, inner) => html`<span class=${'coach-f ' + k} style=${S(`position:absolute;inset:0;display:flex;align-items:center;justify-content:center;animation:coach${k.toUpperCase()} 3.6s ease-in-out infinite`)}>${inner}</span>`;
+  const tile = c.kind === 'clip'
+    ? html`<span style=${S('width:58px;height:58px;flex:none;border-radius:19px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center')}>${Ico('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', 26, 'currentColor', 2.4)}</span>`
+    : html`<span aria-hidden="true" style=${S('position:relative;width:58px;height:58px;flex:none;border-radius:19px;background:#10183F;overflow:hidden')}>
+        ${f('a', Ico('M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 26, '#FFFFFF', 2.3))}
+        ${f('b', html`<img src="/icons/apple-touch-icon.png" alt="" draggable="false" style=${S('width:40px;height:40px;border-radius:11px;display:block')}/>`)}
+        ${f('c', html`<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="#FFC425"></path><circle cx="12" cy="9.5" r="2.6" fill="#10183F"></circle></svg>`)}
+      </span>`;
+  const go = c.addGo ? v.openAdd : c.onGo, later = c.addLater ? v.openAdd : c.onLater;
+  return html`
+    <div role=${c.kind === 'empty' ? 'region' : 'alert'} aria-label=${c.title} style=${S(`position:absolute;top:${v.desk ? '90px' : T(56)};left:12px;right:12px;z-index:1250;display:flex;justify-content:center;animation:nudgeIn .35s cubic-bezier(.2,.9,.3,1.2)`)}>
+      <div class="lg" style=${S(`width:100%;max-width:440px;${GL};background:rgba(255,255,255,.94);border-radius:26px;padding:10px;display:flex;align-items:center;gap:11px;box-shadow:0 14px 34px rgba(16,24,63,.22)`)}>
+        ${tile}
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;color:#10183F')}>
+          <span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:#FF6B1A;text-transform:uppercase`)}>${c.eyebrow}</span>
+          <span style=${S('font-size:16px;font-weight:900;font-style:italic;letter-spacing:-.4px;line-height:1.15')}>${c.title}</span>
+          <span style=${S('font-size:12.5px;font-weight:700;color:#4A5275;line-height:1.3')}>${Lines(c.line)}</span>
+        </span>
+        <div style=${S('display:flex;flex-direction:column;gap:6px;flex:none')}>
+          ${c.go && html`<button onClick=${go} style=${S('height:32px;padding:0 13px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px rgba(255,107,26,.3)')}>${c.go}</button>`}
+          <button onClick=${later} style=${S('height:28px;padding:0 10px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#4A5275;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer')}>${c.later}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
 // Reviews on the place card: everyone who saved this place can read them (supabase/reviews.sql).
 const STAR = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z';
 const Stars = (n, px, gap) => html`<span aria-label=${n + ' Out Of 5 Stars'} role="img" style=${S(`display:inline-flex;gap:${gap || 1}px`)}>${[1, 2, 3, 4, 5].map(k => html`<svg key=${k} width=${px} height=${px} viewBox="0 0 24 24" aria-hidden="true"><path d=${STAR} fill=${k <= n ? '#FFC425' : 'none'} stroke=${k <= n ? '#F5AE10' : icoCol('#A3A9C6')} stroke-width="1.8" stroke-linejoin="round"></path></svg>`)}</span>`;
@@ -1709,7 +1738,18 @@ function AddSheet(v) {
       </li>`)}
     </ul>`;
 
+  // Faster than pasting: Share → Spotted In from the post itself (iPhone and Android app only).
+  const shareRow = v.shareRow && html`
+    <div style=${S('display:flex;align-items:center;gap:10px;padding:9px 10px 9px 12px;border-radius:16px;background:rgba(27,61,184,.07);border:1px solid rgba(27,61,184,.12)')}>
+      <span aria-hidden="true" style=${S('width:30px;height:30px;flex:none;border-radius:10px;background:#1B3DB8;color:#fff;display:flex;align-items:center;justify-content:center')}>${Ico('M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 16, 'currentColor', 2.4)}</span>
+      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}>
+        <span style=${S('font-size:13.5px;font-weight:800;color:#10183F')}>Faster From TikTok, IG Or Threads</span>
+        <span style=${S('font-size:12px;font-weight:600;color:#4A5275;line-height:1.3')}>Tap Share on the post, then Spotted In.</span>
+      </span>
+      ${v.shareRowHow && html`<button onClick=${v.shareRowHow} style=${S('flex:none;height:30px;padding:0 12px;border-radius:999px;border:0;background:#10183F;color:#fff;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer')}>Show Me</button>`}
+    </div>`;
   const linkBlock = html`
+    ${shareRow}
     <div style=${col6}>
       <label for="f-url" style=${lab}>LINK</label>
       <div class="fld" style=${S('display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 14px;border-radius:16px;background:rgba(255,255,255,.75);border:1.5px solid rgba(16,24,63,.12)')}>
@@ -2532,6 +2572,7 @@ function DeskApp(v) {
       ${v.tourOpen && !v.obOpen && Tour(v)}
     </div>
     ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
+    ${v.shareCoach && !v.nudgeCard && ShareCoach(v.shareCoach, v)}
     ${v.hasToast && html`
     <div role="status" style=${S('position:absolute;top:90px;left:0;right:0;z-index:1300;display:flex;justify-content:center;pointer-events:none')}><div style=${S('max-width:90%;text-align:center;background:#10183F;color:#FFC425;font-weight:800;font-size:14px;padding:12px 20px;border-radius:24px;box-shadow:0 8px 24px rgba(16,24,63,.35)')}>${Lines(v.toast)}</div></div>`}
   </div>`;
@@ -2575,6 +2616,7 @@ function App(v) {
         ${v.reviewSheet && ReviewSheet(v)}
         ${v.tourOpen && !v.obOpen && Tour(v)}
         ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
+        ${v.shareCoach && !v.nudgeCard && ShareCoach(v.shareCoach, v)}
         ${v.hasToast && html`
         <div role="status" style=${S(`position:absolute;top:${T(54)};left:0;right:0;z-index:1300;display:flex;justify-content:center;pointer-events:none`)}><div style=${S('max-width:90%;text-align:center;background:#10183F;color:#FFC425;font-weight:800;font-size:14px;padding:12px 20px;border-radius:24px;box-shadow:0 8px 24px rgba(16,24,63,.35)')}>${Lines(v.toast)}</div></div>`}
       </div>

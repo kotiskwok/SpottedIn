@@ -75,12 +75,21 @@ const NYCNative = (() => {
   if (ANDROID && App) {
     App.addListener('backButton', () => { const a = window.__nycApp; if (!(a && a.backPressed && a.backPressed())) App.minimizeApp().catch(() => App.exitApp()); });
   }
+  // Links copied in other apps (the "Copied A Link?" offer). clipCheck asks only whether the clipboard holds a web link,
+  // which shows no "Allow Paste" prompt; clipRead reads it after a tap on Save It. Builds without these methods just skip it.
+  const clipCheck = () => { try { return Inbox && Inbox.clipCheck ? Inbox.clipCheck().catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+  const clipRead = () => { try { return Inbox && Inbox.clipRead ? Inbox.clipRead().catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+  // The app's own copies (invite and spot links) aren't offered back: mark them as seen right after copying.
+  try {
+    const cb = navigator.clipboard, w = cb && cb.writeText && cb.writeText.bind(cb);
+    if (w) cb.writeText = t => w(t).then(r => { setTimeout(() => clipCheck().then(c => { if (c && c.id) try { localStorage.setItem('nycList.clipSeen', String(c.id)); } catch (e) {} }), 300); return r; });
+  } catch (e) {}
   const NYCNativeAsk = () => { try { window.NYCNative && NYCNative.askNotify && NYCNative.askNotify(); } catch (e) {} };
   // Has location already been allowed? (Nearby Nudges never trigger the permission prompt themselves.)
   const locAllowed = () => Geo && Geo.checkPermissions ? Geo.checkPermissions().then(r => r && (r.location === 'granted' || r.coarseLocation === 'granted')).catch(() => false) : Promise.resolve(false);
   return {
     platform: ANDROID ? 'android' : 'ios',
-    locAllowed,
+    locAllowed, clipCheck, clipRead,
     tap(style) { try { Haptics && Haptics.impact({ style: style || 'LIGHT' }); } catch (e) {} },
     // Status-bar text: dark on the light theme, light on the dark one.
     statusBar(dark) { try { StatusBar && StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }); } catch (e) {} },
