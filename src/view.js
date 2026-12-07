@@ -134,7 +134,16 @@ const Avatar = (src, initial, px, bg, extra) => html`
     ${src && html`<img key=${src} src=${src} alt="" onError=${e => { e.currentTarget.style.display = 'none'; }} style=${S('position:absolute;inset:0;width:100%;height:100%;object-fit:cover')}/>`}
   </span>`;
 // A photo filling its box, over a fallback (initial, icon or number) that shows if there's no photo or it fails to load.
-const Photo = (src, alt) => src && html`<img key=${src} src=${src} alt=${alt || ''} loading="lazy" onError=${e => { e.currentTarget.style.display = 'none'; }} style=${S('position:absolute;inset:0;width:100%;height:100%;object-fit:cover')}/>`;
+// A failed load is retried after 5 s, 30 s and 2 min (Google photos can fail for a while, e.g. a used-up quota), and the
+// photo reappears once it loads; before, a failure hid it for as long as that tile stayed on screen (the Explore strip).
+const photoRetry = e => {
+  const im = e.currentTarget, n = +(im.dataset.retry || 0);
+  im.style.visibility = 'hidden'; // not display:none, which would stop a lazy image from loading again
+  if (n >= 3) return;
+  im.dataset.retry = n + 1;
+  setTimeout(() => { if (!im.isConnected) return; const s = im.getAttribute('src'); im.removeAttribute('src'); im.setAttribute('src', s); }, [5000, 30000, 120000][n]);
+};
+const Photo = (src, alt) => src && html`<img key=${src} src=${src} alt=${alt || ''} loading="lazy" onError=${photoRetry} onLoad=${e => { e.currentTarget.style.visibility = ''; }} style=${S('position:absolute;inset:0;width:100%;height:100%;object-fit:cover')}/>`;
 const Bul = (b, i) => html`<span key=${i} style=${S(`width:20px;height:20px;border-radius:50%;background:${b.bg};color:${b.fg};font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center`)}>${b.t}</span>`;
 const H3 = (title, onClear, clearLabel, mt) => html`
   <div style=${S(`display:flex;align-items:baseline;justify-content:space-between;margin:${mt}`)}>

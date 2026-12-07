@@ -1,4 +1,6 @@
-// GET /api/photo?q=<name, address>&ll=<lat,lng>[&c=<category>]  → the spot's best Google Maps photo (JPEG), or 404 if it has none.
+// GET /api/photo?q=<name, address>&ll=<lat,lng>[&c=<category>][&id=<Google place id>]  → the spot's best Google Maps photo (JPEG), or 404 if it has none.
+// With id (the spot's gid) it reads the place directly (Place Details), which skips Text Search and its daily quota;
+// without it, or if that fails, it searches by name near the pin.
 // GET /api/photo?probe=1                          → 204 when Google photos are switched on, 503 when not.
 //
 // Used as the <img> source for saved spots that have no photo of their own. It finds the place with
@@ -70,13 +72,23 @@ module.exports = async (req, res) => {
   if (!q) return send(res, 400, { error: 'Missing q.' });
   const [lat, lng] = (url.searchParams.get('ll') || '').split(',').map(Number);
   try {
-    const body = { textQuery: q, maxResultCount: 1 };
-    if (isFinite(lat) && isFinite(lng) && lat && lng) body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 400 } };
-    const r = await g('places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-FieldMask': 'places.photos,places.displayName,places.primaryTypeDisplayName' }, body: JSON.stringify(body) }, key);
-    // Google failing (daily quota used up, key or billing problem) is not "this spot has no photo":
-    // answer 502 without caching, so photos come back as soon as Google works again.
-    if (!r.ok) { const e = await r.json().catch(() => ({})); console.error('photo search', r.status, (e.error && e.error.message) || ''); return send(res, 502, { error: 'Photo unavailable.' }); }
-    const d = await r.json(), place = d && d.places && d.places[0], photos = ((place && place.photos) || []).slice(0, CANDIDATES);
+    let place = null;
+    const id = (url.searchParams.get('id') || '').trim();
+    if (/^[A-Za-z0-9_-]{10,300}$/.test(id)) {
+      const r = await g('places/' + id, { method: 'GET', headers: { 'X-Goog-FieldMask': 'photos,displayName,primaryTypeDisplayName' } }, key);
+      if (r.ok) place = await r.json().catch(() => null);
+      else { const e = await r.json().catch(() => ({})); console.error('photo details', r.status, (e.error && e.error.message) || ''); }
+    }
+    if (!place) {
+      const body = { textQuery: q, maxResultCount: 1 };
+      if (isFinite(lat) && isFinite(lng) && lat && lng) body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 400 } };
+      const r = await g('places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-FieldMask': 'places.photos,places.displayName,places.primaryTypeDisplayName' }, body: JSON.stringify(body) }, key);
+      // Google failing (daily quota used up, key or billing problem) is not "this spot has no photo":
+      // answer 502 without caching, so photos come back as soon as Google works again.
+      if (!r.ok) { const e = await r.json().catch(() => ({})); console.error('photo search', r.status, (e.error && e.error.message) || ''); return send(res, 502, { error: 'Photo unavailable.' }); }
+      const d = await r.json(); place = d && d.places && d.places[0];
+    }
+    const photos = ((place && place.photos) || []).slice(0, CANDIDATES);
     // No photo: cache the 404 too, so a spot without photos isn't looked up again on every view.
     if (!photos.length) { res.statusCode = 404; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'public, max-age=86400, s-maxage=604800'); return res.end('{"error":"No Photo."}'); }
     let pick = 0;
