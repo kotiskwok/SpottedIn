@@ -168,7 +168,16 @@ async function readPost(url) {
       const k = e.text.indexOf('edge_sidecar_to_children');
       if (k >= 0) {
         const un = x => x.replace(/\\+\//g, '/').replace(/\\+u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&');
-        out.images = [...new Set([...e.text.slice(k).matchAll(/display_url\\*"\s*:\s*\\*"(https:.*?)\\*"/g)].map(m => un(m[1])))].filter(u => /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u)).slice(0, 12);
+        // Each photo comes in several sizes: take the one closest to 1080 wide (the AI shrinks anything bigger anyway),
+        // so a long carousel downloads and reads quickly. All photos up to 20 (the most the AI takes at full size).
+        const pick = n => {
+          const i = n.indexOf('display_resources'), list = i < 0 ? '' : n.slice(i, n.indexOf(']', i));
+          const sizes = [...list.matchAll(/\\*"src\\*"\s*:\s*\\*"(https:.*?)\\*"\s*,\s*\\*"config_width\\*"\s*:\s*(\d+)/g)].map(m => ({ u: m[1], w: +m[2] }));
+          const best = sizes.filter(r => r.w <= 1080).sort((a, b) => b.w - a.w)[0];
+          return best && best.w >= 640 ? best.u : (n.match(/display_url\\*"\s*:\s*\\*"(https:.*?)\\*"/) || [])[1];
+        };
+        const nodes = e.text.slice(k).split(/\\*"node\\*"\s*:/).slice(1).filter(n => /display_url/.test(n));
+        out.images = [...new Set(nodes.map(pick).filter(Boolean).map(un))].filter(u => /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u)).slice(0, 20);
         if (out.images.length && !out.image) out.image = out.images[0];
       } else if (/is_video\\*"\s*:\s*true/.test(e.text)) {
         // Reels: the places are often only said in the video or shown as text on screen, not in the caption.
@@ -340,6 +349,7 @@ async function askClaude({ post, notes, transcript, frames, categories, neighbor
   ].filter(Boolean).join('\n\n');
   const content = [];
   const many = withImage && post.images && post.images.length > 1 ? await photosB64(post.images) : [];
+  post.photosSent = many.length;
   if (many.length) many.forEach(b => content.push(b));
   else if (withImage && post.image) content.push({ type: 'image', source: { type: 'url', url: post.image } });
   (frames || []).forEach(b64 => content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }));
@@ -412,10 +422,15 @@ async function extractCore(body) {
   const hasLink = /^https?:\/\//i.test(url);
   if (!hasLink && !notes && !transcript && !frames.length) return [400, { error: 'Paste a link or pick a video first.' }];
 
+  const t0 = Date.now();
+  // One line per read in Vercel's runtime logs (no caption text or user info), so a post that fails can be traced.
+  const log = (what, extra) => { try { console.log('[extract] ' + JSON.stringify({ what, source: post.source, link: (post.finalUrl || '').replace(/[?#].*$/, '').slice(0, 120),
+    text: post.text.length, images: (post.images || []).length, photos: post.photosSent || 0, video: !!post.video, ms: Date.now() - t0, ...extra })); } catch (e) {} };
   const post = hasLink ? await readPost(url) : { source: transcript || frames.length ? 'video' : 'notes', text: [], image: '', author: '', finalUrl: '', spoken: '' };
   let vFrames = [], vSpoken = '';
   if (post.video && !transcript && !frames.length) { const w = await watchVideo(post.video, post.videoSec, post.videoHeaders).catch(() => null); if (w) { vFrames = w.frames; vSpoken = w.spoken; } }
   if (!post.text.length && !post.spoken && !post.image && !notes && !transcript && !frames.length) {
+    log('unreadable');
     return [200, { places: [], readable: false, source: post.source, message: 'Couldn’t read this post. Paste the caption into Notes and tap Fill again.' }];
   }
   try {
@@ -438,9 +453,11 @@ async function extractCore(body) {
     // A Google Maps pin decides by its coordinates (New Jersey is never NYC); otherwise the AI's answer.
     let postCity = post.pin ? cityAt(post.pin.lat, post.pin.lng) : CITIES[out.post_city] ? out.post_city : null;
     await Promise.all(places.filter(p => p.lat == null).map(p => pinPlace(p, CITIES[postCity || hereCity])));
+    log('done', { places: places.length, pinned: places.filter(p => p.lat != null).length, city: postCity || hereCity });
     return [200, { places, city: postCity || hereCity, summary: out.summary || '', readable: post.text.length > 0, heard: !!(post.spoken || transcript || vSpoken), source: post.source,
       message: places.length ? '' : 'No specific places in this post. Add it by name instead.' }];
   } catch (e) {
+    log('ai-error', { status: e.status || 0, error: String(e.message || e).slice(0, 300) });
     return [502, { error: 'AI couldn’t read it right now. ' + (e.message || 'Try Again') }];
   }
 }
