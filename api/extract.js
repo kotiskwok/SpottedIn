@@ -143,17 +143,20 @@ async function readPost(url) {
     let u = url;
     if (/^(vm|vt)\./i.test(host) || /\/t\//.test(url)) { const r = await fetchText(url, UA_BROWSER); if (r.url) u = r.url; }
     out.finalUrl = u;
-    const o = await fetchText('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u), UA_BROWSER);
+    // Photo posts (/photo/ID) come back empty from both oembed and the page; the same post read as /video/ID has
+    // the caption and every photo. Keep the link as shared, read it as a video link.
+    const read = u.replace(/\/photo\/(\d+)/, '/video/$1');
+    const o = await fetchText('https://www.tiktok.com/oembed?url=' + encodeURIComponent(read.replace(/[?#].*$/, '')), UA_BROWSER);
     if (o.ok) { try { const j = JSON.parse(o.text); if (j.title) out.text.push(j.title); out.author = j.author_name || j.author_unique_id || ''; out.image = j.thumbnail_url || ''; } catch (e) {} }
-    const tp = await tiktokPage(u);
-    if (tp.url && /\/(video|photo)\//.test(tp.url)) out.finalUrl = tp.url;
+    const tp = await tiktokPage(read);
+    if (tp.url && /\/(video|photo)\//.test(tp.url) && read === u) out.finalUrl = tp.url;
     if (tp.desc && !out.text.includes(tp.desc)) out.text.unshift(tp.desc);
     if (tp.poi) out.text.push('Location tag: ' + tp.poi);
     if (tp.author && !out.author) out.author = tp.author;
     if (tp.images && tp.images.length) { out.images = tp.images; out.image = out.image || tp.images[0]; }
     else if (tp.video) { out.video = tp.video; out.videoSec = tp.sec; out.videoHeaders = { referer: 'https://www.tiktok.com/', cookie: tp.cookie, 'user-agent': UA_DESKTOP }; }
     if (!out.image && tp.cover) out.image = tp.cover;
-    try { const sp = await tiktokSpoken(u, tp.html); out.spoken = sp.text; if (!out.text.length && sp.desc) out.text.push(sp.desc); } catch (e) {}
+    try { const sp = await tiktokSpoken(read, tp.html); out.spoken = sp.text; if (!out.text.length && sp.desc) out.text.push(sp.desc); } catch (e) {}
     if (!out.text.length) { const p = await fetchText(u, UA_BOT); const d = meta(p.text, 'og:description') || meta(p.text, 'description'); if (d) out.text.push(d); out.image = out.image || meta(p.text, 'og:image'); }
   } else if (/instagram\.com$|instagr\.am$/i.test(host)) {
     out.source = 'instagram';
