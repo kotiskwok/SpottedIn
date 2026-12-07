@@ -358,7 +358,13 @@ const BOOK_RE = /\bhttps?:\/\/(?:[\w-]+\.)*(?:resy\.com|opentable\.[a-z.]{2,6}|e
 const bookingLinks = (post, notes) => { const all = [post.finalUrl || '', ...(post.text || []), notes || ''].join(' ').match(BOOK_RE) || [];
   return [...new Set(all.map(u => u.replace(/[.,!?]+$/, '')))].slice(0, 12); };
 
-async function askClaude({ post, notes, transcript, frames, categories, neighborhoods, withImage, city }) {
+// Second pass when the post, its photos and what's said name no place: search the web with the post's clues.
+// (Comments can't be read: Instagram, TikTok and Threads show logged-out visitors only the comment count.)
+const SEARCH_NOTE = `
+
+A first read of this post found no named place. Now use web_search to work out which specific place it is, from every clue in the post: the area or street, the kind of food or shop, anything said or shown (signs, menus, cups, bags, receipts), "new", "famous in Korea", the creator's handle, hashtags. Search in the post's own language too (e.g. Cantonese for Hong Kong posts). Only save a place when the search clearly confirms it matches the clues; set confidence to medium or low, never high. If you can't confirm one, save an empty places list.`;
+
+async function askClaude({ post, notes, transcript, frames, categories, neighborhoods, withImage, city, search }) {
   const cats = (categories || []).map(c => `- ${c.id}: ${c.name}`).join('\n');
   const hoods = (neighborhoods || []).slice(0, 400).join(', ');
   const isMap = post.source === 'gmaps';
@@ -372,7 +378,8 @@ async function askClaude({ post, notes, transcript, frames, categories, neighbor
     bookingLinks(post, notes).length ? `Booking links in the post (match each to its place for booking_url):\n${bookingLinks(post, notes).join('\n')}` : ''
   ].filter(Boolean).join('\n\n');
   const content = [];
-  const many = withImage && post.images && post.images.length > 1 ? await photosB64(post.images) : [];
+  // Photos are downloaded once per read and reused by the web-search pass.
+  const many = withImage && post.images && post.images.length > 1 ? (post._photos || (post._photos = await photosB64(post.images))) : [];
   post.photosSent = many.length;
   if (many.length) many.forEach(b => content.push(b));
   else if (withImage && post.image) content.push({ type: 'image', source: { type: 'url', url: post.image } });
@@ -409,17 +416,34 @@ Rules:
 - Events count too: a pop-up, market, supper club or festival is saved at the place where it happens, with event filled in. Today is ${new Date().toISOString().slice(0, 10)}.
 - If the post names a place but not where it is, fill neighborhood and address from your own knowledge only when you are confident; otherwise null.
 - If nothing identifiable is mentioned, return an empty places list.
-Call save_places with the result.`, city) + OTHER_CITY(city) });
+Call save_places with the result.`, city) + OTHER_CITY(city) + (search ? SEARCH_NOTE : '') });
 
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 3000, tools: [withPostCity(localizeObj(TOOL, city))], tool_choice: { type: 'tool', name: 'save_places' }, messages: [{ role: 'user', content }] })
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const err = new Error((j.error && j.error.message) || ('AI request failed (' + r.status + ')')); err.status = r.status; throw err; }
-  const use = (j.content || []).find(b => b.type === 'tool_use');
-  return use ? use.input : { places: [], summary: '' };
+  const tool = withPostCity(localizeObj(TOOL, city));
+  const call = async (messages, tools, tool_choice) => {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 3000, tools, ...(tool_choice ? { tool_choice } : {}), messages })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const err = new Error((j.error && j.error.message) || ('AI request failed (' + r.status + ')')); err.status = r.status; throw err; }
+    return j;
+  };
+  if (!search) {
+    const j = await call([{ role: 'user', content }], [tool], { type: 'tool', name: 'save_places' });
+    const use = (j.content || []).find(b => b.type === 'tool_use');
+    return use ? use.input : { places: [], summary: '' };
+  }
+  // Web-search pass (same as Find What To Order in _order.js): the AI may search, then must call save_places.
+  const messages = [{ role: 'user', content }];
+  for (let turn = 0; turn < 3; turn++) {
+    const j = await call(messages, [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, tool]);
+    const use = (j.content || []).find(b => b.type === 'tool_use' && b.name === 'save_places');
+    if (use) return use.input;
+    messages.push({ role: 'assistant', content: j.content });
+    if (j.stop_reason !== 'pause_turn') messages.push({ role: 'user', content: 'Now call save_places (an empty places list if the search didn’t confirm a specific place).' });
+  }
+  return { places: [], summary: '' };
 }
 
 module.exports = async (req, res) => {
@@ -463,6 +487,11 @@ async function extractCore(body) {
     try { out = await askClaude({ ...args, withImage: true }); }
     catch (e) { if (post.image && e.status === 400) out = await askClaude({ ...args, withImage: false }); else throw e; }
     let places = (out.places || []).filter(p => p && p.name).slice(0, 12);
+    // Nothing named: search the web with the post's clues (not for Google Maps links, notes-only or empty reads).
+    if (!places.length && post.source !== 'gmaps' && (post.text.length || post.spoken || transcript || vSpoken || post.image) && Date.now() - t0 < 25000) {
+      try { const s2 = await askClaude({ ...args, withImage: true, search: true }); const found = (s2.places || []).filter(p => p && p.name).slice(0, 12);
+        if (found.length) { out = s2; places = found; out.searched = true; } } catch (e) { log('search-error', { error: String(e.message || e).slice(0, 200) }); }
+    }
     // Keep a booking link only if it really was in the post; a link pasted straight from a booking site goes on its one place.
     const links = bookingLinks(post, notes);
     places.forEach(p => { if (!p.booking_url || !links.includes(String(p.booking_url).replace(/[.,!?]+$/, ''))) p.booking_url = null; });
@@ -477,7 +506,7 @@ async function extractCore(body) {
     // A Google Maps pin decides by its coordinates (New Jersey is never NYC); otherwise the AI's answer.
     let postCity = post.pin ? cityAt(post.pin.lat, post.pin.lng) : CITIES[out.post_city] ? out.post_city : null;
     await Promise.all(places.filter(p => p.lat == null).map(p => pinPlace(p, CITIES[postCity || hereCity])));
-    log('done', { places: places.length, pinned: places.filter(p => p.lat != null).length, city: postCity || hereCity });
+    log('done', { searched: !!out.searched, places: places.length, pinned: places.filter(p => p.lat != null).length, city: postCity || hereCity });
     return [200, { places, city: postCity || hereCity, summary: out.summary || '', readable: post.text.length > 0, heard: !!(post.spoken || transcript || vSpoken), source: post.source,
       message: places.length ? '' : 'No specific places in this post. Add it by name instead.' }];
   } catch (e) {
