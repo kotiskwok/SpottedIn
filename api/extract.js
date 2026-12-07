@@ -193,9 +193,28 @@ async function readPost(url) {
   } else if (/threads\.(net|com)$/i.test(host)) {
     out.source = 'threads';
     const p = await fetchText(url, UA_BOT);
-    const d = meta(p.text, 'og:description') || meta(p.text, 'description'); if (d) out.text.push(d);
+    if (p.url) out.finalUrl = p.url.replace(/[?#].*$/, '');
     const t = meta(p.text, 'og:title'); if (t) out.author = t;
     out.image = meta(p.text, 'og:image');
+    // The post page no longer carries the post's text (no og:description). Its public embed does: the text and every
+    // photo and video of the post. Share links (threads.com/share/…) redirect to the post first.
+    const pm = (p.url || url).match(/threads\.(?:net|com)\/(@[\w.]+)\/post\/([A-Za-z0-9_-]+)/i) || (meta(p.text, 'og:url') || '').match(/threads\.(?:net|com)\/(@[\w.]+)\/post\/([A-Za-z0-9_-]+)/i);
+    if (pm) {
+      out.finalUrl = `https://www.threads.com/${pm[1]}/post/${pm[2]}`;
+      const e = await fetchText(out.finalUrl + '/embed', UA_BROWSER);
+      const bi = e.text.indexOf('<span class="BodyTextContainer">'), body = bi < 0 ? '' : e.text.slice(bi, e.text.indexOf('<div', bi));
+      if (body) out.text.push(decode(body.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').trim());
+      const media = e.text.slice(Math.max(0, e.text.indexOf('MediaContainer')));
+      const ok = u => /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u);
+      if (e.text.indexOf('MediaContainer') >= 0) {
+        out.images = [...new Set([...media.matchAll(/<img class="img" src="([^"]+)"[^>]*height="300"/g)].map(m => decode(m[1])))].filter(ok).slice(0, 12);
+        if (out.images.length) out.image = out.images[0];
+        // A post that is only video: watch the first one (frames for on-screen text, speech-to-text).
+        const v = (media.match(/<source src="([^"]+)"/) || [])[1];
+        if (v && !out.images.length && ok(decode(v))) { out.video = decode(v); out.videoSec = 0; }
+      }
+    }
+    if (!out.text.length) { const d = meta(p.text, 'og:description') || meta(p.text, 'description'); if (d) out.text.push(d); }
   } else {
     const p = await fetchText(url, UA_BROWSER);
     const t = meta(p.text, 'og:title') || decode((p.text.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '');
