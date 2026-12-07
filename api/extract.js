@@ -143,17 +143,20 @@ async function readPost(url) {
     let u = url;
     if (/^(vm|vt)\./i.test(host) || /\/t\//.test(url)) { const r = await fetchText(url, UA_BROWSER); if (r.url) u = r.url; }
     out.finalUrl = u;
-    const o = await fetchText('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u), UA_BROWSER);
+    // Photo posts (/photo/ID) come back empty from both oembed and the page; the same post read as /video/ID has
+    // the caption and every photo. Keep the link as shared, read it as a video link.
+    const read = u.replace(/\/photo\/(\d+)/, '/video/$1');
+    const o = await fetchText('https://www.tiktok.com/oembed?url=' + encodeURIComponent(read.replace(/[?#].*$/, '')), UA_BROWSER);
     if (o.ok) { try { const j = JSON.parse(o.text); if (j.title) out.text.push(j.title); out.author = j.author_name || j.author_unique_id || ''; out.image = j.thumbnail_url || ''; } catch (e) {} }
-    const tp = await tiktokPage(u);
-    if (tp.url && /\/(video|photo)\//.test(tp.url)) out.finalUrl = tp.url;
+    const tp = await tiktokPage(read);
+    if (tp.url && /\/(video|photo)\//.test(tp.url) && read === u) out.finalUrl = tp.url;
     if (tp.desc && !out.text.includes(tp.desc)) out.text.unshift(tp.desc);
     if (tp.poi) out.text.push('Location tag: ' + tp.poi);
     if (tp.author && !out.author) out.author = tp.author;
     if (tp.images && tp.images.length) { out.images = tp.images; out.image = out.image || tp.images[0]; }
     else if (tp.video) { out.video = tp.video; out.videoSec = tp.sec; out.videoHeaders = { referer: 'https://www.tiktok.com/', cookie: tp.cookie, 'user-agent': UA_DESKTOP }; }
     if (!out.image && tp.cover) out.image = tp.cover;
-    try { const sp = await tiktokSpoken(u, tp.html); out.spoken = sp.text; if (!out.text.length && sp.desc) out.text.push(sp.desc); } catch (e) {}
+    try { const sp = await tiktokSpoken(read, tp.html); out.spoken = sp.text; if (!out.text.length && sp.desc) out.text.push(sp.desc); } catch (e) {}
     if (!out.text.length) { const p = await fetchText(u, UA_BOT); const d = meta(p.text, 'og:description') || meta(p.text, 'description'); if (d) out.text.push(d); out.image = out.image || meta(p.text, 'og:image'); }
   } else if (/instagram\.com$|instagr\.am$/i.test(host)) {
     out.source = 'instagram';
@@ -168,7 +171,16 @@ async function readPost(url) {
       const k = e.text.indexOf('edge_sidecar_to_children');
       if (k >= 0) {
         const un = x => x.replace(/\\+\//g, '/').replace(/\\+u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&');
-        out.images = [...new Set([...e.text.slice(k).matchAll(/display_url\\*"\s*:\s*\\*"(https:.*?)\\*"/g)].map(m => un(m[1])))].filter(u => /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u)).slice(0, 12);
+        // Each photo comes in several sizes: take the one closest to 1080 wide (the AI shrinks anything bigger anyway),
+        // so a long carousel downloads and reads quickly. All photos up to 20 (the most the AI takes at full size).
+        const pick = n => {
+          const i = n.indexOf('display_resources'), list = i < 0 ? '' : n.slice(i, n.indexOf(']', i));
+          const sizes = [...list.matchAll(/\\*"src\\*"\s*:\s*\\*"(https:.*?)\\*"\s*,\s*\\*"config_width\\*"\s*:\s*(\d+)/g)].map(m => ({ u: m[1], w: +m[2] }));
+          const best = sizes.filter(r => r.w <= 1080).sort((a, b) => b.w - a.w)[0];
+          return best && best.w >= 640 ? best.u : (n.match(/display_url\\*"\s*:\s*\\*"(https:.*?)\\*"/) || [])[1];
+        };
+        const nodes = e.text.slice(k).split(/\\*"node\\*"\s*:/).slice(1).filter(n => /display_url/.test(n));
+        out.images = [...new Set(nodes.map(pick).filter(Boolean).map(un))].filter(u => /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u)).slice(0, 20);
         if (out.images.length && !out.image) out.image = out.images[0];
       } else if (/is_video\\*"\s*:\s*true/.test(e.text)) {
         // Reels: the places are often only said in the video or shown as text on screen, not in the caption.
@@ -181,9 +193,28 @@ async function readPost(url) {
   } else if (/threads\.(net|com)$/i.test(host)) {
     out.source = 'threads';
     const p = await fetchText(url, UA_BOT);
-    const d = meta(p.text, 'og:description') || meta(p.text, 'description'); if (d) out.text.push(d);
+    if (p.url) out.finalUrl = p.url.replace(/[?#].*$/, '');
     const t = meta(p.text, 'og:title'); if (t) out.author = t;
     out.image = meta(p.text, 'og:image');
+    // The post page no longer carries the post's text (no og:description). Its public embed does: the text and every
+    // photo and video of the post. Share links (threads.com/share/…) redirect to the post first.
+    const pm = (p.url || url).match(/threads\.(?:net|com)\/(@[\w.]+)\/post\/([A-Za-z0-9_-]+)/i) || (meta(p.text, 'og:url') || '').match(/threads\.(?:net|com)\/(@[\w.]+)\/post\/([A-Za-z0-9_-]+)/i);
+    if (pm) {
+      out.finalUrl = `https://www.threads.com/${pm[1]}/post/${pm[2]}`;
+      const e = await fetchText(out.finalUrl + '/embed', UA_BROWSER);
+      const bi = e.text.indexOf('<span class="BodyTextContainer">'), body = bi < 0 ? '' : e.text.slice(bi, e.text.indexOf('<div', bi));
+      if (body) out.text.push(decode(body.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').trim());
+      const media = e.text.slice(Math.max(0, e.text.indexOf('MediaContainer')));
+      const ok = u => /^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u);
+      if (e.text.indexOf('MediaContainer') >= 0) {
+        out.images = [...new Set([...media.matchAll(/<img class="img" src="([^"]+)"[^>]*height="300"/g)].map(m => decode(m[1])))].filter(ok).slice(0, 12);
+        if (out.images.length) out.image = out.images[0];
+        // A post that is only video: watch the first one (frames for on-screen text, speech-to-text).
+        const v = (media.match(/<source src="([^"]+)"/) || [])[1];
+        if (v && !out.images.length && ok(decode(v))) { out.video = decode(v); out.videoSec = 0; }
+      }
+    }
+    if (!out.text.length) { const d = meta(p.text, 'og:description') || meta(p.text, 'description'); if (d) out.text.push(d); }
   } else {
     const p = await fetchText(url, UA_BROWSER);
     const t = meta(p.text, 'og:title') || decode((p.text.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '');
@@ -237,7 +268,9 @@ const TOOL = {
             address: { type: ['string', 'null'], description: 'Street address or cross streets if stated or well known; otherwise null.' },
             price: { type: ['integer', 'null'], description: 'For restaurants/bars only: 1=$ (under $20), 2=$$ ($20-40), 3=$$$ ($40-80), 4=$$$$ ($80+) per person. Null if unknown.' },
             note: { type: 'string', description: 'One short line on why to go, taken from the post (the dishes go in must_order). Title Case Each Word, like the app’s style. Empty string if nothing useful.' },
+            note_zh: { type: 'string', description: 'The same note written in Hong Kong Cantonese (colloquial written Cantonese, Traditional Chinese characters, e.g. 「必食流心芝士撻」). Keep business and dish names that are normally said in English in English. Empty string if note is empty.' },
             must_order: { type: 'array', items: { type: 'string' }, description: 'The specific dishes, drinks or products the post says to get at THIS place, as named in the post (shown, said or written), most hyped first. Short names in Title Case, e.g. "Vodka Pizza", "Pistachio Croissant". Max 5. Empty if the post doesn’t single any out.' },
+            must_order_zh: { type: 'array', items: { type: 'string' }, description: 'The same items as must_order, same order, written the way a Hong Kong menu or Cantonese speaker would name them in Traditional Chinese (e.g. "菠蘿包", "凍檸茶"). Keep a name in English when that is how it is known.' },
             event: { type: ['object', 'null'], description: 'Only when the post is about a dated, one-off or limited-time happening at this place (a pop-up, market, supper club, festival, sample sale, opening party, holiday market, limited menu). Null for an ordinary place.',
               properties: {
                 name: { type: 'string', description: 'Short event name in Title Case, e.g. "Holiday Market", "Croissant Pop-Up". Not the place name.' },
@@ -249,7 +282,7 @@ const TOOL = {
             confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
             booking_url: { type: ['string', 'null'], description: 'This place’s reservation link (Resy, OpenTable, Tock, SevenRooms, Chope), copied exactly from the "Booking links in the post" list. Null if none there is for this place. Never make one up.' }
           },
-          required: ['name', 'category_id', 'neighborhood', 'address', 'price', 'note', 'must_order', 'event', 'confidence', 'booking_url']
+          required: ['name', 'category_id', 'neighborhood', 'address', 'price', 'note', 'note_zh', 'must_order', 'must_order_zh', 'event', 'confidence', 'booking_url']
         }
       },
       summary: { type: 'string', description: 'A few words on what the post is about.' }
@@ -325,7 +358,13 @@ const BOOK_RE = /\bhttps?:\/\/(?:[\w-]+\.)*(?:resy\.com|opentable\.[a-z.]{2,6}|e
 const bookingLinks = (post, notes) => { const all = [post.finalUrl || '', ...(post.text || []), notes || ''].join(' ').match(BOOK_RE) || [];
   return [...new Set(all.map(u => u.replace(/[.,!?]+$/, '')))].slice(0, 12); };
 
-async function askClaude({ post, notes, transcript, frames, categories, neighborhoods, withImage, city }) {
+// Second pass when the post, its photos and what's said name no place: search the web with the post's clues.
+// (Comments can't be read: Instagram, TikTok and Threads show logged-out visitors only the comment count.)
+const SEARCH_NOTE = `
+
+A first read of this post found no named place. Now use web_search to work out which specific place it is, from every clue in the post: the area or street, the kind of food or shop, anything said or shown (signs, menus, cups, bags, receipts), "new", "famous in Korea", the creator's handle, hashtags. Search in the post's own language too (e.g. Cantonese for Hong Kong posts). Only save a place when the search clearly confirms it matches the clues; set confidence to medium or low, never high. If you can't confirm one, save an empty places list.`;
+
+async function askClaude({ post, notes, transcript, frames, categories, neighborhoods, withImage, city, search }) {
   const cats = (categories || []).map(c => `- ${c.id}: ${c.name}`).join('\n');
   const hoods = (neighborhoods || []).slice(0, 400).join(', ');
   const isMap = post.source === 'gmaps';
@@ -339,7 +378,9 @@ async function askClaude({ post, notes, transcript, frames, categories, neighbor
     bookingLinks(post, notes).length ? `Booking links in the post (match each to its place for booking_url):\n${bookingLinks(post, notes).join('\n')}` : ''
   ].filter(Boolean).join('\n\n');
   const content = [];
-  const many = withImage && post.images && post.images.length > 1 ? await photosB64(post.images) : [];
+  // Photos are downloaded once per read and reused by the web-search pass.
+  const many = withImage && post.images && post.images.length > 1 ? (post._photos || (post._photos = await photosB64(post.images))) : [];
+  post.photosSent = many.length;
   if (many.length) many.forEach(b => content.push(b));
   else if (withImage && post.image) content.push({ type: 'image', source: { type: 'url', url: post.image } });
   (frames || []).forEach(b64 => content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }));
@@ -375,17 +416,34 @@ Rules:
 - Events count too: a pop-up, market, supper club or festival is saved at the place where it happens, with event filled in. Today is ${new Date().toISOString().slice(0, 10)}.
 - If the post names a place but not where it is, fill neighborhood and address from your own knowledge only when you are confident; otherwise null.
 - If nothing identifiable is mentioned, return an empty places list.
-Call save_places with the result.`, city) + OTHER_CITY(city) });
+Call save_places with the result.`, city) + OTHER_CITY(city) + (search ? SEARCH_NOTE : '') });
 
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 3000, tools: [withPostCity(localizeObj(TOOL, city))], tool_choice: { type: 'tool', name: 'save_places' }, messages: [{ role: 'user', content }] })
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const err = new Error((j.error && j.error.message) || ('AI request failed (' + r.status + ')')); err.status = r.status; throw err; }
-  const use = (j.content || []).find(b => b.type === 'tool_use');
-  return use ? use.input : { places: [], summary: '' };
+  const tool = withPostCity(localizeObj(TOOL, city));
+  const call = async (messages, tools, tool_choice) => {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 3000, tools, ...(tool_choice ? { tool_choice } : {}), messages })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const err = new Error((j.error && j.error.message) || ('AI request failed (' + r.status + ')')); err.status = r.status; throw err; }
+    return j;
+  };
+  if (!search) {
+    const j = await call([{ role: 'user', content }], [tool], { type: 'tool', name: 'save_places' });
+    const use = (j.content || []).find(b => b.type === 'tool_use');
+    return use ? use.input : { places: [], summary: '' };
+  }
+  // Web-search pass (same as Find What To Order in _order.js): the AI may search, then must call save_places.
+  const messages = [{ role: 'user', content }];
+  for (let turn = 0; turn < 3; turn++) {
+    const j = await call(messages, [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, tool]);
+    const use = (j.content || []).find(b => b.type === 'tool_use' && b.name === 'save_places');
+    if (use) return use.input;
+    messages.push({ role: 'assistant', content: j.content });
+    if (j.stop_reason !== 'pause_turn') messages.push({ role: 'user', content: 'Now call save_places (an empty places list if the search didn’t confirm a specific place).' });
+  }
+  return { places: [], summary: '' };
 }
 
 module.exports = async (req, res) => {
@@ -412,10 +470,15 @@ async function extractCore(body) {
   const hasLink = /^https?:\/\//i.test(url);
   if (!hasLink && !notes && !transcript && !frames.length) return [400, { error: 'Paste a link or pick a video first.' }];
 
+  const t0 = Date.now();
+  // One line per read in Vercel's runtime logs (no caption text or user info), so a post that fails can be traced.
+  const log = (what, extra) => { try { console.log('[extract] ' + JSON.stringify({ what, source: post.source, link: (post.finalUrl || '').replace(/[?#].*$/, '').slice(0, 120),
+    text: post.text.length, images: (post.images || []).length, photos: post.photosSent || 0, video: !!post.video, ms: Date.now() - t0, ...extra })); } catch (e) {} };
   const post = hasLink ? await readPost(url) : { source: transcript || frames.length ? 'video' : 'notes', text: [], image: '', author: '', finalUrl: '', spoken: '' };
   let vFrames = [], vSpoken = '';
   if (post.video && !transcript && !frames.length) { const w = await watchVideo(post.video, post.videoSec, post.videoHeaders).catch(() => null); if (w) { vFrames = w.frames; vSpoken = w.spoken; } }
   if (!post.text.length && !post.spoken && !post.image && !notes && !transcript && !frames.length) {
+    log('unreadable');
     return [200, { places: [], readable: false, source: post.source, message: 'Couldn’t read this post. Paste the caption into Notes and tap Fill again.' }];
   }
   try {
@@ -424,6 +487,11 @@ async function extractCore(body) {
     try { out = await askClaude({ ...args, withImage: true }); }
     catch (e) { if (post.image && e.status === 400) out = await askClaude({ ...args, withImage: false }); else throw e; }
     let places = (out.places || []).filter(p => p && p.name).slice(0, 12);
+    // Nothing named: search the web with the post's clues (not for Google Maps links, notes-only or empty reads).
+    if (!places.length && post.source !== 'gmaps' && (post.text.length || post.spoken || transcript || vSpoken || post.image) && Date.now() - t0 < 25000) {
+      try { const s2 = await askClaude({ ...args, withImage: true, search: true }); const found = (s2.places || []).filter(p => p && p.name).slice(0, 12);
+        if (found.length) { out = s2; places = found; out.searched = true; } } catch (e) { log('search-error', { error: String(e.message || e).slice(0, 200) }); }
+    }
     // Keep a booking link only if it really was in the post; a link pasted straight from a booking site goes on its one place.
     const links = bookingLinks(post, notes);
     places.forEach(p => { if (!p.booking_url || !links.includes(String(p.booking_url).replace(/[.,!?]+$/, ''))) p.booking_url = null; });
@@ -438,9 +506,11 @@ async function extractCore(body) {
     // A Google Maps pin decides by its coordinates (New Jersey is never NYC); otherwise the AI's answer.
     let postCity = post.pin ? cityAt(post.pin.lat, post.pin.lng) : CITIES[out.post_city] ? out.post_city : null;
     await Promise.all(places.filter(p => p.lat == null).map(p => pinPlace(p, CITIES[postCity || hereCity])));
+    log('done', { searched: !!out.searched, places: places.length, pinned: places.filter(p => p.lat != null).length, city: postCity || hereCity });
     return [200, { places, city: postCity || hereCity, summary: out.summary || '', readable: post.text.length > 0, heard: !!(post.spoken || transcript || vSpoken), source: post.source,
       message: places.length ? '' : 'No specific places in this post. Add it by name instead.' }];
   } catch (e) {
+    log('ai-error', { status: e.status || 0, error: String(e.message || e).slice(0, 300) });
     return [502, { error: 'AI couldn’t read it right now. ' + (e.message || 'Try Again') }];
   }
 }

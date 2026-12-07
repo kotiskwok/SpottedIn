@@ -52,6 +52,7 @@ module.exports = async (req, res, body, extractCore) => {
   try { [status, json] = await extractCore({ url, categories: cats, city: CITIES[info.city] ? info.city : 'nyc' }); } catch (e) {}
   const places = (json && Array.isArray(json.places) ? json.places : []).filter(p => p && p.name && isFinite(p.lat) && isFinite(p.lng));
   if (status !== 200 || !places.length) {
+    console.log('[share] failed ' + JSON.stringify({ status, found: (json && Array.isArray(json.places) ? json.places.length : 0), pinned: places.length, message: String((json && (json.message || json.error)) || '').slice(0, 200) }));
     await finish('failed', { message: (json && (json.message || json.error)) || '' });
     // The app still has the link and opens Add A Spot with it; just say so.
     await apnsSendAll(tokens, { aps: { alert: { title: 'Couldn’t Spot A Place In That', body: 'Open Spotted In to add it yourself.' }, sound: 'default', 'thread-id': 'share' }, job: info.job }, 'share-' + info.job).catch(() => {});
