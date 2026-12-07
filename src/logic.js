@@ -149,6 +149,10 @@ const photoErr=e=>e==='setup'?'Photos need one setup step. Run supabase/avatars.
 const GPHOTO={on:false};
 const placeImg=p=>!p?null:p.photo?p.photo:(GPHOTO.on&&p.name&&isFinite(p.lat)&&isFinite(p.lng)?API('/api/photo?q='+encodeURIComponent([p.name,p.address||p.area,CITIES[cityOf(p)].q].filter(Boolean).join(', '))+'&ll='+(+p.lat).toFixed(5)+','+(+p.lng).toFixed(5)+'&v=3'+(p.gid?'&id='+encodeURIComponent(p.gid):'')+(NATIVE?'&app=ios':'')):null);
 // What to order: a short list of dishes, drinks or products, typed as "Vodka Pizza, Tiramisu" in the Edit sheet.
+// In Cantonese the AI's notes and dishes come in Cantonese too (the server writes both; see note_zh in api/extract.js).
+const zhOn=()=>!!(window.I18N&&I18N.lang==='zh-HK');
+const aiNote=p=>(zhOn()&&p.note_zh)||p.note||'';
+const aiOrder=p=>zhOn()&&Array.isArray(p.must_order_zh)&&p.must_order_zh.length?p.must_order_zh:p.must_order;
 const orderList=t=>(Array.isArray(t)?t:String(t||'').split(/[,\n;·•]+/)).map(x=>String(x).trim().replace(/\s+/g,' ')).filter(x=>x.length>1).slice(0,6);
 const ORDER_TTL=30*864e5;
 const getWord=c=>{const n=(c&&c.name)||'';return /coffee|caf[eé]|bak|restaurant|bar\b|food|eat|dessert|tea|pizza|bagel/i.test(n)?'Order':/shop|store|grocer|market|boutique|book|vintage|thrift/i.test(n)?'Get':'Order';};
@@ -913,8 +917,8 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(res&&res[0]){const ll=[r5(+res[0].lat),r5(+res[0].lon)];if(!ao||km(ll,ao.c)<=3)return ll;}return null;}
   async aiApply(p,multi){const s=this.state,catOk=p.category_id&&s.cats.some(c=>c.id===p.category_id),area=this.aiArea(p.neighborhood);
     this.setForm({name:p.name||s.form.name,cat:catOk?p.category_id:s.form.cat,area:area||'auto',address:p.address||'',
-      note:s.form.note.trim()&&s.form.note.trim()!==(this._aiNote||'')?s.form.note:(p.note||''),reserve:p.booking_url||s.form.reserve||'',order:(s.form.order||'').trim()?s.form.order:orderList(p.must_order).join(', '),...(p.event&&p.event.name&&okDay(p.event.start_date)?{evN:p.event.name,evD1:p.event.start_date,evD2:okDay(p.event.end_date)?p.event.end_date:'',evTm:p.event.time||''}:{}),price:p.price&&p.price>=1&&p.price<=4?p.price:0,lat:null,lng:null});
-    this._aiNote=p.note||'';
+      note:s.form.note.trim()&&s.form.note.trim()!==(this._aiNote||'')?s.form.note:aiNote(p),reserve:p.booking_url||s.form.reserve||'',order:(s.form.order||'').trim()?s.form.order:orderList(aiOrder(p)).join(', '),...(p.event&&p.event.name&&okDay(p.event.start_date)?{evN:p.event.name,evD1:p.event.start_date,evD2:okDay(p.event.end_date)?p.event.end_date:'',evTm:p.event.time||''}:{}),price:p.price&&p.price>=1&&p.price<=4?p.price:0,lat:null,lng:null});
+    this._aiNote=aiNote(p);
     const ll=await this.aiLocate(p,area);
     if(this.state.form.name!==p.name)return;
     const exact=p.lat!=null&&!!ll;
@@ -928,7 +932,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       if(!ll&&area){const ao=areas().find(a=>a.name===area);ll=[r5(ao.c[0]+(Math.random()-.5)*.004),r5(ao.c[1]+(Math.random()-.5)*.004)];}
       if(!ll){skipped++;continue;}
       const cat=p.category_id&&this.state.cats.some(c=>c.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
-      made.push({id:'p'+Date.now()+made.length,name:p.name,cat,area:area||hoodAt(ll)||'Midtown',lat:ll[0],lng:ll[1],url,source:detect(url)||'manual',address:p.address||'',note:p.note||'',order:orderList(p.must_order),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:this.viaOf(url)});}
+      made.push({id:'p'+Date.now()+made.length,name:p.name,cat,area:area||hoodAt(ll)||'Midtown',lat:ll[0],lng:ll[1],url,source:detect(url)||'manual',address:p.address||'',note:aiNote(p),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:this.viaOf(url)});}
     if(s.addTarget&&made.length){const tid=s.addTarget;this.addStopsTo(tid,made,false,s.addTargetDay);this.setState({aiAdding:false,addOpen:false,addTarget:null,addTargetDay:0,tab:'lists',tripId:tid,tripView:'list',tripSel:null});
       this.toast(`Added ${made.length} ${made.length===1?'Spot':'Spots'} To The List`+(skipped?` · ${skipped} Couldn’t Be Found`:''));return;}
     const {here,there}=this.fileSpots(made);if(made.length)this.coachAfter(made[0].via);
@@ -997,7 +1001,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
   // and tick the spots to keep (sharePicks, the Review sheet), so a "10 best dumplings" video doesn't drop all ten.
   shareSpot(j,p,city,n){const cat=p.category_id&&this.state.cats.some(x=>x.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
     return {id:'p'+Date.now()+n,job:j.id,name:p.name,cat,area:(city===CUR.id&&(this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
-      address:p.address||'',note:p.note||'',order:orderList(p.must_order),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
+      address:p.address||'',note:aiNote(p),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
       reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:'share',city};}
   async takeShareJobs(){const c=NYCSync.client&&NYCSync.client();if(!c||this.state.auth!=='signedIn')return [];
     const {data,error}=await c.from('nyc_share_jobs').select('id,link,status,result,created_at').order('created_at');if(error||!data)return [];
@@ -1063,7 +1067,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.setState({orderBusy:id});let j=null,ok=false;
     try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),55000);
       const r=await fetch(API('/api/booking'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
-        body:JSON.stringify({kind:'order',name:p.name,address:p.address||'',area:p.area||'',city:cityOf(p),cat:(s.cats.find(c=>c.id===p.cat)||{}).name||'',note:p.note||''})});clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;this.plusHit(j);}catch(e){}
+        body:JSON.stringify({kind:'order',name:p.name,address:p.address||'',area:p.area||'',city:cityOf(p),cat:(s.cats.find(c=>c.id===p.cat)||{}).name||'',note:p.note||'',lang:zhOn()?'zh-HK':'en'})});clearTimeout(t);j=await r.json().catch(()=>null);ok=r.ok;this.plusHit(j);}catch(e){}
     if(!ok||!j){this.setState({orderBusy:null});this.toast((j&&j.error)||'Couldn’t look it up. Check your connection?');return;}
     const items=orderList(j.items||[]),t0=Date.now();
     this.setState(st=>({orderBusy:null,places:st.places.map(x=>x.id!==id?x:items.length?{...x,order:items,orderChk:null}:{...x,orderChk:{t:t0}})}));
@@ -1402,7 +1406,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         return {title:n===1?'Save This Spot?':'Pick Your Spots',sub:(src&&src!=='Website'?'From your '+src+' share':'From the post you shared')+(n>1?' · Found '+n+'. Untick any you don’t want.':'. Check it looks right.'),
           where:pk.city!==CUR.id&&ci?'These go on your '+ci.name+' map '+ci.emoji:'',multi:n>1,allLbl:pk.skip.length?'Tick All':'Untick All',onAll:()=>this.sharePickAll(),
           rows:pk.places.map((p,i)=>{const c=cat[p.category_id]||c0||{name:'Spot',color:'#A9ADC2'},on=!pk.skip.includes(i);
-            return {key:i,name:p.name,emoji:emo(c),bg:c.color,sub:[c.name,p.neighborhood].filter(Boolean).join(' · '),note:(p.note||'').trim(),order:orderList(p.must_order).slice(0,3).join(', '),on,onClick:()=>this.sharePickToggle(i)};}),
+            return {key:i,name:p.name,emoji:emo(c),bg:c.color,sub:[c.name,p.neighborhood].filter(Boolean).join(' · '),note:aiNote(p).trim(),order:orderList(aiOrder(p)).slice(0,3).join(', '),on,onClick:()=>this.sharePickToggle(i)};}),
           saveLbl:!k?'Skip This Post':n===1?'Save It':k===1?'Save 1 Spot':'Save '+k+' Spots',none:!k,onSave:()=>this.sharePickSave(),later:()=>this.sharePickLater(),more:s.sharePicks.length-1};})(),
       aiConfHigh:s.aiPlaces.length>0&&s.aiPlaces.every(p=>p.confidence==='high'),
       addMode:f.id?'name':(s.addMode||'link'),setAddMode:m=>this.setState({addMode:m}),aiReads:({tiktok:'CAPTION · COVER · SPOKEN WORDS',instagram:'CAPTION · COVER IMAGE',threads:'POST TEXT · IMAGE',gmaps:'NAME · ADDRESS · PIN',link:'PAGE TITLE · DESCRIPTION'})[fsrc]||'AUDIO · ON-SCREEN TEXT',srcShort:fsrc?(fsrc==='link'?'WEBSITE':fsrc==='gmaps'?'MAPS':SRC[fsrc].label.toUpperCase()):'',formId:f.id||null,

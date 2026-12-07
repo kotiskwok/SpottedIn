@@ -268,7 +268,9 @@ const TOOL = {
             address: { type: ['string', 'null'], description: 'Street address or cross streets if stated or well known; otherwise null.' },
             price: { type: ['integer', 'null'], description: 'For restaurants/bars only: 1=$ (under $20), 2=$$ ($20-40), 3=$$$ ($40-80), 4=$$$$ ($80+) per person. Null if unknown.' },
             note: { type: 'string', description: 'One short line on why to go, taken from the post (the dishes go in must_order). Title Case Each Word, like the app’s style. Empty string if nothing useful.' },
+            note_zh: { type: 'string', description: 'The same note written in Hong Kong Cantonese (colloquial written Cantonese, Traditional Chinese characters, e.g. 「必食流心芝士撻」). Keep business and dish names that are normally said in English in English. Empty string if note is empty.' },
             must_order: { type: 'array', items: { type: 'string' }, description: 'The specific dishes, drinks or products the post says to get at THIS place, as named in the post (shown, said or written), most hyped first. Short names in Title Case, e.g. "Vodka Pizza", "Pistachio Croissant". Max 5. Empty if the post doesn’t single any out.' },
+            must_order_zh: { type: 'array', items: { type: 'string' }, description: 'The same items as must_order, same order, written the way a Hong Kong menu or Cantonese speaker would name them in Traditional Chinese (e.g. "菠蘿包", "凍檸茶"). Keep a name in English when that is how it is known.' },
             event: { type: ['object', 'null'], description: 'Only when the post is about a dated, one-off or limited-time happening at this place (a pop-up, market, supper club, festival, sample sale, opening party, holiday market, limited menu). Null for an ordinary place.',
               properties: {
                 name: { type: 'string', description: 'Short event name in Title Case, e.g. "Holiday Market", "Croissant Pop-Up". Not the place name.' },
@@ -280,7 +282,7 @@ const TOOL = {
             confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
             booking_url: { type: ['string', 'null'], description: 'This place’s reservation link (Resy, OpenTable, Tock, SevenRooms, Chope), copied exactly from the "Booking links in the post" list. Null if none there is for this place. Never make one up.' }
           },
-          required: ['name', 'category_id', 'neighborhood', 'address', 'price', 'note', 'must_order', 'event', 'confidence', 'booking_url']
+          required: ['name', 'category_id', 'neighborhood', 'address', 'price', 'note', 'note_zh', 'must_order', 'must_order_zh', 'event', 'confidence', 'booking_url']
         }
       },
       summary: { type: 'string', description: 'A few words on what the post is about.' }
