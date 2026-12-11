@@ -209,13 +209,13 @@ window.NYCLists = NYCLists;
 
 // ---------------------------------------------------------------------------------------------
 // App behaviour for the Lists tab (mixed into the Component class from logic.js).
-const DAYC = ['#FF6B1A', '#1B3DB8', '#F45FA0', '#1F9D6B', '#7A4FD6', '#E8242C', '#0E9AA7'];
+const DAYC = ['#FF6B1A', '#2348D8', '#F45FA0', '#1F9D6B', '#7A4FD6', '#E8242C', '#0E9AA7'];
 const dayCol = d => d ? DAYC[(d - 1) % DAYC.length] : '#7A809C';
 const dayDate = (start, d) => { if (!start || !d) return ''; const t = new Date(start + 'T12:00:00'); if (isNaN(t)) return ''; t.setDate(t.getDate() + d - 1);
   return t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
 const dayName = (start, d) => d ? 'Day ' + d + (dayDate(start, d) ? ' · ' + dayDate(start, d) : '') : 'Not On A Day Yet';
 // Wallet cards: each list gets a palette color (in list order), a date range and a countdown.
-const WALLET = [['#F98DBE', '#F45FA0', '#D93F86', '#fff'], ['#FFE38F', '#FFC425', '#F5AE10', '#10183F'], ['#5C78E6', '#1B3DB8', '#142E92', '#fff'], ['#52C496', '#1F9D6B', '#16805A', '#fff'], ['#FFA26A', '#FF6B1A', '#E8561A', '#fff']];
+const WALLET = [['#F98DBE', '#F45FA0', '#D93F86', '#fff'], ['#FFE38F', '#FFB020', '#F5AE10', '#0F1430'], ['#5C78E6', '#2348D8', '#142E92', '#fff'], ['#52C496', '#1F9D6B', '#16805A', '#fff'], ['#FFA26A', '#FF6B1A', '#E8561A', '#fff']];
 const WSTEP = 44; // how much of each stacked card shows (62px tab, -18px overlap)
 // Boarding-pass wallet: a three-letter code per list (SON for "Sonia's Visit") and a barcode drawn from its id.
 const listCode = name => { const w = String(name || '').replace(/['’]s\b/gi, '').split(/[^A-Za-z0-9]+/).filter(x => x && !/^(the|a|an|my|our)$/i.test(x));
@@ -416,7 +416,7 @@ Object.assign(Component.prototype, {
 
   listVals() {
     const s = this.state, me = NYCLists.uid(), signedIn = s.auth === 'signedIn', t = this.tripCur(), perm = this.tripPerm(t);
-    const chip = (on, label, onClick, col) => ({ label, onClick, bg: on ? (col || C.navy) : '#fff', fg: on ? '#fff' : C.navy, border: on ? (col || C.navy) : 'rgba(16,24,63,.14)' });
+    const chip = (on, label, onClick, col) => ({ label, onClick, bg: on ? (col || C.navy) : '#fff', fg: on ? '#fff' : C.navy, border: on ? (col || C.navy) : 'rgba(15,20,48,.14)' });
     const who = tr => { const own = tr.owner === me, names = tr.members.map(m => m.name || 'Someone');
       if (own) return names.length ? 'With ' + (names.length > 2 ? names.slice(0, 2).join(', ') + ' + ' + (names.length - 2) : names.join(' & ')) : 'Just You So Far';
       return 'From ' + (tr.owner_name || 'A Friend'); };
@@ -577,7 +577,7 @@ Object.assign(Component.prototype, {
     let share = null; const shT = s.tripShareOpen === true ? t : s.tripShareOpen ? s.trips.find(x => x.id === s.tripShareOpen) : null;
     if (shT && this.tripPerm(shT).own) { const t = shT;
       const mode = t.share_list && t.share_map ? 'both' : t.share_map ? 'map' : 'list';
-      const opt = (m, title, sub) => ({ title, sub, on: mode === m, bg: mode === m ? C.blue : '#fff', fg: mode === m ? '#fff' : C.navy, subFg: mode === m ? '#DDE3FF' : '#4A5275', border: mode === m ? C.blue : 'rgba(16,24,63,.12)', onClick: () => this.setShare(t, m) });
+      const opt = (m, title, sub) => ({ title, sub, on: mode === m, bg: mode === m ? C.blue : '#fff', fg: mode === m ? '#fff' : C.navy, subFg: mode === m ? '#DDE3FF' : '#4A5275', border: mode === m ? C.blue : 'rgba(15,20,48,.12)', onClick: () => this.setShare(t, m) });
       share = { name: t.name,
         opts: [opt('list', 'Just This List', 'They Can Add, Sort And Remove Spots On It'), opt('map', 'Just My Map', 'They Can Look Around All Your Saved Spots — View Only'), opt('both', 'Both', 'The List To Plan Together, Plus A Look At Your Map')],
         link: this.inviteLink(t), share: () => this.shareInvite(t), copy: () => this.copyInvite(t), canNativeShare: !!navigator.share,
@@ -602,7 +602,7 @@ Object.assign(Component.prototype, {
         dropNote: dropped ? dropped + (dropped === 1 ? ' Spot Moves' : ' Spots Move') + ' Back To “Not On A Day Yet”.' : '',
         start, onStart: e => this.setState({ tripEditStart: e.target.value }),
         range: start ? dayDate(start, 1) + (days > 1 ? ' – ' + last : '') : 'Optional — Adds Dates To Each Day.',
-        saveBg: (!perm.own || (s.tripEditName || '').trim()) ? C.orange : '#A9ADC2',
+        saveBg: (!perm.own || (s.tripEditName || '').trim()) ? C.blue : '#A9ADC2',
         save: () => {
           const nm = toTitle((s.tripEditName || '').trim());
           if (perm.own && !nm) { this.toast('Give the list a name first.'); return; }
@@ -636,7 +636,7 @@ Object.assign(Component.prototype, {
 
     const newTrip = s.newTripOpen ? { name: s.newTripName || '', onName: e => this.setState({ newTripName: e.target.value }), needMe: !NYCSync.displayName(), me: s.newTripMe || '', onMe: e => this.setState({ newTripMe: e.target.value }),
       dayChips: [0, 1, 2, 3, 4, 5].map(n => chip((s.newTripDays || 0) === n, n ? String(n) : 'No Days', () => this.setState({ newTripDays: n }))), start: s.newTripStart || '', onStart: e => this.setState({ newTripStart: e.target.value }),
-      showStart: !!s.newTripDays, btn: s.newTripBusy ? 'Making It…' : s.newTripAddPid ? 'Make List & Add Spot' : 'Make The List', btnBg: (s.newTripName || '').trim() ? C.orange : '#A9ADC2', create: () => this.createTrip(),
+      showStart: !!s.newTripDays, btn: s.newTripBusy ? 'Making It…' : s.newTripAddPid ? 'Make List & Add Spot' : 'Make The List', btnBg: (s.newTripName || '').trim() ? C.blue : '#A9ADC2', create: () => this.createTrip(),
       close: () => this.setState({ newTripOpen: false, newTripAddPid: null }) } : null;
 
     const ji = s.joinInfo;

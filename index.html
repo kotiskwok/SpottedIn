@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Spotted In</title>
-<meta name="theme-color" content="#FFF3DF">
+<meta name="theme-color" content="#F4F6FA">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Spotted In">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -14,17 +14,17 @@
 <meta name="description" content="Spotted In: save the NYC restaurants, cafes and cute shops you spot on TikTok and Instagram, and plan where to go.">
 <link rel="stylesheet" href="/vendor/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <!-- Friend badge sticker fonts, cut down to the letters the stickers use. -->
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Josefin+Sans:wght@700&family=Lobster&family=Nunito:wght@900&family=Permanent+Marker&family=Roboto+Slab:wght@800;900&family=Rubik:wght@800;900&family=Shantell+Sans:wght@700;800&family=Space+Mono:wght@700&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20.%2C%26%27-%C2%B7&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&family=Baloo+2:wght@800&family=Josefin+Sans:wght@700&family=Lobster&family=Nunito:wght@900&family=Permanent+Marker&family=Roboto+Slab:wght@800;900&family=Rubik:wght@800;900&family=Shantell+Sans:wght@700;800&family=Space+Mono:wght@700&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20.%2C%26%27-%C2%B7&display=swap" rel="stylesheet">
 <style>
-/* Design tokens: the "NYC List v2" colors in the V5 glass look (deep frosted panels over Apple Maps and soft cream glows). Light by default; the dark variant below is switched by data-theme (Your Account → Appearance). */
-:root{--blue:#1B3DB8;--navy:#10183F;--orange:#FF6B1A;--yellow:#FFC425;--cream:#FFF3DF;--st:46px;--sb:0px;color-scheme:light;
+/* Design tokens: the "Cobalt Glass" brand (Dec 2026): cobalt, ink, frost and sun, Inter type, frosted panels over a plain frost backdrop. Light by default; the dark variant below is switched by data-theme (Your Account → Appearance). */
+:root{--blue:#2348D8;--navy:#0F1430;--orange:#FF6B1A;--yellow:#FFB020;--cream:#F4F6FA;--st:46px;--sb:0px;color-scheme:light;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  /* Soft cream backdrop with faint orange, pink, blue and yellow glows behind the non-map screens, so the glass has color to frost. */
-  --bgfx:radial-gradient(60% 34% at 0% 0%,rgba(255,107,26,.2),rgba(255,107,26,0) 70%),radial-gradient(60% 34% at 100% 30%,rgba(244,95,160,.18),rgba(244,95,160,0) 70%),radial-gradient(70% 40% at 0% 72%,rgba(27,61,184,.14),rgba(27,61,184,0) 70%),radial-gradient(60% 34% at 100% 100%,rgba(255,196,37,.22),rgba(255,196,37,0) 70%),#FFF3DF}
+  /* Plain frost backdrop with one faint cobalt glow at the top behind the non-map screens. */
+  --bgfx:radial-gradient(90% 38% at 50% 0%,rgba(35,72,216,.09),rgba(35,72,216,0) 70%),#F4F6FA}
 :root[data-theme="dark"]{color-scheme:dark;--navy:#EEF0FA;--cream:#0E1433;
-  --bgfx:radial-gradient(60% 34% at 0% 0%,rgba(255,107,26,.16),rgba(255,107,26,0) 70%),radial-gradient(60% 34% at 100% 30%,rgba(244,95,160,.13),rgba(244,95,160,0) 70%),radial-gradient(70% 40% at 0% 72%,rgba(27,61,184,.32),rgba(27,61,184,0) 70%),radial-gradient(60% 34% at 100% 100%,rgba(255,196,37,.1),rgba(255,196,37,0) 70%),#0E1433}
+  --bgfx:radial-gradient(90% 38% at 50% 0%,rgba(35,72,216,.22),rgba(35,72,216,0) 70%),#0E1433}
 :root[data-theme="dark"] body{background:#0E1433}
 :root[data-theme="dark"] a{color:#8FA6FF}
 :root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#7C83A3}
@@ -32,12 +32,12 @@
 :root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--blue);font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:var(--navy)}
-a{color:var(--blue)}a:hover{color:var(--orange)}
+body{margin:0;background:#E6EAF2;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:var(--navy)}
+a{color:var(--blue)}a:hover{color:var(--navy)}
 button{font-family:inherit}
 input::placeholder,textarea::placeholder{color:#8A8FA8}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-.leaflet-container{font-family:'Archivo',sans-serif}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.leaflet-container{font-family:'Inter',sans-serif}
 .noscroll{scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .noscroll::-webkit-scrollbar{display:none}
 /* Scrolling panels: their rows keep their size instead of being squeezed to fit. */
@@ -77,7 +77,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* Glass buttons squish a little when pressed. */
 .lg{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
 button.lg:active{transform:scale(.95)}
-.fld:focus-within{border-color:var(--blue)!important;box-shadow:0 0 0 4px rgba(27,61,184,.12)}
+.fld:focus-within{border-color:var(--blue)!important;box-shadow:0 0 0 4px rgba(35,72,216,.12)}
 .fld input:focus-visible{outline:none}
 .ai-bar{position:relative;overflow:hidden}
 .ai-bar::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;border-radius:3px;background:var(--orange);animation:aibar 1.4s ease-in-out infinite}
@@ -85,8 +85,8 @@ button.lg:active{transform:scale(.95)}
 .emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;line-height:1;font-style:normal}
 
 /* Desktop: the app sits in the phone frame from the design. */
-.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px 12px;background:var(--blue)}
-.device{position:relative;width:390px;max-width:100%;height:844px;border-radius:54px;background:var(--navy);padding:10px;box-shadow:0 30px 80px rgba(5,10,40,.5)}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px 12px;background:#E6EAF2}
+.device{position:relative;width:390px;max-width:100%;height:844px;border-radius:54px;background:var(--navy);padding:10px;box-shadow:0 30px 80px rgba(15,20,48,.22)}
 .screen{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:var(--bgfx)}
 .statusbar{position:absolute;top:0;left:0;right:0;height:46px;z-index:1200;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0;font-weight:700;font-size:15px;color:var(--navy);pointer-events:none}
 

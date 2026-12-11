@@ -16,7 +16,7 @@ const FR_LINK = 'nycList.friend';
 } catch (e) {} })();
 const frPending = () => { try { return localStorage.getItem(FR_LINK) || ''; } catch (e) { return ''; } };
 const frClear = () => { try { localStorage.removeItem(FR_LINK); } catch (e) {} };
-const FR_COLS = ['#F45FA0', '#1B3DB8', '#1F9D6B', '#7A4FD6', '#FF6B1A', '#0E9AA7', '#E5402B'];
+const FR_COLS = ['#F45FA0', '#2348D8', '#1F9D6B', '#7A4FD6', '#FF6B1A', '#0E9AA7', '#E5402B'];
 const frCol = id => { let h = 0; String(id || '').split('').forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) | 0; }); return FR_COLS[Math.abs(h) % FR_COLS.length]; };
 const frFirst = n => (String(n || '').trim().split(/\s+/)[0]) || 'A Friend';
 const addedAt = p => p.at || ((/^p(\d{13})/.exec(p.id || '') || [])[1] ? +(/^p(\d{13})/.exec(p.id)[1]) : 0);

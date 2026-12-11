@@ -4,13 +4,13 @@
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#FFF3DF",
+    "backgroundColor": "#F4F6FA",
     "scheme": "Spotted In"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 600,
-      "backgroundColor": "#1B3DB8",
+      "backgroundColor": "#2348D8",
       "showSpinner": false
     },
     "StatusBar": {
@@ -28,6 +28,6 @@
     }
   },
   "android": {
-    "backgroundColor": "#FFF3DF"
+    "backgroundColor": "#F4F6FA"
   }
 }
