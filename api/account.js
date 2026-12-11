@@ -1,4 +1,5 @@
 // POST /api/account  Account things that need the server, in one function (Vercel's plan allows 12).
+//   /api/pay → ?pay=1 (vercel.json rewrite): paid lists and their Stripe webhook, see _pay.js.
 //   ?do=delete (also reached at /api/delete-account by a vercel.json rewrite) → Delete My Account, see _delete.js.
 //   { action: 'plus' } → Spotted In Plus status: { plus, used, limit, lists, enforce, web, … } (see _plus.js).
 //   { action: 'notify', trip, names: ['Lucali', …], day? } → tells everyone else on a shared list, with an iPhone
@@ -61,6 +62,8 @@ async function notify(req, res, user, body) {
 }
 
 module.exports = async (req, res) => {
+  // Paid lists (/api/pay, rewritten here by vercel.json): see _pay.js. Checked first: its Stripe webhook needs the raw body.
+  if (new URL(req.url, 'http://x').searchParams.get('pay') === '1') return require('./_pay')(req, res);
   if (cors(req, res)) return;
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
   const user = await requireUser(req, res);

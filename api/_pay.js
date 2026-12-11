@@ -1,4 +1,4 @@
-// POST /api/pay  Paid lists: creators sell a list, buyers pay with Stripe. See supabase/paid-lists.sql.
+// POST /api/pay  (rewritten to /api/account?pay=1, because Vercel's plan allows 12 functions)  Paid lists: creators sell a list, buyers pay with Stripe. See supabase/paid-lists.sql.
 //   { action: 'creator' }            → { setup, ready, fee, plus, sales, earned } the signed-in creator's status (refreshes from Stripe)
 //   { action: 'onboard' }            → { url } Stripe's hosted page to set up payouts (makes the Stripe account the first time)
 //   { action: 'dashboard' }          → { url } the creator's Stripe Express dashboard (payouts, refunds)

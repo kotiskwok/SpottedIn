@@ -115,6 +115,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/pay",
+      "destination": "/api/account?pay=1"
+    },
+    {
       "source": "/api/geocode",
       "destination": "/api/places?geo=1"
     },
