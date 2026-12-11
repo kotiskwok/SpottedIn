@@ -223,62 +223,62 @@ function PlusSheet(v) {
     <div style=${S('display:flex;align-items:center;gap:12px')}>
       <span style=${S(`width:38px;height:38px;flex:none;border-radius:50%;background:${tintOf(col)};color:${inkOf(col)};display:flex;align-items:center;justify-content:center`)}>${Ico(icon, 19, 'currentColor', 2.2)}</span>
       <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
-        <span style=${S('font-size:15px;font-weight:800')}>${title}</span>
+        <span style=${S('font-size:15px;font-weight:600')}>${title}</span>
         <span style=${S('font-size:12px;font-weight:600;color:#6A7090')}>${sub}</span>
       </span>
     </div>`;
   const small = 'font-size:11.5px;line-height:1.45;font-weight:600;color:#6A7090;text-align:center';
   return html`
-  <div role="dialog" aria-modal="true" aria-label="Spotted In Plus" onClick=${x.close} style=${S('position:absolute;inset:0;z-index:1080;background:rgba(16,24,63,.3);display:flex;flex-direction:column;justify-content:flex-end')}>
+  <div role="dialog" aria-modal="true" aria-label="Spotted In Plus" onClick=${x.close} style=${S('position:absolute;inset:0;z-index:1080;background:rgba(15,20,48,.3);display:flex;flex-direction:column;justify-content:flex-end')}>
     <div class="lg" onClick=${e => e.stopPropagation()} style=${S(`max-height:92%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
       ${Grab()}
       <div class="noscroll" style=${S(`flex:1;min-height:0;overflow-y:auto;padding:12px 18px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
         <div style=${S('display:flex;align-items:flex-start;justify-content:space-between;gap:10px')}>
           <div style=${S('display:flex;flex-direction:column;gap:6px')}>
-            <span style=${S('align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;background:#FFC425;color:#10183F;font-size:11px;font-weight:900;letter-spacing:.06em;display:flex;align-items:center')}>PLUS</span>
-            <div style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:28px;line-height:1.02;color:#1B3DB8')}>${x.on ? 'You’re On Plus' : 'Spotted In '}<span style=${S('font-weight:300')}>${x.on ? '' : 'Plus'}</span></div>
+            <span style=${S('align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;background:#FFB020;color:#0F1430;font-size:11px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center')}>PLUS</span>
+            <div style=${S('font-weight:700;font-size:28px;line-height:1.02;color:#2348D8')}>${x.on ? 'You’re On Plus' : 'Spotted In '}<span style=${S('font-weight:400')}>${x.on ? '' : 'Plus'}</span></div>
           </div>
-          <button onClick=${x.close} style=${S('flex:none;height:38px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>${x.on ? 'Done' : 'Not Now'}</button>
+          <button onClick=${x.close} style=${S('flex:none;height:38px;padding:0 16px;border-radius:999px;border:0;background:#0F1430;color:#fff;font-weight:600;font-size:14px;cursor:pointer')}>${x.on ? 'Done' : 'Not Now'}</button>
         </div>
-        ${x.why && html`<div style=${S('font-size:14px;line-height:1.4;font-weight:700;color:#10183F')}>${Lines(x.why)}</div>`}
+        ${x.why && html`<div style=${S('font-size:14px;line-height:1.4;font-weight:700;color:#0F1430')}>${Lines(x.why)}</div>`}
         <div style=${S(`${ROW};border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px`)}>
           ${perk('M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z', '#7A4FD6', 'Unlimited AI Reads', 'Every TikTok, reel and video, read for you.')}
-          ${perk('M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', '#1B3DB8', 'Unlimited Lists', 'A list for every trip, friend and craving.')}
+          ${perk('M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', '#2348D8', 'Unlimited Lists', 'A list for every trip, friend and craving.')}
           ${perk('M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z', '#FF6B1A', 'Keeps Spotted In Going', 'Helps pay for the maps, photos and AI.')}
         </div>
         ${x.meter && html`<div style=${S('font-size:12.5px;font-weight:700;color:#4A5275;text-align:center')}>${x.meter}</div>`}
         ${x.on ? html`
           <div style=${S('background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px')}>
             <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>${x.gift ? 'Plus Is On Us' : x.renews ? 'Renews' : 'Ends'}</span>
-            <span style=${S('font-weight:800;font-size:15px')}>${x.gift ? (x.until ? 'Until ' + x.until : 'No end date. Enjoy!') : (x.until || 'Active')}</span>
+            <span style=${S('font-weight:600;font-size:15px')}>${x.gift ? (x.until ? 'Until ' + x.until : 'No end date. Enjoy!') : (x.until || 'Active')}</span>
           </div>
-          ${x.manage && html`<a href=${x.manage} target="_blank" rel="noopener" style=${S('height:46px;border-radius:999px;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;text-decoration:none')}>Manage Subscription</a>`}`
-        : x.loadingOffer ? html`<div class="ai-busy" style=${S('height:56px;border-radius:18px;background:rgba(16,24,63,.06);display:flex;align-items:center;justify-content:center;font-weight:800;color:#4A5275')}>Getting Prices…</div>`
+          ${x.manage && html`<a href=${x.manage} target="_blank" rel="noopener" style=${S('height:46px;border-radius:999px;background:rgba(15,20,48,.07);color:#0F1430;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;text-decoration:none')}>Manage Subscription</a>`}`
+        : x.loadingOffer ? html`<div class="ai-busy" style=${S('height:56px;border-radius:18px;background:rgba(15,20,48,.06);display:flex;align-items:center;justify-content:center;font-weight:600;color:#4A5275')}>Getting Prices…</div>`
         : x.soon ? html`<div style=${S('background:#fff;border-radius:18px;padding:16px;text-align:center;font-size:14px;font-weight:700;color:#4A5275')}>${Lines('Plus is almost here.\nCheck back soon.')}</div>`
         : html`
           ${x.native && html`<div role="radiogroup" aria-label="Plan" style=${S('display:flex;flex-direction:column;gap:8px')}>
-            ${x.plans.map(pl => html`<button key=${pl.key} role="radio" aria-checked=${pl.on} onClick=${pl.pick} style=${S(`position:relative;min-height:62px;border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:12px;font-family:inherit;text-align:left;cursor:pointer;color:#10183F;background:#FFFFFF;border:${pl.on ? '2.5px solid #FF6B1A' : '1.5px solid rgba(16,24,63,.12)'}`)}>
-              <span style=${S(`width:22px;height:22px;flex:none;border-radius:50%;border:2px solid ${pl.on ? '#FF6B1A' : 'rgba(16,24,63,.25)'};display:flex;align-items:center;justify-content:center`)}>${pl.on && html`<span style=${S('width:11px;height:11px;border-radius:50%;background:#FF6B1A')}></span>`}</span>
+            ${x.plans.map(pl => html`<button key=${pl.key} role="radio" aria-checked=${pl.on} onClick=${pl.pick} style=${S(`position:relative;min-height:62px;border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:12px;font-family:inherit;text-align:left;cursor:pointer;color:#0F1430;background:#FFFFFF;border:${pl.on ? '2.5px solid #FF6B1A' : '1.5px solid rgba(15,20,48,.12)'}`)}>
+              <span style=${S(`width:22px;height:22px;flex:none;border-radius:50%;border:2px solid ${pl.on ? '#FF6B1A' : 'rgba(15,20,48,.25)'};display:flex;align-items:center;justify-content:center`)}>${pl.on && html`<span style=${S('width:11px;height:11px;border-radius:50%;background:#FF6B1A')}></span>`}</span>
               <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
-                <span style=${S('font-size:15px;font-weight:900')}>${pl.price}</span>
+                <span style=${S('font-size:15px;font-weight:700')}>${pl.price}</span>
                 <span style=${S('font-size:12px;font-weight:700;color:#6A7090')}>${pl.note}</span>
               </span>
-              ${pl.badge && html`<span style=${S('flex:none;height:24px;padding:0 9px;border-radius:999px;background:#1B3DB8;color:#FFFFFF;font-size:11px;font-weight:900;display:flex;align-items:center')}>${pl.badge}</span>`}
+              ${pl.badge && html`<span style=${S('flex:none;height:24px;padding:0 9px;border-radius:999px;background:#2348D8;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center')}>${pl.badge}</span>`}
             </button>`)}
           </div>`}
           ${!x.native && html`<div style=${S('font-size:13px;font-weight:700;color:#4A5275;text-align:center')}>${PLUS_COPY.yearly} a year (just ${PLUS_COPY.yearlyPerMonth} a month) or ${PLUS_COPY.monthly} a month.</div>`}
-          <button onClick=${x.buy} class=${x.btn === 'One Sec…' ? 'ai-busy' : ''} style=${S('height:56px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 10px 22px rgba(255,107,26,.3)')}>${x.btn}</button>
-          ${x.paying && html`<button onClick=${x.checkPaid} style=${S('height:46px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${x.checking ? 'Checking…' : 'I Paid. Turn On Plus'}</button>`}`}
+          <button onClick=${x.buy} class=${x.btn === 'One Sec…' ? 'ai-busy' : ''} style=${S('height:56px;border-radius:999px;border:0;background:#2348D8;color:#FFFFFF;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 10px 22px rgba(255,107,26,.3)')}>${x.btn}</button>
+          ${x.paying && html`<button onClick=${x.checkPaid} style=${S('height:46px;border-radius:999px;border:0;background:#0F1430;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer')}>${x.checking ? 'Checking…' : 'I Paid. Turn On Plus'}</button>`}`}
         ${x.invite.code && html`
         <div style=${S('background:#fff;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px')}>
           <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:10px')}>
-            <span style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:19px;color:#1B3DB8')}>Give 3, Get 3</span>
-            ${x.invite.invited > 0 && html`<span style=${S('font-size:11.5px;font-weight:800;color:#1F9D6B')}>${x.invite.invited} Joined</span>`}
+            <span style=${S('font-weight:700;font-size:19px;color:#2348D8')}>Give 3, Get 3</span>
+            ${x.invite.invited > 0 && html`<span style=${S('font-size:11.5px;font-weight:600;color:#1F9D6B')}>${x.invite.invited} Joined</span>`}
           </div>
           <span style=${S('font-size:12.5px;line-height:1.4;font-weight:600;color:#4A5275')}>${Lines('Friends who join with your code get 3 extra AI reads.\nSo do you, every time.')}</span>
           <div style=${S('display:flex;gap:8px;align-items:center')}>
-            <span style=${S(`flex:1;height:46px;border-radius:14px;border:1.5px dashed rgba(27,61,184,.35);background:rgba(27,61,184,.06);color:#1B3DB8;${MONO};font-size:20px;font-weight:800;letter-spacing:.18em;display:flex;align-items:center;justify-content:center`)}>${x.invite.code}</span>
-            <button onClick=${x.invite.share} style=${S('flex:none;height:46px;padding:0 18px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>Invite</button>
+            <span style=${S(`flex:1;height:46px;border-radius:14px;border:1.5px dashed rgba(35,72,216,.35);background:rgba(35,72,216,.06);color:#2348D8;${MONO};font-size:20px;font-weight:600;letter-spacing:.18em;display:flex;align-items:center;justify-content:center`)}>${x.invite.code}</span>
+            <button onClick=${x.invite.share} style=${S('flex:none;height:46px;padding:0 18px;border-radius:999px;border:0;background:#0F1430;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer')}>Invite</button>
           </div>
         </div>`}
         ${!x.on && html`
@@ -286,17 +286,17 @@ function PlusSheet(v) {
           <span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>Have A Code?</span>
           <div style=${S('display:flex;gap:8px')}>
             <input value=${x.redeem.draft} onInput=${x.redeem.onInput} placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" aria-label="Plus or invite code"
-              style=${S(`flex:1;min-width:0;height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;padding:0 14px;${MONO};font-size:15px;font-weight:700;letter-spacing:.08em`)}/>
-            <button type="submit" disabled=${x.redeem.busy} style=${S('flex:none;height:44px;padding:0 16px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${x.redeem.busy ? 'Checking…' : 'Use It'}</button>
+              style=${S(`flex:1;min-width:0;height:44px;border-radius:14px;border:1.5px solid rgba(15,20,48,.14);background:#FFFFFF;color:#0F1430;padding:0 14px;${MONO};font-size:15px;font-weight:700;letter-spacing:.08em`)}/>
+            <button type="submit" disabled=${x.redeem.busy} style=${S('flex:none;height:44px;padding:0 16px;border-radius:999px;border:0;background:#2348D8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer')}>${x.redeem.busy ? 'Checking…' : 'Use It'}</button>
           </div>
           ${x.redeem.msg && html`<span role="status" style=${S('font-size:12.5px;font-weight:700;color:#E8242C')}>${Lines(x.redeem.msg)}</span>`}
         </form>`}
         ${x.msg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C;text-align:center')}>${Lines(x.msg)}</div>`}
         ${!x.on && html`<div style=${S(small)}>${Lines(x.fine)}</div>`}
         <div style=${S(small + ';display:flex;justify-content:center;gap:14px;flex-wrap:wrap')}>
-          ${x.restore && !x.on && html`<button onClick=${x.restore} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:11.5px;font-weight:800;color:#1B3DB8;cursor:pointer')}>${x.restoring ? 'Restoring…' : 'Restore Purchases'}</button>`}
-          <a href=${x.terms} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Terms of Use</a>
-          <a href=${x.privacy} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Privacy Policy</a>
+          ${x.restore && !x.on && html`<button onClick=${x.restore} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:11.5px;font-weight:600;color:#2348D8;cursor:pointer')}>${x.restoring ? 'Restoring…' : 'Restore Purchases'}</button>`}
+          <a href=${x.terms} target="_blank" rel="noopener" style=${S('color:#2348D8;font-weight:600')}>Terms of Use</a>
+          <a href=${x.privacy} target="_blank" rel="noopener" style=${S('color:#2348D8;font-weight:600')}>Privacy Policy</a>
         </div>
       </div>
     </div>

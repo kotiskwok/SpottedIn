@@ -7,15 +7,13 @@
 <meta name="description" content="The rules for using Spotted In.">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
 <style>
-:root{--blue:#1B3DB8;--navy:#10183F;--orange:#FF6B1A;--yellow:#FFC425;--cream:#FFF3DF;color-scheme:light}
+:root{--blue:#2348D8;--navy:#0F1430;--orange:#FF6B1A;--yellow:#FFB020;--cream:#F4F6FA;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--cream);color:var(--navy);font:16px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--cream);color:var(--navy);font:16px/1.6 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:720px;margin:0 auto;padding:40px 16px 64px}
-.pill{display:inline-flex;flex-direction:column;align-items:center;background:var(--blue);border:2px solid var(--navy);border-radius:14px;padding:6px 14px 8px;box-shadow:0 4px 0 var(--navy);text-decoration:none}
-.word{color:var(--yellow);font-weight:900;font-size:24px;line-height:.95;letter-spacing:-.01em;font-stretch:condensed;text-shadow:1px 1px 0 #E5402B,2px 2px 0 #E5402B,3px 3px 0 #E5402B}
-.tag{margin-top:4px;background:var(--yellow);color:var(--blue);border-radius:4px;padding:1px 8px 2px;font-size:12px;font-weight:900;font-style:italic;line-height:1.1}
-h1{margin:28px 0 4px;font-size:clamp(30px,8vw,44px);line-height:1;font-weight:900;font-style:italic;color:var(--blue);letter-spacing:-.02em}
-h2{margin:32px 0 6px;font-size:20px;font-weight:800}
+.pill{display:inline-flex;text-decoration:none}
+h1{margin:28px 0 4px;font-size:clamp(30px,8vw,44px);line-height:1;font-weight:700;color:var(--blue);letter-spacing:-.02em}
+h2{margin:32px 0 6px;font-size:20px;font-weight:600}
 p,li{color:#2E3557}
 ul{padding-left:20px}
 a{color:var(--blue);font-weight:700}
@@ -25,7 +23,7 @@ a{color:var(--blue);font-weight:700}
 </head>
 <body>
 <main>
-  <a class="pill" href="/"><span class="word">SPOTTED</span><span class="tag">in</span></a>
+  <a class="pill" href="/" aria-label="Spotted In home"><span role="img" aria-label="Spotted In" style="display: inline-flex; align-items: center; gap: 6px; color: var(--navy); font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: -0.9px; white-space: nowrap"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" style="flex: none"><circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="5"></circle><circle cx="20" cy="20" r="4.5" fill="#2348D8"></circle></svg><span aria-hidden="true">spotted in</span></span></a>
   <h1>Terms of Use</h1>
   <p class="muted">Last updated November 21, 2026</p>
 
