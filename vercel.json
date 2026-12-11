@@ -133,6 +133,10 @@
     {
       "source": "/m/:slug",
       "destination": "/map.html"
+    },
+    {
+      "source": "/l/:slug",
+      "destination": "/list.html"
     }
   ]
 }
