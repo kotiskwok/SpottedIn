@@ -13,3 +13,9 @@ const island=(txt='Search Or Paste A Link',light)=>`<div class="abs" style="left
 /* Post-pin (from C) on navy, with A's blue line running through to it. */
 function MARK(s){return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#10183F"/><path d="M-4 74C20 74 28 50 50 50S82 30 104 30" stroke="#1B3DB8" stroke-width="8" fill="none"/><path d="M34 22h32a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H58L50 78l-8-10h-8a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10z" fill="#fff"/><circle cx="50" cy="45" r="9.5" fill="#FFC425"/></svg>`;}
 function MARK2(s){return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#1B3DB8"/><path d="M34 22h32a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H58L50 78l-8-10h-8a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10z" fill="#fff"/><circle cx="50" cy="45" r="9.5" fill="#FFC425"/></svg>`;}
+
+/* Verdict chips: straight pills that lead with a symbol, so they read without colour. */
+const VERDICT_ICON={'LOVED IT':'<svg viewBox="0 0 24 24" fill="#E5402B" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+ 'IT WAS FINE':'<svg viewBox="0 0 24 24" fill="none" stroke="#1B3DB8" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 12h10"/></svg>',
+ 'SKIP IT':'<svg viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'};
+addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.stk').forEach(el=>{const k=Object.keys(VERDICT_ICON).find(v=>el.textContent.trim().startsWith(v));if(k)el.insertAdjacentHTML('afterbegin',VERDICT_ICON[k]);}));
