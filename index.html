@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Spotted In</title>
-<meta name="theme-color" content="#FFF3DF">
+<meta name="theme-color" content="#F2F2F7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Spotted In">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -13,31 +13,32 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Spotted In: save the NYC restaurants, cafes and cute shops you spot on TikTok and Instagram, and plan where to go.">
 <link rel="stylesheet" href="/vendor/leaflet.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <!-- Friend badge sticker fonts, cut down to the letters the stickers use. -->
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Josefin+Sans:wght@700&family=Lobster&family=Nunito:wght@900&family=Permanent+Marker&family=Roboto+Slab:wght@800;900&family=Rubik:wght@800;900&family=Shantell+Sans:wght@700;800&family=Space+Mono:wght@700&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20.%2C%26%27-%C2%B7&display=swap" rel="stylesheet">
 <style>
-/* Design tokens: the "NYC List v2" colors in the V5 glass look (deep frosted panels over Apple Maps and soft cream glows). Light by default; the dark variant below is switched by data-theme (Your Account → Appearance). */
-:root{--blue:#1B3DB8;--navy:#10183F;--orange:#FF6B1A;--yellow:#FFC425;--cream:#FFF3DF;--st:46px;--sb:0px;color-scheme:light;
-  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  /* Soft cream backdrop with faint orange, pink, blue and yellow glows behind the non-map screens, so the glass has color to frost. */
-  --bgfx:radial-gradient(60% 34% at 0% 0%,rgba(255,107,26,.2),rgba(255,107,26,0) 70%),radial-gradient(60% 34% at 100% 30%,rgba(244,95,160,.18),rgba(244,95,160,0) 70%),radial-gradient(70% 40% at 0% 72%,rgba(27,61,184,.14),rgba(27,61,184,0) 70%),radial-gradient(60% 34% at 100% 100%,rgba(255,196,37,.22),rgba(255,196,37,0) 70%),#FFF3DF}
-:root[data-theme="dark"]{color-scheme:dark;--navy:#EEF0FA;--cream:#0E1433;
-  --bgfx:radial-gradient(60% 34% at 0% 0%,rgba(255,107,26,.16),rgba(255,107,26,0) 70%),radial-gradient(60% 34% at 100% 30%,rgba(244,95,160,.13),rgba(244,95,160,0) 70%),radial-gradient(70% 40% at 0% 72%,rgba(27,61,184,.32),rgba(27,61,184,0) 70%),radial-gradient(60% 34% at 100% 100%,rgba(255,196,37,.1),rgba(255,196,37,0) 70%),#0E1433}
-:root[data-theme="dark"] body{background:#0E1433}
+/* Island Line: Inter, kept in vendor/ so the app works offline. */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Design tokens: Island Line (round 3, direction E). Spotted In blue, navy and yellow on a flat system grey, with clear glass over the map. Light by default; the dark variant below is switched by data-theme (Your Account → Appearance). */
+:root{--blue:#1B3DB8;--navy:#10183F;--orange:#FF6B1A;--yellow:#FFC425;--cream:#F2F2F7;--st:46px;--sb:0px;color-scheme:light;
+  --mono:Inter,system-ui,sans-serif;--bg:#F2F2F7;
+  /* Island Line: a flat system grey behind the non-map screens, no colour glows. */
+  --bgfx:#F2F2F7;}
+:root[data-theme="dark"]{color-scheme:dark;--navy:#EEF0FA;--cream:#0B0E1A;--bg:#0B0E1A;
+  --bgfx:#0B0E1A;}
+:root[data-theme="dark"] body{background:#0B0E1A}
 :root[data-theme="dark"] a{color:#8FA6FF}
 :root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#7C83A3}
 :root[data-theme="dark"] .leaflet-container{background:#1A1F3A}
 :root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--blue);font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:var(--navy)}
+body{margin:0;background:var(--blue);font-family:Inter,system-ui,-apple-system,'Segoe UI','PingFang HK','Noto Sans HK',sans-serif;font-feature-settings:'cv11','ss03';letter-spacing:-.005em;-webkit-font-smoothing:antialiased;color:var(--navy)}
 a{color:var(--blue)}a:hover{color:var(--orange)}
 button{font-family:inherit}
 input::placeholder,textarea::placeholder{color:#8A8FA8}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-.leaflet-container{font-family:'Archivo',sans-serif}
+.leaflet-container{font-family:Inter,system-ui,sans-serif}
 .noscroll{scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .noscroll::-webkit-scrollbar{display:none}
 /* Scrolling panels: their rows keep their size instead of being squeezed to fit. */
@@ -68,11 +69,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fp-live{animation:fpLive 2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.fp-row,.fp-live{animation:none}}
 @media (prefers-reduced-motion:reduce){.fr-anim{animation:none!important}}
-.hov:hover{background:var(--cream)!important}
+.hov:hover{background:rgba(16,24,63,.05)!important}
 #root{height:100%}
 /* Computer layout (D3): the middle window passes clicks through except where a sheet is. */
 .desk-sheet>*{pointer-events:auto}
-.mono{font-family:var(--mono)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .acct>*{flex-shrink:0}
 /* Glass buttons squish a little when pressed. */
 .lg{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
@@ -92,10 +93,10 @@ button.lg:active{transform:scale(.95)}
 
 /* Phone (or a short window): the app fills the screen, no frame or fake status bar. */
 @media (max-width:520px),(max-height:760px){
-  body{background:var(--cream);overscroll-behavior:none}
+  body{background:var(--bg);overscroll-behavior:none}
   :root{--st:calc(env(safe-area-inset-top,0px) + 12px);--sb:max(0px,calc(env(safe-area-inset-bottom,0px) - 12px))}
   .stage{padding:0;height:100%;min-height:0;display:block}
-  .device{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:var(--cream)}
+  .device{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:var(--bg)}
   .screen{border-radius:0}
   .statusbar{display:none}
 }

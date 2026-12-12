@@ -1,11 +1,12 @@
 // Offline support: map data and libraries come from the cache first (they rarely change);
 // the page, app code and config always try the network first so updates arrive right away.
 // Requests to other sites (Supabase, Google Maps, fonts) are never touched.
-const CACHE = 'nyc-list-v156';
+const CACHE = 'nyc-list-v157';
 const CORE = ['/', '/index.html', '/config.js', '/manifest.webmanifest',
   '/src/runtime.js', '/src/i18n.js', '/src/lang-zh-hk.js', '/src/native.js', '/src/sync.js', '/src/video.js', '/src/logic.js', '/src/lists.js', '/src/friends.js', '/src/plus.js', '/src/account.js', '/src/view.js',
   '/vendor/react.production.min.js', '/vendor/react-dom.production.min.js', '/vendor/htm.umd.js',
   '/vendor/leaflet.js', '/vendor/leaflet.css', '/vendor/supabase.js', '/vendor/qrcode.js',
+  '/vendor/inter/inter-latin-wght-normal.woff2', '/vendor/inter/inter-latin-ext-wght-normal.woff2',
   '/data/nyc-map-data.js', '/data/nyc-subway-data.js', '/data/nyc-streets-data.js', '/data/city-data.js', '/data/nj-data.js'];
 
 self.addEventListener('install', e => {

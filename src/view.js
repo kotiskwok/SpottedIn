@@ -10,7 +10,7 @@ const THEME = { pref: (() => { try { return localStorage.getItem('nycList.theme'
 const _mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const applyTheme = () => { THEME.dark = THEME.pref === 'dark' || (THEME.pref === 'system' && !!(_mq && _mq.matches));
   document.documentElement.setAttribute('data-theme', THEME.dark ? 'dark' : 'light');
-  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', THEME.dark ? '#0E1433' : '#FFF3DF');
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', THEME.dark ? '#0B0E1A' : '#F2F2F7');
   try { window.NYCNative && NYCNative.statusBar && NYCNative.statusBar(THEME.dark); } catch (e) {} _css.clear(); };
 applyTheme();
 const _themeSubs = new Set();
@@ -20,7 +20,7 @@ window.setThemePref = pref => { THEME.pref = pref; try { localStorage.setItem('n
 if (_mq) { const onSys = () => { if (THEME.pref === 'system') { applyTheme(); _themeSubs.forEach(f => f()); } };
   _mq.addEventListener ? _mq.addEventListener('change', onSys) : _mq.addListener && _mq.addListener(onSys); }
 const DK_TEXT = { '#10183f': '#EEF0FA', '#4a5275': '#A3A9C6', '#3c4466': '#C9CDE2', '#6a7090': '#9CA2C0', '#8a8fa8': '#8E94B2', '#1b3db8': '#8FA6FF' };
-const DK_FILL = { '#ffffff': '#232B58', '#fff3df': '#0E1433', '#10183f': '#2E3C96', '#ffe2df': 'rgba(232,36,44,.2)', '#f2efe9': '#1A1F3A' };
+const DK_FILL = { '#ffffff': '#1C2033', '#fff3df': '#0B0E1A', '#f2f2f7': '#0B0E1A', '#10183f': '#2E3C96', '#ffe2df': 'rgba(232,36,44,.2)', '#f2efe9': '#1A1F3A' };
 const rgbaRe = /rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g;
 const darkVal = (k, v) => {
   if (typeof v !== 'string') return v;
@@ -41,6 +41,18 @@ const darkVal = (k, v) => {
   return v;
 };
 
+// Island Line restyle: one pass over every inline style, so the whole app follows the new look without
+// rewriting each screen. Inter only, no italics or condensed type, no heavy-plus-thin pairs, flat grey instead of cream.
+const ISL_W = { '900': '700', '800': '650', '200': '600', '300': '600', '100': '600' };
+const island = o => {
+  if (o.fontStyle === 'italic') o.fontStyle = 'normal';
+  if (o.fontWeight && ISL_W[String(o.fontWeight)]) o.fontWeight = ISL_W[String(o.fontWeight)];
+  if (o.fontStretch) delete o.fontStretch;
+  if (o.fontFamily && /mono/i.test(o.fontFamily)) { o.fontFamily = 'inherit'; o.fontVariantNumeric = 'tabular-nums'; }
+  if (o.letterSpacing && /^-[\d.]+px$/.test(o.letterSpacing) && parseFloat(o.letterSpacing) < -1.2) o.letterSpacing = '-.03em';
+  for (const k of ['background', 'backgroundColor', 'backgroundImage', 'borderColor', 'boxShadow', 'color']) if (typeof o[k] === 'string')
+    o[k] = o[k].replace(/#FFF3DF\b/gi, '#F2F2F7').replace(/rgba\(\s*255\s*,\s*243\s*,\s*223\s*,/g, 'rgba(242,242,247,');
+};
 // Inline CSS strings -> React style objects (cached).
 const S = str => {
   let o = _css.get(str); if (o) return o; o = {};
@@ -51,25 +63,27 @@ const S = str => {
   });
   // Glass look: plain white surfaces turn frosted. Use #FFFFFF where solid white is needed (e.g. on a colored button).
   if (o.background === '#fff') o.background = 'rgba(255,255,255,.66)';
+  island(o);
   if (THEME.dark) { const bg = String(o.background || o.backgroundColor || '').trim();
     // Text sitting on a colored fill (a yellow pill, a list's color card) keeps its own color.
-    const colored = /#[0-9a-f]{3,8}\b/i.test(bg) && !/^#(fff|ffffff|fff3df|10183f|f2efe9)$/i.test(bg);
+    const colored = /#[0-9a-f]{3,8}\b/i.test(bg) && !/^#(fff|ffffff|fff3df|f2f2f7|10183f|f2efe9)$/i.test(bg);
     for (const k in o) if (!(colored && (k === 'color' || k === 'caretColor'))) o[k] = darkVal(k, o[k]); }
   if (_css.size > 4000) _css.clear(); _css.set(str, o); return o;
 };
 // Offsets: the design was drawn under a 46px status bar with no home indicator.
 // --st is the top inset (46px in the desktop frame), --sb the bottom inset.
-const T = n => `calc(var(--st) + ${n - 46}px)`;
+// --tt: room for the Island Line tab capsule, set on the four tab screens only.
+const T = n => `calc(var(--st) + var(--tt,0px) + ${n - 46}px)`;
 const B = n => `calc(var(--sb) + ${n}px)`;
 
 // Glass: frosted panels over the map. GL for floating controls, GL2 for cards and sheets.
-const GL = 'background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,255,255,.36) 50%,rgba(255,255,255,.58));-webkit-backdrop-filter:blur(32px) saturate(210%) brightness(1.04);backdrop-filter:blur(32px) saturate(210%) brightness(1.04);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 2px 1px rgba(255,255,255,1),inset 0 -1px 1px rgba(255,255,255,.5),0 16px 36px rgba(16,24,63,.14),0 2px 6px rgba(16,24,63,.06)';
-const GL2 = 'background:linear-gradient(170deg,rgba(255,255,255,.86),rgba(255,243,223,.66));-webkit-backdrop-filter:blur(36px) saturate(210%);backdrop-filter:blur(36px) saturate(210%);border:1px solid rgba(255,255,255,.95);box-shadow:0 -10px 40px rgba(16,24,63,.16),inset 0 2px 1px #fff';
+const GL = 'background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);border:.5px solid rgba(255,255,255,.75);box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),0 8px 24px rgba(16,24,63,.12),0 1px 3px rgba(16,24,63,.06)';
+const GL2 = 'background:rgba(246,246,250,.88);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);border:.5px solid rgba(255,255,255,.85);box-shadow:0 -6px 30px rgba(16,24,63,.14),inset 0 .5px 0 #fff';
 // Tab bar: the clear deep glass from the design's Round 2, and its light glass + button.
-const GLX = 'background:linear-gradient(150deg,rgba(255,255,255,.42),rgba(255,255,255,.12) 55%,rgba(255,255,255,.26));-webkit-backdrop-filter:blur(30px) saturate(220%) brightness(1.08);backdrop-filter:blur(30px) saturate(220%) brightness(1.08);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 -1px 1px rgba(255,255,255,.2),inset 1px 0 0 rgba(255,255,255,.3),0 18px 40px rgba(16,24,63,.22)';
+const GLX = 'background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(20px) saturate(200%);backdrop-filter:blur(20px) saturate(200%);border:.5px solid rgba(255,255,255,.6);box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 10px 28px rgba(16,24,63,.16)';
 const GLX_LIGHT = 'background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.7));-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1.5px 0 #fff,0 18px 40px rgba(16,24,63,.25)';
-const TILE = 'background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,255,255,.4) 55%,rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 2px 1px #fff,0 8px 20px rgba(16,24,63,.08)';
-const ROW = 'background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(255,255,255,.5) 55%,rgba(255,255,255,.7));border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 2px 1px #fff,0 10px 24px rgba(16,24,63,.08)';
+const TILE = 'background:rgba(255,255,255,.92);border:0;box-shadow:0 1px 2px rgba(16,24,63,.06)';
+const ROW = 'background:rgba(255,255,255,.94);border:0;box-shadow:0 1px 2px rgba(16,24,63,.06)';
 // A category's line icon (see CAT_ICON in logic.js), or its emoji when it has none.
 const icoCol = c => THEME.dark && typeof c === 'string' && DK_TEXT[c.toLowerCase()] ? DK_TEXT[c.toLowerCase()] : c;
 const CatIcon = (em, px, col0) => { const col = icoCol(col0); return CAT_ICON[em]
@@ -155,40 +169,30 @@ function MapScreen(v) {
   const sideBtn = 'width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;cursor:pointer';
   const hide = v.mapChrome ? 'flex' : 'none';   // the banner, chips and side buttons hide under a spot or Get There
   return html`
-  <div data-screen-label="Map" style=${S(`position:absolute;inset:0;display:${v.mapDisplay}`)}>
+  <div data-screen-label="Map" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 50}px;display:${v.mapDisplay}`)}>
     <div ref=${v.mainMapRef} style=${S('position:absolute;inset:0')}></div>
     <div style=${S(`position:absolute;top:${T(56)};left:16px;right:16px;z-index:500;display:${v.desk ? 'none' : hide};flex-direction:column;gap:16px;pointer-events:none`)}>
-      <div class="lg" style=${S(`${GL};pointer-events:auto;border-radius:32px;padding:16px 16px 13px`)}>
-        <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:12px')}>
-          <div style=${S('min-width:0')}>
-            <div style=${S('display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#4A5275')}>Spotted In<button onClick=${v.openCity} aria-label=${'Change City — Now ' + v.cityName} aria-haspopup="dialog" style=${S('display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 6px 0 8px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:10.5px;font-weight:900;font-style:italic;letter-spacing:.4px;cursor:pointer;box-shadow:0 2px 6px rgba(255,170,0,.35)')}>${v.cityShort}${Ico('M6 9l6 6 6-6', 11, 'currentColor', 3)}</button></div>
-            <div role="img" aria-label=${v.spotCount + (v.spotCount === 1 ? ' Spot To Try' : ' Spots To Try')} style=${S('display:flex;align-items:center;gap:10px;margin-top:6px')}>
-              <span style=${S('font-size:58px;font-weight:200;line-height:.78;letter-spacing:-3.5px')}>${v.spotCount}</span>
-              <span style=${S('display:flex;flex-direction:column;font-size:21px;line-height:.98;font-weight:900;font-style:italic;letter-spacing:-.4px')}><span>${v.spotCount === 1 ? 'Spot' : 'Spots'}</span><span>To Try</span></span>
-            </div>
-          </div>
-          ${v.syncOn && html`<button class="lg" onClick=${v.frAvail ? v.openFriends : v.openAcct} aria-label=${v.frAvail ? 'Friends And Your Account' + (v.frBadge ? ': ' + v.frBadge + ' Friend Request' + (v.frBadge > 1 ? 's' : '') : '') : 'Your Account: ' + v.syncLabel} style=${S('position:relative;flex:none;border:0;padding:0;background:none;border-radius:50%;cursor:pointer')}>${Avatar(v.avatarSrc, v.avatarInitial, 52, '#1B3DB8', 'border:2px solid #FFFFFF;box-shadow:0 6px 16px rgba(16,24,63,.18)')}<span style=${S(`position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:${v.syncDot};border:2px solid #FFFFFF`)}></span>${v.frBadge > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFFFFF;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frBadge}</span>`}</button>`}
+      <div style=${S('display:flex;align-items:center;gap:8px;pointer-events:auto')}>
+        <button class="lg" onClick=${v.openCity} aria-label=${'Change City — Now ' + v.cityName} aria-haspopup="dialog" style=${S(`${GL};height:44px;padding:0 12px 0 16px;border-radius:999px;display:flex;align-items:center;gap:6px;color:#10183F;font-size:15px;font-weight:700;cursor:pointer;flex:none`)}>${v.cityShort}${Ico('M6 9l6 6 6-6', 15, 'currentColor', 2.4)}</button>
+        <div class="lg" role="img" aria-label=${v.spotCount + (v.spotCount === 1 ? ' Spot To Try' : ' Spots To Try') + ', ' + v.planCount + ' In Plan, ' + v.visitedCount + ' Visited'} style=${S(`${GL};height:44px;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#4A5275;white-space:nowrap;min-width:0;overflow:hidden`)}>
+          <span><b style=${S('color:#10183F;font-size:15px')}>${v.spotCount}</b> ${v.spotCount === 1 ? 'Spot' : 'Spots'}</span><span style=${S('width:1px;height:16px;background:rgba(16,24,63,.14)')}></span><span><b style=${S('color:#10183F;font-size:15px')}>${v.planCount}</b> In Plan</span>
         </div>
-        <div style=${S('display:flex;align-items:baseline;gap:16px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(16,24,63,.08);font-size:11.5px;font-weight:700;color:#4A5275;white-space:nowrap')}>
-          <span><span style=${S('font-size:21px;font-weight:200;letter-spacing:-.8px;color:#10183F')}>${v.visitedCount}</span> Visited</span>
-          <span><span style=${S('font-size:21px;font-weight:200;letter-spacing:-.8px;color:#10183F')}>${v.planCount}</span> In Plan</span>
-          <span style=${S('flex:1')}></span>
-          ${v.syncOn && html`<span style=${S('display:flex;align-items:center;gap:6px;align-self:center')}><span style=${S(`width:7px;height:7px;border-radius:50%;background:${v.syncDot};box-shadow:0 0 0 3px ${v.syncDot}33`)}></span>${v.syncLabel}</span>`}
-        </div>
+        <span style=${S('flex:1')}></span>
+        ${v.syncOn && html`<button class="lg" onClick=${v.frAvail ? v.openFriends : v.openAcct} aria-label=${v.frAvail ? 'Friends And Your Account' + (v.frBadge ? ': ' + v.frBadge + ' Friend Request' + (v.frBadge > 1 ? 's' : '') : '') : 'Your Account: ' + v.syncLabel} style=${S('position:relative;flex:none;border:0;padding:0;background:none;border-radius:50%;cursor:pointer')}>${Avatar(v.avatarSrc, v.avatarInitial, 44, '#1B3DB8', 'border:2px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(16,24,63,.18)')}<span style=${S(`position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:${v.syncDot};border:2px solid #FFFFFF`)}></span>${v.frBadge > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFFFFF;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frBadge}</span>`}</button>`}
       </div>
-      <nav aria-label="Categories" class="noscroll" style=${S('display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;pointer-events:auto')}>
+      ${v.soonCard && SoonCard(v.soonCard)}
+    </div>
+      <nav aria-label="Categories" class="noscroll" style=${S(`position:absolute;left:0;right:0;bottom:${B(98)};z-index:600;display:${v.desk ? 'none' : hide};gap:8px;overflow-x:auto;padding:2px 16px 6px`)}>
         ${v.mapChips.map((c, i) => c.bg === '#fff' ? html`
         <button key=${i} class="lg" onClick=${c.onClick} style=${S(`${GL};flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:999px;color:#10183F;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap`)}>${i > 0 && html`<span style=${S(`width:9px;height:9px;border-radius:50%;background:${c.dot}`)}></span>`}${i ? c.label : 'All Spots'}</button>` : html`
         <button key=${i} onClick=${c.onClick} style=${S(`flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:none;background:${c.bg};color:${c.fg};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 6px 16px rgba(16,24,63,.2)`)}>${i > 0 && html`<span style=${S(`width:9px;height:9px;border-radius:50%;background:${c.dot}`)}></span>`}${i ? c.label : 'All Spots'}</button>`)}
       </nav>
-      ${v.soonCard && SoonCard(v.soonCard)}
-    </div>
-    <div style=${S(`position:absolute;right:${v.frDock ? 336 : 16}px;bottom:${B(v.nearest ? 196 : 112)};z-index:600;display:${hide};flex-direction:column;gap:10px`)}>
+    <div style=${S(`position:absolute;right:${v.frDock ? 336 : 16}px;bottom:${B(v.nearest ? 232 : 150)};z-index:600;display:${hide};flex-direction:column;gap:10px`)}>
       ${v.hasLayers && html`<button class="lg" onClick=${v.toggleLayers} aria-label="Map Layers" aria-expanded=${v.layersOpen} style=${S(`${sideBtn};${v.layersOn ? 'border:1px solid rgba(255,255,255,.5);background:#10183F;box-shadow:0 10px 26px rgba(16,24,63,.3)' : GL};color:${v.layersOn ? '#FFC425' : '#10183F'}`)}>${Ico('M12 3l9 5-9 5-9-5z M3 13l9 5 9-5', 22)}</button>`}
       <button class="lg" onClick=${v.locateMe} aria-label="My Location" style=${S(`${sideBtn};${v.locBg === '#fff' ? GL : 'border:1px solid rgba(255,255,255,.5);background:' + v.locBg + ';box-shadow:0 10px 26px rgba(16,24,63,.3)'};color:${v.locBg === '#fff' ? '#1B3DB8' : v.locFg}`)}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3L3 10.5l7.5 2.9L13.4 21z"></path></svg></button>
     </div>
     ${v.layersOpen && v.mapChrome && html`
-    <div role="dialog" aria-label="Map Layers" class="lg" style=${S(`position:absolute;right:76px;bottom:${B(v.nearest ? 196 : 112)};z-index:700;width:236px;${GL};border-radius:26px;padding:8px;display:flex;flex-direction:column;gap:4px`)}>
+    <div role="dialog" aria-label="Map Layers" class="lg" style=${S(`position:absolute;right:76px;bottom:${B(v.nearest ? 232 : 150)};z-index:700;width:236px;${GL};border-radius:26px;padding:8px;display:flex;flex-direction:column;gap:4px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px')}>
         <span style=${S('font-weight:900;font-style:italic;font-size:17px')}>Map Layers</span>
         <button onClick=${v.closeLayers} aria-label="Close" style=${S('width:30px;height:30px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>✕</button>
@@ -202,13 +206,13 @@ function MapScreen(v) {
       <div style=${S('padding:4px 10px 4px;font-size:10.5px;color:#6A7090')}>${v.layersNote}</div>
     </div>`}
     ${v.nearest && v.mapChrome && !v.layersOpen && html`
-    <button class="lg" onClick=${v.nearest.onClick} style=${S(`position:absolute;left:16px;right:16px;bottom:${B(104)};z-index:600;${GL};border-radius:28px;padding:11px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer`)}>
+    <button class="lg" onClick=${v.nearest.onClick} style=${S(`position:absolute;left:16px;right:16px;bottom:${B(146)};z-index:600;${GL};border-radius:28px;padding:11px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer`)}>
       <span style=${S('width:54px;height:54px;flex:none;border-radius:19px;background:linear-gradient(150deg,rgba(255,220,120,.95),rgba(255,196,37,.75));border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 2px 1px rgba(255,255,255,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1')}><span style=${S('font-size:23px;font-weight:200')}>${v.nearest.big}</span><span style=${S('font-size:10px;font-weight:800')}>${v.nearest.unit} walk</span></span>
       <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:11.5px;font-weight:700;color:#4A5275')}>Nearest To You · ${v.nearest.catName}</span><span style=${S('font-size:18px;font-weight:900;font-style:italic;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.nearest.name}</span></span>
       <span style=${S('width:44px;height:44px;flex:none;border-radius:50%;background:#10183F;color:#fff;display:flex;align-items:center;justify-content:center')}>${Ico(ARROW_NE, 18, 'currentColor', 2.4)}</span>
     </button>`}
     ${v.locLine && !v.nearest && html`
-    <div class="lg" style=${S(`position:absolute;left:16px;right:76px;bottom:${B(116)};z-index:600;${GL};border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:1px;box-shadow:0 8px 22px rgba(16,24,63,.2),inset 0 1px 0 rgba(255,255,255,.4)`)}>
+    <div class="lg" style=${S(`position:absolute;left:16px;right:76px;bottom:${B(150)};z-index:600;${GL};border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:1px;box-shadow:0 8px 22px rgba(16,24,63,.2),inset 0 1px 0 rgba(255,255,255,.4)`)}>
       <span style=${S('font-size:12px;font-weight:800;color:#1B3DB8')}>${v.locTitle}</span><span style=${S('font-size:12px;font-weight:600;color:#3C4466;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.locSub}</span>
     </div>`}
     ${v.locFailOpen && html`
@@ -444,7 +448,7 @@ function ExploreScreen(v) {
     </div>`;
   const pill = (label, onClick, dark) => html`<button onClick=${onClick} style=${S(`height:44px;padding:0 18px;border-radius:999px;border:${dark ? '0' : '1.5px solid rgba(16,24,63,.14)'};background:${dark ? '#10183F' : 'rgba(255,255,255,.7)'};color:${dark ? '#fff' : '#10183F'};font-weight:800;font-size:14px;cursor:pointer`)}>${label}</button>`;
   return html`
-  <div data-screen-label="Explore" style=${S(`position:absolute;inset:0;display:${v.exDisplay}`)}>
+  <div data-screen-label="Explore" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 52}px;display:${v.exDisplay}`)}>
     ${FeedScreen(v, endCard, pill)}
     <div style=${S(`position:absolute;inset:0;display:${v.exResDisplay};flex-direction:column`)}>
       <div class="lg" style=${S(`flex:none;margin:${T(52)} 16px 0;${GL};border-radius:28px;padding:12px;display:flex;flex-direction:column;gap:10px;z-index:5`)}>
@@ -504,7 +508,7 @@ function PlanScreen(v) {
     ${walk ? html`<span aria-hidden="true" style=${S('font-size:13px')}>🚶</span>` : html`<span style=${S('display:flex;gap:3px')}>${bullets.map(Bul)}</span>`}${mono(txt + (open ? ' · MAPS ↗' : ''), '#1B3DB8', 'font-size:9.5px')}</button>`;
   const card = (key, body, extra) => html`<div key=${key} class="lg" style=${S(`${GL};flex:none;width:252px;scroll-snap-align:center;border-radius:26px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;${extra || ''}`)}>${body}</div>`;
   return html`
-  <div data-screen-label="Plan" style=${S(`position:absolute;inset:0;display:${v.planDisplay}`)}>
+  <div data-screen-label="Plan" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.planDisplay}`)}>
     <div ref=${v.planMapRef} style=${S('position:absolute;inset:0')}></div>
     <div style=${S(`position:absolute;top:${T(54)};left:14px;right:14px;z-index:600;display:flex;flex-direction:column;gap:8px`)}>
       <div class="lg" style=${S(`${GL};min-height:56px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 20px`)}>
@@ -993,7 +997,7 @@ function ListsScreen(v) {
   const t = v.trip, mapOn = v.tripMapOn;
   const glassBtn = (label, onClick, icon, aria) => html`<button class="lg" onClick=${onClick} aria-label=${aria || label} style=${S(`pointer-events:auto;height:40px;padding:0 14px 0 ${icon ? 10 : 14}px;border-radius:999px;${GL};color:#10183F;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap`)}>${icon}${label}</button>`;
   return html`
-  <div data-screen-label="Lists" style=${S(`position:absolute;inset:0;display:${v.listsDisplay}`)}>
+  <div data-screen-label="Lists" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.listsDisplay}`)}>
     <div ref=${v.tripMapRef} style=${S(`position:absolute;inset:0;z-index:0;isolation:isolate;visibility:${mapOn ? 'visible' : 'hidden'}`)}></div>
     ${v.listsIndex ? html`
     <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);overflow-y:auto;padding:${T(56)} 16px ${B(130)};display:flex;flex-direction:column;gap:12px`)}>
@@ -1720,20 +1724,31 @@ function FriendSeeSheet(v) {
 }
 
 function TabBar(v) {
-  // Round 2 deep glass: a clear frosted pill with the tabs, and a separate light glass + button.
+  // Island Line: the tabs are a small glass capsule at the top (Map · Explore · Plans · Friends), Plans opens on Today
+  // or Lists with a switch under it, and the map keeps one search-and-paste island with the blue + at the bottom.
   const on = fg => fg === '#1B3DB8';
-  const tab = (go, fg, label, icon) => on(fg) ? html`
-    <button onClick=${go} aria-current="page" aria-label=${label} style=${S('height:48px;min-width:0;padding:0 16px;border:none;border-radius:999px;background:#FFFFFF;color:#10183F;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(16,24,63,.14),inset 0 1px 0 #fff;flex:none')}>${icon}<span>${label}</span></button>` : html`
-    <button onClick=${go} aria-label=${label} style=${S('width:48px;height:48px;flex:none;border:none;border-radius:50%;background:transparent;color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0')}>${icon}</button>`;
-  const show = (v.hasSel && v.onMapTab) || (v.frOpen && v.frProf) ? 'none' : 'flex';
+  const plansOn = on(v.tabPlanFg) || on(v.tabListFg), frOn = !!v.frOpen;
+  const goPlans = () => (on(v.tabListFg) || on(v.tabPlanFg)) ? null : (v.planCount > 0 ? v.goPlan() : v.goLists());
+  const goFriends = v.frAvail ? v.openFriends : v.openAcct;
+  const tab = (go, active, label, badge) => html`
+    <button onClick=${go} aria-current=${active ? 'page' : null} style=${S(`position:relative;height:38px;padding:0 13px;border:0;border-radius:999px;background:${active ? '#FFFFFF' : 'transparent'};color:#10183F;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:${active ? '0 1px 4px rgba(16,24,63,.14)' : 'none'}`)}>${label}${badge ? html`<span aria-label=${badge + ' New'} style=${S('position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#E5402B')}></span>` : null}</button>`;
+  const showTop = !((v.hasSel && v.onMapTab) || v.frOpen || v.routeOpen || v.hasTripSel || v.placing);
+  const showIsland = v.onMapTab && !v.hasSel && !v.frOpen && v.mapChrome !== false && !v.placing;
   return html`
-  <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;left:16px;right:92px;bottom:${B(22)};height:64px;z-index:950;${GLX};border-radius:999px;display:${show};align-items:center;justify-content:space-between;padding:0 8px`)}>
-    ${tab(v.goMap, v.tabMapFg, 'Map', Ico('M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', 20))}
-    ${tab(v.goExplore, v.tabExFg, 'Explore', html`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>`)}
-    ${tab(v.goPlan, v.tabPlanFg, 'Route', html`<span style=${S(`position:relative;display:flex;margin-right:${v.planCount > 0 && on(v.tabPlanFg) ? 8 : 0}px`)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"></path></svg>${v.planCount > 0 && html`<span style=${S('position:absolute;top:-7px;right:-11px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#FF6B1A;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF')}>${v.planCount}</span>`}</span>`)}
-    ${tab(v.goLists, v.tabListFg, 'Lists', html`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>`)}
+  <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(56)};z-index:950;${GL};background:rgba(238,239,245,.62);border-radius:999px;display:${showTop ? 'flex' : 'none'};align-items:center;gap:2px;padding:3px`)}>
+    ${tab(v.goMap, on(v.tabMapFg) && !frOn, 'Map')}
+    ${tab(v.goExplore, on(v.tabExFg) && !frOn, 'Explore')}
+    ${tab(goPlans, plansOn && !frOn, 'Plans', v.planCount > 0 && !plansOn)}
+    ${tab(goFriends, frOn, 'Friends', v.frBadge > 0)}
   </nav>
-  <button onClick=${v.openAdd} aria-label="Add A Spot" style=${S(`position:absolute;right:16px;bottom:${B(22)};z-index:950;width:64px;height:64px;border-radius:50%;border:0;background:#FF6B1A;box-shadow:0 6px 14px rgba(255,107,26,.32);color:#FFFFFF;display:${show};align-items:center;justify-content:center;cursor:pointer;padding:0`)}>${Ico('M12 5v14M5 12h14', 26, 'currentColor', 2.8)}</button>`;
+  ${plansOn && showTop && html`
+  <div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(104)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
+    ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S(`margin-left:6px;opacity:.7`)}>${v.planCount}</span>` : null}</button>`)}
+  </div>`}
+  <div style=${S(`position:absolute;left:16px;right:16px;bottom:${B(28)};z-index:950;display:${showIsland ? 'flex' : 'none'};gap:10px;align-items:center`)}>
+    <button class="lg" onClick=${v.openAdd} style=${S(`${GL};flex:1;min-width:0;height:54px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 18px;color:#4A5275;font-size:16px;font-weight:500;cursor:pointer;text-align:left`)}>${Ico('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4', 20)}<span style=${S('flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>Search Or Paste A Link</span>${Ico('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', 20)}</button>
+    <button onClick=${v.openAdd} aria-label="Add A Spot" style=${S('width:54px;height:54px;flex:none;border-radius:50%;border:0;background:#1B3DB8;color:#FFFFFF;box-shadow:0 8px 20px rgba(27,61,184,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0')}>${Ico('M12 5v14M5 12h14', 26, 'currentColor', 2.6)}</button>
+  </div>`;
 }
 
 function AddSheet(v) {
