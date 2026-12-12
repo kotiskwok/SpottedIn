@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spotted In · Round 3 · E Island Line · Every Other Screen</title>
+<meta name="claude:search" content="The remaining phone, desktop and website mockups for the Island Line redesign of a saved-places map app: city picker, map layers, directions, reviews, booking, editing, filters, adding spots, notifications, sharing lists with a QR code, friend profiles, onboarding, account, paywall, Cantonese screens, the desktop web app and the landing page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=Noto+Sans+HK:wght@400..800&display=swap">
+<script src="kit.js"></script>
+<script src="e-parts.js"></script>
+<link rel="stylesheet" href="e.css">
+<style>
+.sh{position:absolute;left:8px;right:8px;bottom:8px;border-radius:44px;background:var(--sheet);padding:10px 16px 0;overflow:hidden}
+.gb{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.gh{font-size:13px;font-weight:600;color:var(--ink2);margin:16px 4px 6px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.x{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tg{width:50px;height:30px;border-radius:15px;position:relative;flex-shrink:0;background:var(--fill)}.tg::after{content:'';position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}.tg.on{background:#34C759}.tg.on::after{left:22px}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:2px}.seg span{flex:1;text-align:center;padding:8px 0;border-radius:10px;font-size:14px;font-weight:600}.seg span.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ch{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:600}.ch.on{background:var(--ink);color:var(--bg)}
+.inp{height:48px;border-radius:14px;background:var(--fill);display:flex;align-items:center;gap:10px;padding:0 14px;font-size:16px;color:var(--ink)}
+.lbl{font-size:12.5px;font-weight:600;color:var(--ink2);margin:14px 4px 6px}
+.cjk,.cjk .scr{font-family:Inter,'Noto Sans HK',system-ui,sans-serif}
+.wide{border-radius:16px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 30px 60px rgba(16,24,63,.18);background:#F2F2F7}
+.wcap{font:500 13px/1.3 Inter,system-ui,sans-serif;color:#5A6079;margin-top:14px;text-align:center}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 30px}.notes div{background:#fff;border-radius:20px;padding:16px 18px;font-size:14px;line-height:1.55;color:#3A3E52}.notes b{color:#0E1330}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="intro">
+    <div>
+      <div style="font-size:15px;font-weight:600;color:#5A6079;margin-bottom:10px">Round 3 · Direction E · Island Line · part 2</div>
+      <h1>Every other screen</h1>
+      <p>The rest of the app in Island Line: the sheets, states and flows the first board left out, plus Cantonese, the computer layout and spottedinapp.com. Same real content, same rules: clear glass over the map, navy station signs, circles as line bullets, friends first.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div><b>One sheet style.</b> Every sheet is the same inset glass card with phone-matched corners, a grab bar, a title and one round close button. Only the content changes, so the app feels like one system.</div>
+    <div><b>Signs mean "go".</b> Navy with a yellow arrow is kept for the moment you leave: Get There's best option, Start Route, and the station row on a card. Blue is for everything else you tap.</div>
+    <div><b>New copy</b> follows your voice rules and is Title Case. The Cantonese screens use your existing <i>lang-zh-hk.js</i> strings where they exist; new ones are marked in the caption.</div>
+  </div>
+  <div id="out"></div>
+</div>
+<script>
+const dim=(dark,v)=>`${map({t:dark?TD:T,view:v||{c:[40.7175,-73.9960],z:12500},pins:KIT.ALL.map(id=>({id,nolbl:true})),pin:pinE})}<div class="abs" style="inset:0;background:rgba(10,12,30,.28)"></div>`;
+const sheet=(inner,top,extra='')=>`<div class="abs gl sh" style="top:${top}px;${extra}">${inner}</div>`;
+const head=(t,sub,right)=>`<div class="hd"><div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">${t}</div>${sub?`<div class="sub" style="font-size:13px;margin-top:2px">${sub}</div>`:''}</div>${right??`<span class="x">${I('x',16,2.4)}</span>`}</div>`;
+const bigScr=(inner,bg='var(--bg)')=>`<div class="scr" style="background:${bg}">${inner}</div>`;
+const topbar=(l,t,r)=>`<div class="abs" style="left:14px;right:14px;top:58px;display:flex;align-items:center;justify-content:space-between">${l||`<span class="gl rb" style="width:44px;height:44px">${I('chevl',22)}</span>`}${t?`<span style="font-weight:600;font-size:17px">${t}</span>`:''}${r||'<span style="width:44px"></span>'}</div>`;
+const qr=(n=25,s=6,seed=7)=>{let r=seed,o='';const rnd=()=>(r=(r*9301+49297)%233280)/233280;const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#10183F"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#10183F"/>`;for(let y=0;y<n;y++)for(let x=0;x<n;x++){if((x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9))continue;if(rnd()>.52)o+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#10183F"/>`;}return `<svg width="${n*s}" height="${n*s}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${n}" height="${n}" fill="#fff"/>${o}${fin(0,0)}${fin(n-7,0)}${fin(0,n-7)}<rect x="${n/2-2.5}" y="${n/2-2.5}" width="5" height="5" rx="1" fill="#1B3DB8"/></svg>`;};
+
+/* ---------------- Map and places ---------------- */
+function pickCity(){
+  const row=(k,n,sub,on,r)=>`<div class="ir"><span class="bul" style="background:${on?'var(--blue)':'var(--sign)'};width:40px;height:40px;font-size:12px;border-radius:12px">${k}</span><div style="flex:1"><div style="font-weight:600">${n}</div><div class="sub" style="font-size:12.5px">${sub}</div></div>${r||(on?`<span style="color:var(--blue)">${I('check',20,2.6)}</span>`:'')}</div>`;
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Pick A City','11 maps, and counting')}
+  <div class="inp" style="margin-top:12px;color:var(--ink3)">${I('search',18)} Search Cities</div>
+  <div class="gh">New York</div><div class="inset">${row('NYC','New York City','14 Spots · Subway, Buses, Citi Bike',1)}</div>
+  <div class="gh">Massachusetts · New Jersey · DC</div><div class="inset">${row('BOS','Boston','3 Spots · The T, Bluebikes')}${row('NJ','New Jersey','PATH, NJ Transit')}${row('DC','Washington, DC','Metro, Capital Bikeshare')}</div>
+  <div class="gh">Around The World</div><div class="inset">${row('TO','Toronto','2 Spots · TTC, Bike Share')}${row('HKG','Hong Kong','MTR, Trams, Ferries')}${row('SG','Singapore','MRT, Buses')}</div>
+  <div class="gh">Coming Soon</div><div class="inset">${row('CHI','Chicago','5 Spots · 214 Want It',0,`<span class="btn" style="height:34px;padding:0 14px;font-size:14px">Vote</span>`)}</div>`,92)),{label:'Pick A City: maps grouped like today, city codes as station signs'});
+}
+function layers(){
+  const L=[['Subway','Lines and stations',1,K=>badges(['A','4','L'],18)],['Bus Routes','MTA buses',0,()=>`<span class="bul" style="background:#0039A6;width:26px;height:26px;border-radius:8px">${I('train',15,2)}</span>`],['Citi Bike','Live dock counts',1,()=>`<span class="bul" style="background:#0E7BD8;width:26px;height:26px;border-radius:8px;font-size:11px">CB</span>`]];
+  return phone(bigScr(`${map({t:T,view:{c:[40.7175,-73.9960],z:12500},pins:KIT.ALL.map(id=>({id,nolbl:true})),pin:pinE,hi:['A','6','L','F','N','1','J','G'],lineOp:.9})}`+sheet(`<div class="gb"></div>${head('Map Layers','Everything starts off, so the map stays fast')}
+  <div class="inset" style="margin-top:14px">${L.map(([n,s,on,ic])=>`<div class="ir"><span style="width:62px;display:flex">${ic()}</span><div style="flex:1"><div style="font-weight:600">${n}</div><div class="sub" style="font-size:12.5px">${s}</div></div><span class="tg ${on?'on':''}"></span></div>`).join('')}</div>
+  <div class="seg" style="margin-top:14px"><span class="on">Map</span><span>Transit</span><span>Satellite</span></div>`,470)),{label:'Map Layers: per city, transit drawn in official colours'});
+}
+function getThere(){
+  const s=S.lucali;
+  return phone(bigScr(`${map({t:T,view:{c:[40.7000,-73.9960],z:11500},route:['dhamaka','lucali'],routeStyle:{color:'#FF6319',width:6},pins:[{id:'lucali',sel:true,nolbl:true,nof:true}],pin:pinE,hi:['F']})}
+  <div class="abs gl rb" style="left:14px;top:58px;width:44px;height:44px">${I('chevl',22)}</div>`+sheet(`<div class="gb"></div>${head('Get There','To Lucali · Carroll Gardens')}
+  <div class="lbl">Start From</div><div class="seg"><span class="on">My Location</span><span>Home</span><span>A Saved Spot</span></div>
+  <div class="sign" style="margin-top:14px;align-items:flex-start;flex-direction:column;gap:10px;padding:14px 16px">
+    <div style="display:flex;align-items:center;gap:10px;width:100%"><span style="font-size:13px;font-weight:700;color:var(--yellow)">Fastest</span><span style="margin-left:auto;font-size:26px;font-weight:800;letter-spacing:-.03em">22<span style="font-size:13px;font-weight:600;opacity:.7"> min</span></span></div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:13.5px;flex-wrap:wrap">${I('walk',15)} 3 <span style="opacity:.5">›</span> ${badge('F',22)} Delancey St → Carroll St <span style="opacity:.5">›</span> ${I('walk',15)} 6</div>
+    <div style="display:flex;width:100%;justify-content:space-between;align-items:center;font-size:12.5px;color:rgba(255,255,255,.7)">Leave 4:35 PM to be in line by 5<span class="rb" style="width:36px;height:36px;background:var(--yellow);color:var(--navy)">${I('arrow',18,2.4)}</span></div>
+  </div>
+  <div class="inset" style="margin-top:10px">
+    <div class="ir">${badges(['J'],22)}${badge('F',22)}<div style="flex:1"><div style="font-weight:600">J, Then F · 27 min</div><div class="sub" style="font-size:12.5px">1 transfer at Essex St</div></div>${I('chevr',16)}</div>
+    <div class="ir"><span style="width:44px;display:flex;justify-content:center">${I('walk',22)}</span><div style="flex:1"><div style="font-weight:600">Walk · 41 min</div><div class="sub" style="font-size:12.5px">Over the Manhattan Bridge</div></div>${I('chevr',16)}</div>
+  </div>
+  <div class="sub" style="text-align:center;font-size:12.5px;margin-top:10px">Tap an option for live times in Google Maps.</div>`,392)),{label:'Get There: the best option is the navy sign'});
+}
+function reviews(){
+  return phone(bigScr(`<div class="abs" style="left:0;right:0;top:0;height:210px">${photo('lucali',{})}</div>`+sheet(`<div class="gb"></div>
+  <div class="hd"><div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">Lucali</div><div class="sub" style="font-size:13px">12 people saved this</div></div><span class="x">${I('x',16,2.4)}</span></div>
+  <div class="inset" style="margin-top:12px;padding:12px 14px">
+    <div style="font-size:13px;font-weight:600;color:var(--ink2)">What People Think</div>
+    ${[['Loved It',72,'#FFC425'],['It Was Fine',21,'#BFD6F5'],['Skip It',7,'#F8B9AE']].map(([l,p,c])=>`<div style="display:flex;align-items:center;gap:10px;margin-top:9px;font-size:14px;font-weight:600"><span style="width:86px">${l}</span><span style="flex:1;height:10px;border-radius:5px;background:var(--fill);overflow:hidden"><span style="display:block;width:${p}%;height:100%;background:${c}"></span></span><span style="width:36px;text-align:right">${p}%</span></div>`).join('')}
+  </div>
+  <div class="lbl">Your Verdict</div>
+  <div style="display:flex;gap:8px">${[['LOVED IT','#FFC425',1],['IT WAS FINE','#BFD6F5'],['SKIP IT','#F8B9AE']].map(([l,c,on])=>`<span style="flex:1;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;${on?`background:${c};box-shadow:0 0 0 2.5px var(--ink)`:'background:var(--fill);color:var(--ink2)'}">${l}</span>`).join('')}</div>
+  <div class="lbl">Reviews</div>
+  ${[['sonia','LOVED IT','#FFC425','Line up by 4:30. The plain pie is the one.','Mar',1],['jun','IT WAS FINE','#BFD6F5','Great pie, long wait. Bring cash and a friend.','Feb']].map(([p,v,c,t,d,ph])=>`<div style="display:flex;gap:10px;margin-bottom:12px">${face(p,32)}<div style="flex:1"><div style="display:flex;align-items:center;gap:8px;font-size:13.5px"><b>${P(p)}</b><span class="stk" style="background:${c};height:20px;font-size:10px">${v}</span><span class="sub" style="font-size:12px;margin-left:auto">${d}</span></div><div style="background:var(--card);border-radius:4px 16px 16px 16px;padding:9px 12px;margin-top:6px;font-size:14px;line-height:1.4">${t}</div>${ph?`<div style="display:flex;gap:6px;margin-top:6px">${photo('lucali',{w:64,h:64,r:12})}${photo('thai',{w:64,h:64,r:12})}</div>`:''}</div></div>`).join('')}
+  <div class="abs" style="left:16px;right:16px;bottom:22px;display:flex;gap:8px"><div class="inp" style="flex:1;border-radius:999px;color:var(--ink3);background:var(--card)">Say something about Lucali…</div><span class="rb" style="width:48px;height:48px;background:var(--card)">${I('camera',20)}</span></div>`,150)),{label:'Reviews: verdicts become the rating (the Y1 plan), with notes as bubbles'});
+}
+function booking(){
+  return phone(bigScr(`${map({t:T,view:{c:[40.7225,-73.9935],z:20000},pins:[{id:'thai',sel:true,nolbl:true,nof:true}],pin:pinE})}`+sheet(`<div class="gb"></div>
+  <div class="hd"><div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Thai Diner</div><div class="sub" style="font-size:13px">Restaurant · Nolita · $$</div></div><span class="x">${I('x',16,2.4)}</span></div>
+  <div style="margin-top:12px;border-radius:18px;padding:12px 14px;background:rgba(255,107,26,.12);display:flex;gap:12px;align-items:center"><span class="rb" style="width:40px;height:40px;background:var(--orange);color:#fff;border-radius:12px">${I('cal',20)}</span><div style="flex:1"><div style="font-weight:700">Holiday Market</div><div class="sub" style="font-size:12.5px">Wed, Nov 25 – Nov 29 · 11 AM</div></div><span style="font-size:13px;font-weight:700;color:var(--orange)">In 5 Days</span></div>
+  <div class="lbl">Reserve A Table</div>
+  <div class="inset">
+    <div class="ir"><span class="rb" style="width:36px;height:36px;background:#D52E2E;color:#fff;border-radius:10px;font-weight:800;font-size:14px">R</span><div style="flex:1"><div style="font-weight:600">Book On Resy</div><div class="sub" style="font-size:12.5px">From their Instagram bio</div></div><span style="color:var(--blue)">${I('arrowup',18,2.2)}</span></div>
+  </div>
+  <div class="lbl">Other Spots, Other States</div>
+  <div class="inset">
+    <div class="ir"><span class="rb" style="width:36px;height:36px;background:var(--fill);border-radius:10px">${I('search',18)}</span><div style="flex:1"><div style="font-weight:600">Find Their Booking Page</div><div class="sub" style="font-size:12.5px">Dhamaka · checks their site first</div></div>${I('chevr',16)}</div>
+    <div class="ir"><span class="rb" style="width:36px;height:36px;background:var(--fill);border-radius:10px">${I('walk',18)}</span><div style="flex:1"><div style="font-weight:600">Walk-In Only</div><div class="sub" style="font-size:12.5px">Lucali · Check Again · Add Their Link</div></div></div>
+    <div class="ir"><span class="rb ai-busy" style="width:36px;height:36px;background:rgba(122,79,214,.14);color:#7A4FD6;border-radius:10px">${I('sparkle',18)}</span><div style="flex:1"><div style="font-weight:600">Find What To Order</div><div class="sub" style="font-size:12.5px">Asks around the web for you</div></div></div>
+  </div>`,250)),{label:'Events and booking: one real booking page, and every state it can be in'});
+}
+function editSpot(){
+  const f=(l,v,ph)=>`<div class="lbl">${l}</div><div class="inp" style="${ph?'color:var(--ink3)':''}">${v}</div>`;
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Edit Spot','',`<span style="color:var(--blue);font-weight:700;font-size:16px">Save</span>`)}
+  <div style="display:flex;gap:12px;align-items:center;margin-top:12px">${photo('devocion',{w:64,h:64,r:16})}<div style="flex:1"><div style="font-weight:700;font-size:18px">Devoción</div><div class="sub" style="font-size:13px">Williamsburg · From TikTok</div></div><span class="ch">${I('camera',16)} Photo</span></div>
+  <div class="lbl">Category</div><div style="display:flex;gap:8px;flex-wrap:wrap">${[['work',1],['coffee'],['bakery']].map(([c,on])=>`<span class="ch ${on?'on':''}"><span style="width:9px;height:9px;border-radius:50%;background:${C[c].color}"></span>${C[c].name}</span>`).join('')}<span class="ch">+ New Category</span></div>
+  ${f('Notes','Skylight room in the back.<br>Big shared tables.')}
+  ${f('What To Order','Cortado, Cold Brew')}
+  ${f('Booking Link','Paste Resy, OpenTable or Tock',1)}
+  <div class="inset" style="margin-top:14px"><div class="ir"><div style="flex:1;font-weight:600">On My Public Map</div><span class="tg on"></span></div><div class="ir"><div style="flex:1;font-weight:600">Keep This One From Friends</div><span class="tg"></span></div></div>
+  <div style="text-align:center;color:#E5402B;font-weight:600;margin-top:16px">Delete Spot</div>`,96)),{label:'Edit: one scrolling sheet, grouped like Settings'});
+}
+function nudge(){
+  return phone(bigScr(`${map({t:T,view:{c:[40.7175,-73.9960],z:15000},pins:KIT.ALL.map(id=>({id,nolbl:!['librae','integral'].includes(id)})),pin:pinE})}
+  <div class="abs gl" style="left:10px;right:10px;top:54px;border-radius:30px;padding:12px;display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.7)">${photo('integral',{w:56,h:56,r:16})}<div style="flex:1"><div style="font-size:12px;font-weight:800;color:var(--blue)">PSST · 3 MIN AWAY</div><div style="font-weight:700;font-size:16px">Café Integral</div><div class="sub" style="font-size:12.5px">Get the cortado.</div></div></div>
+  <div class="abs" style="left:10px;right:10px;top:146px;display:flex;gap:8px"><span class="btn" style="flex:1;height:44px;font-size:15px">Show Me</span><span class="btn2 gl" style="flex:1;height:44px;font-size:15px;background:rgba(255,255,255,.6)">Not Now</span></div>
+  <div class="abs gl" style="left:50%;transform:translateX(-50%);bottom:104px;border-radius:999px;padding:8px 18px 8px 8px;display:flex;align-items:center;gap:10px;background:rgba(16,24,63,.78);color:#fff;white-space:nowrap">${photo('librae',{w:36,h:36,r:18})}<div><div style="font-weight:700;font-size:15px">Stuck it on the map!!</div><div style="font-size:12px;opacity:.7">Librae Bakery · East Village</div></div><span style="color:var(--yellow);font-weight:700;font-size:14px;margin-left:6px">Undo</span></div>
+  ${island()}`),{label:'Nearby Nudge and the save toast'});
+}
+
+/* ---------------- Explore ---------------- */
+function filters(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Filter Your Spots','12 of 14 spots',`<span style="color:var(--blue);font-weight:600">Clear All</span>`)}
+  <div class="lbl">When</div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="ch on"><span style="width:7px;height:7px;border-radius:50%;background:#34C759"></span>Open Now</span><span class="ch">Haven't Been</span><span class="ch">${bul('B',20)} Brunch Girlies Want</span></div>
+  <div class="lbl">Category</div><div style="display:flex;gap:8px;flex-wrap:wrap">${[['food',3,1],['coffee',2],['bakery',2,1],['work',2],['grocery',3],['shop',2]].map(([c,n,on])=>`<span class="ch ${on?'on':''}"><span style="width:9px;height:9px;border-radius:50%;background:${C[c].color}"></span>${c==='work'?'Work Spots':C[c].name} <span style="opacity:.6">${n}</span></span>`).join('')}</div>
+  <div class="lbl">Price</div><div class="seg">${['$','$$','$$$','$$$$'].map((p,i)=>`<span class="${i==1?'on':''}">${p}</span>`).join('')}</div>
+  <div class="lbl">Near</div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="ch on">${badges(['F','J'],16)} Lower East Side</span><span class="ch">${badge('6',16)} Nolita</span><span class="ch">${badge('L',16)} Williamsburg</span><span class="ch">SoHo</span></div>
+  <div class="abs" style="left:16px;right:16px;bottom:22px;display:flex;gap:8px"><span class="btn2" style="width:150px">See As A List</span><span class="btn" style="flex:1">Show 4 Spots</span></div>`,170)),{label:'Filter Your Spots: neighbourhoods carry their lines'});
+}
+function seeAll(){
+  const L=['thai','integral','mcnally','librae','dhamaka','comingsoon','eataly'];
+  return phone(bigScr(`${topbar(null,'',`<span class="gl cap" style="height:40px;display:flex;align-items:center;padding:3px">${['List','Map'].map((x,i)=>`<span style="padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600;${i==0?'background:var(--ink);color:var(--bg)':''}">${x}</span>`).join('')}</span>`)}
+  <div style="padding:116px 20px 0"><div class="lt" style="font-size:28px">6 Matches</div><div class="sub">Open Now · Lower East Side, Nolita</div>
+  <div class="inset" style="margin-top:14px">${L.map(id=>{const s=S[id];return `<div class="ir">${photo(id,{w:52,h:52,r:12})}<div style="flex:1;min-width:0"><div style="font-weight:600">${s.name}</div><div class="sub" style="font-size:12.5px;display:flex;gap:5px;align-items:center">${badges(s.lines.slice(0,2),15)} ${s.walk} min · ${s.area}</div><div style="font-size:12.5px;font-weight:600;margin-top:2px;color:${s.closing?'var(--orange)':s.open?'#1E8E3E':'var(--orange)'}">${s.hours}</div></div>${FR[id]?face(FR[id],22):''}<span class="rb" style="width:34px;height:34px;background:var(--fill)">${I('plus',16,2.4)}</span></div>`;}).join('')}</div></div>
+  <div class="abs" style="left:14px;right:14px;bottom:30px"><div class="btn">Add All To Plan</div></div>`),{label:'See All: the matches as a list, with Add All To Plan'});
+}
+function thatsAll(){
+  return phone(bigScr(`${nav('Explore')}<div class="abs" style="left:20px;right:20px;top:150px;bottom:120px;border-radius:34px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px">
+    <div style="display:flex;gap:-10px">${['thai','integral','librae','mcnally'].map((id,i)=>`<span style="margin-left:${i?-18:0}px;transform:rotate(${[-8,-2,4,9][i]}deg)">${photo(id,{w:74,h:96,r:16})}</span>`).join('')}</div>
+    <div style="font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:24px">That's All</div>
+    <div class="sub" style="font-size:15px;margin-top:8px;line-height:1.5">You saw all 6.<br>3 went into your plan.</div>
+    <div style="display:flex;gap:10px;margin-top:22px;width:100%"><span class="btn2" style="flex:1">See All</span><span class="btn" style="flex:1">Shuffle Again</span></div>
+  </div>${island('cozy, loud, for 4')}`),{label:'End of the deck'});
+}
+
+/* ---------------- Adding ---------------- */
+function addLink(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Add A Spot','')}
+  <div class="seg" style="margin-top:12px"><span class="on">Paste A Link</span><span>From A Video</span><span>By Name</span></div>
+  <div class="inp" style="margin-top:14px;font-size:14px"><span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">tiktok.com/@nyc.eats/video/73291…</span><span class="cap" style="background:var(--yellow);color:var(--navy);font-weight:700;font-size:13px;padding:6px 12px">Paste</span></div>
+  <div class="inset" style="margin-top:12px;padding:14px">
+    <div style="display:flex;gap:12px;align-items:center">${photo('thai',{w:52,h:66,r:10})}<div style="flex:1"><div style="font-weight:700">Reading The Post…</div><div class="sub" style="font-size:12.5px;margin-top:2px">Caption, location tag and the video's audio</div></div></div>
+    <div style="height:6px;border-radius:3px;background:var(--fill);margin-top:12px;overflow:hidden"><div style="width:64%;height:100%;background:var(--blue);border-radius:3px"></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;font-size:13.5px">${[['Caption',1],['Location tag',1],['Watching the video',0]].map(([t,d])=>`<div style="display:flex;gap:8px;align-items:center;color:${d?'var(--ink)':'var(--ink2)'}"><span style="color:${d?'#1E8E3E':'var(--blue)'}">${I(d?'check':'clock',16,2.4)}</span>${t}</div>`).join('')}</div>
+  </div>
+  <div class="sub" style="font-size:13px;margin-top:12px;line-height:1.5;padding:0 4px">Works with TikTok, Instagram, Threads, Google Maps and any website.<br>Posts with a few places give you a checklist.</div>
+  <div class="lbl">Or Fill It In</div>
+  <div class="inp" style="color:var(--ink3)">Place Name</div>
+  <div class="inp" style="color:var(--ink3);margin-top:8px">${I('pin',18)} Search An Address Or Place</div>`,140)),{label:'Add A Spot · Paste A Link, while AI reads the post'});
+}
+function addName(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Add A Spot','')}
+  <div class="seg" style="margin-top:12px"><span>Paste A Link</span><span>From A Video</span><span class="on">By Name</span></div>
+  <div class="inp" style="margin-top:14px">${I('search',18)}<span style="flex:1">Win Son</span>${I('x',16,2.4)}</div>
+  <div class="inset" style="margin-top:12px">${[['Win Son Bakery','164 Graham Ave · Williamsburg',['L'],'Montrose Av'],['Win Son','159 Graham Ave · Williamsburg',['L'],'Montrose Av'],['Winsome','Lower East Side',['F'],'East Broadway']].map(([n,a,l,st],i)=>`<div class="ir"><span class="rb" style="width:36px;height:36px;background:${i?'var(--fill)':'var(--blue)'};color:${i?'var(--ink)':'#fff'};border-radius:10px">${I('pin',18)}</span><div style="flex:1"><div style="font-weight:600">${n}</div><div class="sub" style="font-size:12.5px;display:flex;gap:5px;align-items:center">${a}</div><div class="sub" style="font-size:12px;display:flex;gap:5px;align-items:center;margin-top:2px">${badges(l,14)} ${st}</div></div></div>`).join('')}</div>
+  <div class="inset" style="margin-top:10px"><div class="ir" style="color:#7A4FD6;font-weight:600">${I('sparkle',20)} Search The Web For "Win Son"</div></div>
+  <div class="sub" style="font-size:12.5px;margin-top:10px;padding:0 4px">Suggestions near New York City.</div>`,200)),{label:'Add A Spot · By Name'});
+}
+function cityAsk(){
+  return phone(bigScr(dim(false)+`<div class="abs gl" style="left:20px;right:20px;top:250px;border-radius:36px;padding:24px 20px;background:var(--sheet);text-align:center">
+  <div style="display:flex;justify-content:center;gap:8px"><span class="bul" style="background:var(--sign);width:52px;height:52px;border-radius:16px;font-size:14px">BOS</span></div>
+  <div style="font-size:23px;font-weight:700;letter-spacing:-.02em;margin-top:14px">These Spots Are In Boston</div>
+  <div class="sub" style="font-size:15px;margin-top:8px;line-height:1.5">Found 3 places in the post.<br>They'll go on your Boston map either way.</div>
+  <div style="display:flex;gap:6px;justify-content:center;margin-top:16px">${['winson','librae','integral'].map(id=>photo(id,{w:60,h:60,r:14})).join('')}</div>
+  <div class="btn" style="margin-top:20px">Switch To BOS</div><div class="btn2" style="margin-top:8px">Stay In NYC</div></div>`),{label:'Spots on another map'});
+}
+function lock(){
+  const n=(ic,app,t,b,img,ago)=>`<div class="gl" style="border-radius:24px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;background:rgba(40,44,70,.45);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"><span style="flex-shrink:0">${ic}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px;opacity:.7"><span>${app}</span><span>${ago}</span></div><div style="font-weight:700;font-size:15px;margin-top:2px">${t}</div><div style="font-size:14px;line-height:1.35;opacity:.92">${b}</div></div>${img||''}</div>`;
+  return phone(`<div class="scr" style="background:#0B0F24">${map({t:TD,view:{c:[40.7175,-73.9960],z:9000}})}<div class="abs" style="inset:0;background:rgba(5,7,20,.35)"></div>
+  <div class="abs" style="left:0;right:0;top:86px;text-align:center;color:#fff"><div style="font-size:20px;font-weight:600;opacity:.85">Saturday, December 13</div><div style="font-size:92px;font-weight:700;letter-spacing:-.03em;line-height:1">9:41</div></div>
+  <div class="abs" style="left:10px;right:10px;top:470px;display:flex;flex-direction:column;gap:8px">
+    ${n(MARK(38),'Spotted In','Spotted Lucali On The Map!!','Carroll Gardens · 18 min.<br>Get the plain pie.',photo('lucali',{w:52,h:52,r:12}),'now')}
+    <div style="display:flex;gap:8px">${['Plan It','Open Spotted In','Undo'].map(x=>`<span class="gl" style="flex:1;height:44px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:14px;background:rgba(40,44,70,.45)">${x}</span>`).join('')}</div>
+    ${n(MARK(38),"Spotted In · Sonia's Visit","Sonia's Visit",'Sonia added Lucali, Thai Diner and 1 more to Day 1.','','2m ago')}
+    ${n(MARK(38),'Spotted In · Brunch Girlies','Pick A Spot For Saturday?','Win Son Bakery is winning, 3 of 4.','','1h ago')}
+  </div></div>`,{sb:true,label:'Notifications: share, list and circle pushes'});
+}
+
+/* ---------------- Plans ---------------- */
+function planStart(){
+  const R=['integral','mcnally','thai','comingsoon'];
+  return phone(bigScr(`${map({t:T,view:{c:[40.7140,-73.9975],z:26000},route:R,routeStyle:{color:'#1B3DB8',width:7},pins:R.map(id=>({id,nolbl:true,nof:true})),pin:(sp,i)=>`<div class="pinE"><div class="d" style="font-weight:700;font-size:13px;background:#fff;color:#1B3DB8;box-shadow:0 0 0 4px #1B3DB8">${i+1}</div></div>`})}${nav('Plans')}`+sheet(`<div class="gb"></div>${head('Start From','Saturday With Sonia')}
+  <div class="inset" style="margin-top:12px">${[['flag','First Stop','Start at Café Integral',1],['home','Home','Bushwick · 22 min to the first stop'],['locate','My Location','Right now']].map(([i,t,s,on])=>`<div class="ir"><span class="rb" style="width:36px;height:36px;border-radius:10px;background:${on?'var(--blue)':'var(--fill)'};color:${on?'#fff':'var(--ink)'}">${I(i,18)}</span><div style="flex:1"><div style="font-weight:600">${t}</div><div class="sub" style="font-size:12.5px">${s}</div></div>${on?`<span style="color:var(--blue)">${I('check',20,2.6)}</span>`:''}</div>`).join('')}</div>
+  <div class="lbl">Leave At</div>
+  <div style="display:flex;gap:8px">${['9:30','10:00','10:30','11:00'].map((t,i)=>`<span class="ch ${i==1?'on':''}" style="flex:1;justify-content:center">${t}</span>`).join('')}</div>
+  <div class="sub" style="font-size:13px;margin-top:12px;padding:0 4px">Done around 1:14 PM.</div>
+  <div class="btn" style="margin-top:14px">Done</div>`,420)),{label:'Plan A Day · start point and Leave At'});
+}
+function invite(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Share & Invite',"Sonia's Visit")}
+  <div class="seg" style="margin-top:12px"><span class="on">Just This List</span><span>Just My Map</span><span>Both</span></div>
+  <div class="sub" style="font-size:13px;margin:10px 4px 0">Friends can add, sort and remove spots.<br>Your home and notes stay private.</div>
+  <div style="display:flex;justify-content:center;margin-top:16px"><div style="background:#fff;border-radius:26px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.08)">${qr(29,7)}</div></div>
+  <div style="text-align:center;margin-top:10px;font-weight:700;letter-spacing:.02em">SON · <span class="sub" style="font-weight:500">spottedinapp.com/?join=son7x2</span></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><span class="btn2" style="flex:1">${I('link',18)} Copy Link</span><span class="btn" style="flex:1">${I('share',18)} Share</span></div>
+  <div class="lbl">On This List</div>
+  <div class="inset">${[['sonia','Owner · Editing now'],['mei','Can edit'],['kotis','You']].map(([p,s])=>`<div class="ir">${face(p,32)}<div style="flex:1"><div style="font-weight:600">${P(p)}</div><div class="sub" style="font-size:12.5px">${s}</div></div></div>`).join('')}</div>`,96)),{label:'Share & Invite: the QR code is the ticket'});
+}
+function newList(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('New List','',`<span style="color:var(--blue);font-weight:700">Create</span>`)}
+  <div style="display:flex;gap:14px;align-items:center;margin-top:14px"><div style="width:84px;height:84px;border-radius:22px;background:var(--fill);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink2);font-size:12px;font-weight:600">${I('camera',22)}Photo</div><div style="flex:1"><div class="inp" style="font-size:18px;font-weight:600">Mei Turns 30</div><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span style="background:var(--sign);color:var(--yellow);font-weight:800;border-radius:8px;padding:4px 8px;font-size:14px">MEI</span><span class="sub" style="font-size:12.5px">Code for the ticket</span></div></div></div>
+  <div class="lbl">When</div>
+  <div class="seg"><span class="on">Dates</span><span>Anytime</span></div>
+  <div class="inset" style="margin-top:10px"><div class="ir">${I('cal',20)}<span style="flex:1">Starts</span><b>Sat, Jan 10</b></div><div class="ir">${I('clock',20)}<span style="flex:1">Days</span><span style="display:flex;align-items:center;gap:14px;font-weight:700"><span class="rb" style="width:30px;height:30px;background:var(--fill)">−</span>1<span class="rb" style="width:30px;height:30px;background:var(--fill)">+</span></span></div></div>
+  <div class="lbl">Who's Coming</div>
+  <div class="inset"><div class="ir">${bul('B',32)}<div style="flex:1"><div style="font-weight:600">Brunch Girlies</div><div class="sub" style="font-size:12.5px">Invite the whole circle</div></div><span class="tg on"></span></div><div class="ir">${faces(['maya','jun'],28)}<div style="flex:1;font-weight:600">+ Maya, Jun</div>${I('chevr',16)}</div></div>`,150)),{label:'New List: pick a circle to invite'});
+}
+
+/* ---------------- Friends ---------------- */
+function friendProfile(){
+  return phone(bigScr(`<div class="abs" style="left:0;right:0;top:0;height:300px;background:linear-gradient(#FFE7D6,var(--bg))"></div>${topbar(null,'',`<span class="gl rb" style="width:44px;height:44px">${I('dots',20)}</span>`)}
+  <div style="padding:110px 20px 0;position:relative">
+    <div style="display:flex;flex-direction:column;align-items:center">${face('maya',84,'#fff')}<div class="lt" style="font-size:28px;margin-top:10px">Maya</div><div class="sub">@maya.eats · Friends Since March</div>
+    <div style="display:flex;gap:26px;margin-top:12px;text-align:center">${[['42','Saved'],['18','Been There'],['3','Lists']].map(([n,l])=>`<div><div style="font-size:20px;font-weight:700">${n}</div><div class="sub" style="font-size:12px">${l}</div></div>`).join('')}</div></div>
+    <div class="inset" style="margin-top:16px;padding:14px">
+      <div style="font-weight:700">You Both Saved 4 Spots</div><div class="sub" style="font-size:13px">She's been to 2 of yours.</div>
+      <div style="display:flex;gap:8px;margin-top:10px">${[['devocion','LOVED IT','#FFC425'],['sey','IT WAS FINE','#BFD6F5'],['integral',''],['librae','']].map(([id,v,c])=>`<div style="position:relative">${photo(id,{w:68,h:68,r:14})}${v?`<span class="stk abs" style="background:${c};left:-2px;bottom:-8px;height:18px;font-size:8.5px;padding:0 5px">${v}</span>`:''}</div>`).join('')}</div>
+      <div class="btn" style="margin-top:18px;height:44px;font-size:15px">Save Her 6 Loved Its</div>
+    </div>
+    <div style="display:flex;gap:18px;margin:16px 4px 8px;font-size:15px;font-weight:600;color:var(--ink3)"><span style="color:var(--ink);box-shadow:inset 0 -2.5px 0 var(--blue);padding-bottom:6px">Been There</span><span>Saved</span><span>Lists</span></div>
+    <div class="inset">${[['devocion','LOVED IT','#FFC425'],['sey','IT WAS FINE','#BFD6F5']].map(([id,v,c])=>`<div class="ir">${photo(id,{w:44,h:44,r:10})}<div style="flex:1"><div style="font-weight:600">${S[id].name}</div><div class="sub" style="font-size:12.5px;display:flex;gap:5px;align-items:center">${badges(S[id].lines,14)} ${S[id].area}</div></div><span class="stk" style="background:${c}">${v}</span></div>`).join('')}</div>
+  </div>`),{label:"A friend's profile: what you share comes first"});
+}
+function addFriend(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('Add A Friend','')}
+  <div class="inp" style="margin-top:12px">${I('search',18)}<span style="flex:1">@ma</span></div>
+  <div class="inset" style="margin-top:10px">${[['maya','@maya.eats','Friends',0],['ava','@mari.k','Add',1],['jun','@mateo','Requested',0]].map(([p,u,b,on])=>`<div class="ir">${face(p,36)}<div style="flex:1"><div style="font-weight:600">${u}</div><div class="sub" style="font-size:12.5px">${b=='Friends'?'Friends since March':'2 friends in common'}</div></div><span class="cap" style="padding:7px 14px;font-size:13.5px;font-weight:600;${on?'background:var(--blue);color:#fff':'background:var(--fill)'}">${b}</span></div>`).join('')}</div>
+  <div class="lbl">Requests</div>
+  <div class="inset"><div class="ir">${face('ava',36)}<div style="flex:1"><div style="font-weight:600">Ava</div><div class="sub" style="font-size:12.5px">Wants to be friends</div></div><span class="cap" style="padding:7px 12px;font-size:13.5px;font-weight:600;background:var(--blue);color:#fff">Accept</span><span class="cap" style="padding:7px 12px;font-size:13.5px;font-weight:600;background:var(--fill)">Decline</span></div></div>
+  <div class="lbl">Your Link</div>
+  <div class="inset" style="padding:14px;display:flex;gap:14px;align-items:center"><div style="background:#fff;border-radius:14px;padding:6px">${qr(25,3.4,21)}</div><div style="flex:1"><div style="font-weight:700">@kotis</div><div class="sub" style="font-size:12.5px">spottedinapp.com/?friend=k7</div><div style="display:flex;gap:6px;margin-top:8px"><span class="cap" style="padding:6px 12px;font-size:13px;font-weight:600;background:var(--fill)">Copy</span><span class="cap" style="padding:6px 12px;font-size:13px;font-weight:600;background:var(--blue);color:#fff">Share</span></div></div></div>`,140)),{label:'Add A Friend: username search, requests and your link'});
+}
+function whatSee(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('What Friends See','')}
+  <div class="inset" style="margin-top:12px">${[['Everything','Your spots, lists you pick and where you went',0],['Only Places I\'ve Been','Your Been There spots and verdicts',1],['Nobody','Friends see your name only',0]].map(([t,s,on])=>`<div class="ir"><div style="flex:1"><div style="font-weight:600">${t}</div><div class="sub" style="font-size:12.5px">${s}</div></div>${on?`<span style="color:var(--blue)">${I('check',20,2.6)}</span>`:''}</div>`).join('')}</div>
+  <div class="lbl">Lists Friends Can Open</div>
+  <div class="inset">${[["Sonia's Visit",1],['Mei Turns 30',1],['Boston Weekend',0]].map(([n,on])=>`<div class="ir"><span style="flex:1;font-weight:600">${n}</span><span class="tg ${on?'on':''}"></span></div>`).join('')}</div>
+  <div class="lbl">Circles</div>
+  <div class="inset">${['B','W'].map(k=>`<div class="ir">${bul(k,28)}<span style="flex:1;font-weight:600">${CIR[k][0]}</span><span class="sub" style="font-size:13px">See Everything</span>${I('chevr',16)}</div>`).join('')}</div>
+  <div class="sub" style="font-size:12.5px;margin:12px 4px 0;line-height:1.5">Never your home, notes or plans.<br>Hide one spot from its Edit sheet.</div>`,160)),{label:'What Friends See, now per circle too'});
+}
+function newCircle(){
+  return phone(bigScr(dim(false)+sheet(`<div class="gb"></div>${head('New Circle','',`<span style="color:var(--blue);font-weight:700">Create</span>`)}
+  <div style="display:flex;flex-direction:column;align-items:center;margin-top:10px"><span class="bul" style="width:76px;height:76px;font-size:34px;background:#7A4FD6">D</span><div class="inp" style="margin-top:12px;align-self:stretch;justify-content:center;font-size:18px;font-weight:600">Dinner Club</div></div>
+  <div class="lbl">Colour And Letter</div>
+  <div style="display:flex;gap:10px;justify-content:space-between">${['#7A4FD6','#F45FA0','#1B3DB8','#1F9D6B','#FF6B1A','#E5402B','#10183F'].map((c,i)=>`<span style="width:36px;height:36px;border-radius:50%;background:${c};${i==0?'box-shadow:0 0 0 3px var(--bg),0 0 0 5px '+c:''}"></span>`).join('')}</div>
+  <div class="lbl">Friends</div>
+  <div class="inset">${[['jun',1],['maya',1],['sonia',0],['mei',0]].map(([p,on])=>`<div class="ir">${face(p,34)}<span style="flex:1;font-weight:600">${P(p)}</span><span class="rb" style="width:26px;height:26px;${on?'background:var(--blue);color:#fff':'box-shadow:inset 0 0 0 2px var(--ink3)'}">${on?I('check',15,2.8):''}</span></div>`).join('')}</div>`,150)),{label:'New Circle: every circle gets a line bullet'});
+}
+
+/* ---------------- Account and onboarding ---------------- */
+function welcome(){
+  return phone(bigScr(`${map({t:T,view:{c:[40.7205,-73.9870],z:11000},pins:KIT.ALL.map(id=>({id,nolbl:true,nof:true})),pin:pinE})}<div class="abs" style="inset:0;backdrop-filter:blur(3px);background:rgba(242,242,247,.15)"></div>`+sheet(`<div style="display:flex;gap:6px;margin:8px 0 18px">${[1,1,0].map(x=>`<span style="flex:1;height:4px;border-radius:2px;background:${x?'var(--blue)':'var(--fill)'}"></span>`).join('')}</div>
+  <div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Where's Home?</div><div class="sub" style="font-size:15px;margin-top:6px">We'll start your map there.<br>Your address stays on your phone.</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px">${[['NYC',1],['BOS'],['DC'],['TO'],['HKG'],['SG']].map(([k,on])=>`<div style="height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;${on?'background:var(--sign);color:var(--yellow)':'background:var(--fill)'}">${k}</div>`).join('')}</div>
+  <div class="lbl">Home Address (Optional)</div><div class="inp" style="color:var(--ink3)">${I('home',18)} For travel times from home</div>
+  <div class="btn" style="margin-top:18px">Next</div><div style="text-align:center;margin:12px 0 22px;font-weight:600;color:var(--ink2)">Skip</div>`,330)),{label:'Welcome: name, then home city (step 2 of 3)'});
+}
+function tour(){
+  return phone(bigScr(`<div class="abs" style="inset:0;background:linear-gradient(#DCE6FB,var(--bg) 60%)"></div>
+  <div class="abs" style="left:20px;right:20px;top:66px;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:6px">${[0,1,0,0,0].map(x=>`<span style="width:${x?22:8}px;height:8px;border-radius:4px;background:${x?'var(--blue)':'rgba(14,19,48,.18)'}"></span>`).join('')}</div><span style="font-weight:600;color:var(--ink2)">Skip</span></div>
+  <div class="abs" style="left:46px;right:46px;top:120px;height:430px;border-radius:40px;overflow:hidden;box-shadow:0 24px 50px rgba(14,19,48,.2)">${map({w:301,h:430,t:T,view:{c:[40.7185,-73.9935],z:22000},pins:KIT.ALL.map(id=>({id})),pin:pinE})}
+    <div class="abs gl cap" style="left:12px;right:12px;bottom:12px;height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:14px;color:var(--ink2)">${I('search',16)} Search Or Paste A Link</div></div>
+  <div class="abs" style="left:28px;right:28px;top:580px;text-align:center"><div style="font-size:28px;font-weight:700;letter-spacing:-.02em">Your Map</div><div class="sub" style="font-size:16px;margin-top:8px;line-height:1.5">Every spot you save lands here, with the nearest station.<br>Faces show where friends saved too.</div></div>
+  <div class="abs" style="left:20px;right:20px;bottom:40px;display:flex;gap:10px"><span class="btn2" style="flex:1">Back</span><span class="btn" style="flex:2">Next</span></div>`),{label:'How-to tour: card 2 of 5'});
+}
+function username(){
+  return phone(bigScr(dim(false)+`<div class="abs gl" style="left:20px;right:20px;top:240px;border-radius:36px;padding:24px 20px;background:var(--sheet)">
+  <div style="display:flex;justify-content:center">${face('kotis',64,'#fff')}</div>
+  <div style="font-size:24px;font-weight:700;letter-spacing:-.02em;text-align:center;margin-top:12px">Pick A Username</div>
+  <div class="sub" style="font-size:15px;text-align:center;margin-top:6px;line-height:1.5">So friends can find you.<br>You can change it later.</div>
+  <div class="inp" style="margin-top:16px;font-size:18px"><span style="color:var(--ink3)">@</span><span style="flex:1;font-weight:600">kotis</span><span style="color:#1E8E3E">${I('check',20,2.6)}</span></div>
+  <div style="font-size:13px;color:#1E8E3E;font-weight:600;margin:8px 4px 0">It's yours.</div>
+  <div class="btn" style="margin-top:16px">Save</div><div style="text-align:center;margin-top:12px;font-weight:600;color:var(--ink2)">Not Now</div></div>`),{label:'Pick A Username'});
+}
+function account(){
+  const r=(ic,c,t,right='')=>`<div class="ir"><span class="rb" style="width:30px;height:30px;border-radius:8px;background:${c};color:#fff">${I(ic,16,2)}</span><span style="flex:1">${t}</span>${right}<span style="color:var(--ink3)">${I('chevr',16)}</span></div>`;
+  return phone(bigScr(`${topbar(null,'Your Account')}
+  <div style="padding:116px 20px 0">
+    <div class="inset" style="padding:16px;display:flex;gap:14px;align-items:center"><span style="position:relative">${face('kotis',60)}<span style="position:absolute;right:0;bottom:0;width:15px;height:15px;border-radius:50%;background:#34C759;box-shadow:0 0 0 2.5px #fff"></span></span><div style="flex:1"><div style="font-weight:700;font-size:19px">Kotis</div><div class="sub" style="font-size:13px">@kotis · Synced just now</div></div><span class="cap" style="background:var(--fill);padding:7px 12px;font-size:13px;font-weight:600">Edit</span></div>
+    <div class="inset" style="margin-top:14px;padding:14px;display:flex;gap:12px;align-items:center;background:var(--sign);color:#fff"><span class="rb" style="width:40px;height:40px;background:var(--yellow);color:var(--navy);border-radius:12px">${I('sparkle',20)}</span><div style="flex:1"><div style="font-weight:700">Get Spotted In Plus</div><div style="font-size:12.5px;opacity:.7">7 of 10 AI reads used this month</div></div><span style="color:var(--yellow)">${I('arrow',20,2.2)}</span></div>
+    <div class="inset" style="margin-top:14px">${r('eye','#1B3DB8','How To Use Spotted In')}${r('sliders','#5A6079','Appearance','<span class="sub" style="font-size:14px">Automatic</span>')}${r('compass','#1F9D6B','Language','<span class="sub" style="font-size:14px">English</span>')}${r('bell','#FF6B1A','Nearby Nudges','<span class="tg on" style="transform:scale(.85)"></span>')}${r('pin','#7A4FD6','My Public Map','<span class="sub" style="font-size:14px">On</span>')}</div>
+    <div class="inset" style="margin-top:14px">${r('people','#F45FA0','What Friends See')}${r('link','#5A6079','Privacy Policy')}${r('list','#5A6079','Terms Of Use')}</div>
+    <div class="inset" style="margin-top:14px"><div class="ir" style="justify-content:center;color:var(--blue);font-weight:600">Sign Out</div></div>
+    <div style="text-align:center;margin-top:14px;font-size:14px;color:#E5402B;font-weight:600">Delete My Account</div>
+  </div>`),{label:'Your Account: Settings-style groups'});
+}
+function plus(){
+  return phone(`<div class="scr" style="background:#10183F;color:#fff">${map({t:{land:'#10183F',water:'#0B112F',park:'#10183F',street:'rgba(255,255,255,.025)',street2:'rgba(255,255,255,.05)',nj:'#10183F',lineOp:.5},view:{c:[40.7175,-73.9760],z:7000}})}
+  <div class="abs" style="left:16px;right:16px;top:58px;display:flex;justify-content:flex-end"><span class="rb gl" style="width:40px;height:40px;color:#fff;background:rgba(255,255,255,.12)">${I('x',18,2.4)}</span></div>
+  <div class="abs" style="left:24px;right:24px;top:120px">${MARK(64)}<div style="font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:16px">Spotted In Plus</div><div style="font-size:16px;opacity:.75;margin-top:8px;line-height:1.5">Save every post you see.<br>Plan every trip you take.</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px;font-size:15.5px">${['Unlimited AI reads: links, videos, Vibe Search','Unlimited lists you own','Find What To Order and booking pages, any time'].map(t=>`<div style="display:flex;gap:10px;align-items:center"><span style="color:var(--yellow)">${I('check',20,2.6)}</span>${t}</div>`).join('')}</div></div>
+  <div class="abs gl" style="left:8px;right:8px;bottom:8px;border-radius:44px;padding:16px;background:rgba(255,255,255,.94);color:#0E1330">
+    ${[['Yearly','$29.99 a year · 7-day free trial','$2.50/mo',1],['Monthly','$3.99 a month','',0]].map(([t,s,m,on])=>`<div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:22px;margin-bottom:8px;${on?'box-shadow:inset 0 0 0 2.5px #1B3DB8;background:#fff':'background:rgba(118,118,128,.1)'}"><span class="rb" style="width:24px;height:24px;${on?'background:#1B3DB8;color:#fff':'box-shadow:inset 0 0 0 2px #8C91A6'}">${on?I('check',14,3):''}</span><div style="flex:1"><div style="font-weight:700">${t}</div><div style="font-size:13px;color:#5A6079">${s}</div></div>${m?`<span style="font-weight:700;font-size:14px;color:#1B3DB8">${m}</span>`:''}</div>`).join('')}
+    <div class="btn" style="margin-top:6px">Start Free Trial</div>
+    <div style="display:flex;justify-content:space-between;margin:12px 8px 6px;font-size:13px;font-weight:600;color:#5A6079"><span>Have A Code?</span><span>Restore</span><span>Give 3, Get 3</span></div>
+  </div></div>`,{sb:true,label:'Spotted In Plus: the paywall'});
+}
+function empty(){
+  return phone(bigScr(`${map({t:T,view:{c:[40.7175,-73.9760],z:9000}})}${nav('Map')}
+  <div class="abs gl" style="left:20px;right:20px;top:270px;border-radius:36px;padding:24px 20px;background:var(--sheet);text-align:center">
+    <div style="display:flex;justify-content:center">${MARK(60)}</div>
+    <div style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:14px;line-height:1.3">Your map is empty, bestie.</div>
+    <div class="sub" style="font-size:15px;margin-top:8px;line-height:1.5">Share a TikTok or a reel to Spotted In.<br>Or paste a link below.</div>
+    <div style="display:flex;gap:8px;margin-top:18px"><span class="btn2" style="flex:1;font-size:14px">${I('share',18)} How To Share</span><span class="btn2" style="flex:1;font-size:14px">${I('people',18)} Friends' Spots</span></div>
+  </div>${island()}`),{label:'Empty map'});
+}
+
+/* ---------------- Cantonese ---------------- */
+function mapHK(){
+  return phone(`<div class="scr">${map({t:T,view:{c:[40.7175,-73.9960],z:12500},pins:KIT.ALL.map(id=>({id,nolbl:['thai','integral','eataly'].includes(id)})),pin:pinE})}
+  <div class="abs gl cap" style="left:50%;transform:translateX(-50%);top:58px;display:flex;padding:4px;gap:2px">${['地圖','搜尋','行程','朋友'].map((t,i)=>`<span style="white-space:nowrap;padding:8px 15px;border-radius:999px;font-size:15px;font-weight:600;${i==0?'background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)':''}">${t}</span>`).join('')}</div>
+  <div class="abs" style="left:14px;right:14px;top:112px;display:flex;gap:8px;align-items:center"><span class="gl cap" style="height:42px;display:flex;align-items:center;gap:6px;padding:0 14px;font-weight:700;font-size:15px">NYC ${I('chevd',15,2.2)}</span><span class="gl cap" style="height:42px;display:flex;align-items:center;gap:4px;padding:0 5px"><span class="cap" style="height:32px;display:flex;align-items:center;padding:0 11px;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:600">所有人</span>${bul('B',32)}${bul('W',32)}</span><span style="flex:1"></span>${face('kotis',42,'rgba(255,255,255,.9)')}</div>
+  <div class="abs gl" style="left:14px;right:14px;bottom:146px;border-radius:24px;padding:10px 12px;display:flex;align-items:center;gap:10px">${face('mei',34)}<div style="flex:1;font-size:14px;line-height:1.35"><b>Mei</b> 好鍾意 Thai Diner<div class="sub" style="font-size:12.5px">2 個鐘前</div></div><span class="cap" style="background:var(--card);padding:7px 12px;font-size:13px;font-weight:600">我都想去</span></div>
+  <div class="abs" style="left:14px;right:0;bottom:98px;display:flex;gap:8px;overflow:hidden">${['所有地方','而家開緊','朋友鍾意','咖啡店','餐廳'].map((c,i)=>`<span class="gl cap" style="height:36px;display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap;${i===0?'background:var(--ink);color:var(--bg);box-shadow:none':''}">${c}</span>`).join('')}</div>
+  <div class="abs" style="left:14px;right:14px;bottom:30px;display:flex;gap:10px;align-items:center"><div class="gl cap" style="flex:1;height:54px;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:16px;color:var(--ink2)">${I('search',20)}<span style="flex:1">搜尋或者貼連結</span>${I('link',20)}</div><div class="rb" style="width:54px;height:54px;background:var(--blue);color:#fff">${I('plus',26,2.4)}</div></div></div>`,{cls:'cjk',label:'廣東話 · Map. New: 所有人, 朋友鍾意, 我都想去, 搜尋或者貼連結'});
+}
+function placeHK(){
+  const s=S.lucali;
+  return phone(`<div class="scr">${map({t:T,view:{c:[40.6925,-73.9985],z:13000},pins:[{id:'lucali',sel:true,nolbl:true,nof:true}],pin:pinE,hi:['F','G']})}
+  <div class="abs gl sh" style="top:150px;padding:10px 10px 0">
+    <div style="border-radius:34px;overflow:hidden">${photo('lucali',{h:118})}</div>
+    <div style="padding:12px 8px 0">
+      <div style="display:flex;justify-content:space-between"><div><div class="lt" style="font-size:30px">Lucali</div><div class="sub">餐廳 · Carroll Gardens · $$</div></div><div style="text-align:right;color:var(--orange);font-weight:700;font-size:14px;margin-top:6px">5 PM 開門<div class="sub" style="font-weight:500">由屋企 18 分鐘</div></div></div>
+      <div class="sign" style="margin-top:12px">${badges(['F','G'],24)}<div style="flex:1"><div style="font-weight:700">Carroll St</div><div style="font-size:12.5px;color:rgba(255,255,255,.65)">行 6 分鐘</div></div><span style="color:var(--yellow)">${I('arrow',22,2.2)}</span></div>
+      <div style="background:var(--fill);border-radius:18px;padding:11px 12px;margin-top:10px;display:flex;align-items:center;gap:10px">${faces(['sonia','mei','ava'],28,'#EDEDF2')}<div style="flex:1;font-size:14px"><b>Sonia、Mei 同 Ava</b> 都好鍾意</div><span class="stk" style="background:var(--yellow)">LOVED IT ×3</span></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><span class="ord">${I('star',14,2)}Plain Pie</span><span class="ord">Calzone</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px">${[['plus','我都想去',1],['check','去過'],['list','加入list'],['camera','相'],['edit','改']].map(([i,l,on])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--ink2);width:62px"><span class="rb" style="width:46px;height:46px;${on?'background:var(--blue);color:#fff':'background:var(--fill);color:var(--ink)'}">${I(i,20)}</span>${l}</div>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:14px"><div class="btn" style="flex:1">點去 ${I('arrow',18,2.2)}</div><div class="btn2" style="width:150px">${I('reserve',18)} 訂位</div></div>
+    </div></div></div>`,{cls:'cjk',label:'廣東話 · Place card. New: 5 PM 開門, 都好鍾意, 訂位'});
+}
+
+/* ---------------- Bigger screens ---------------- */
+function desktop(){
+  const W=1440,H=900;
+  return `<figure class="kfig" style="align-items:flex-start"><div class="wide" style="width:${W}px;height:${H}px">
+  ${map({w:W,h:H,t:T,view:{c:[40.7200,-73.9860],z:30000},pins:KIT.ALL.map(id=>({id,sel:id==='thai'})),pin:pinE})}
+  <div class="abs gl cap" style="left:16px;right:336px;top:16px;height:56px;display:flex;align-items:center;gap:12px;padding:0 8px 0 10px;background:rgba(255,255,255,.55)">${MARK(36)}<span style="font-weight:700;font-size:18px;letter-spacing:-.02em">Spotted In</span><span class="gl cap" style="height:38px;display:flex;align-items:center;gap:6px;padding:0 12px;font-weight:700;font-size:14px;margin-left:8px">NYC ${I('chevd',14,2.2)}</span>
+    <span class="cap" style="height:38px;display:flex;align-items:center;gap:4px;padding:0 4px;background:rgba(255,255,255,.6)"><span class="cap" style="height:30px;display:flex;align-items:center;padding:0 10px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600">Everyone</span>${bul('B',30)}${bul('W',30)}</span>
+    <span class="cap" style="flex:1;max-width:420px;margin:0 auto;height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;background:rgba(255,255,255,.75);color:var(--ink2);font-size:15px">${I('sparkle',18)} Ask Spotted anything, or paste a link</span>
+    <span class="btn" style="height:40px;padding:0 16px;font-size:15px">${I('plus',18,2.4)} Add A Spot</span></div>
+  <div class="abs gl" style="left:16px;top:88px;bottom:16px;width:400px;border-radius:30px;background:rgba(242,242,247,.86);padding:12px 14px;overflow:hidden">
+    <div class="seg"><span class="on">Spots</span><span>Explore</span><span>Plans</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 8px"><span style="font-size:22px;font-weight:700;letter-spacing:-.02em">14 Spots To Try</span><span class="sub" style="font-size:13px">4 In Plan</span></div>
+    <div style="display:flex;gap:6px;overflow:hidden;margin-bottom:10px">${['All Spots','Open Now','Friends Loved','Coffee Shop'].map((c,i)=>`<span class="ch ${i==0?'on':''}" style="height:32px;font-size:13px">${c}</span>`).join('')}</div>
+    <div class="inset">${['thai','integral','mcnally','dhamaka','librae','comingsoon','devocion','lucali'].map(id=>{const s=S[id];return `<div class="ir" style="${id==='thai'?'background:rgba(27,61,184,.08)':''}">${photo(id,{w:46,h:46,r:12})}<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">${s.name}</div><div class="sub" style="font-size:12.5px;display:flex;gap:5px;align-items:center">${badges(s.lines.slice(0,2),14)} ${s.st} · ${s.walk} min</div></div>${FR[id]?face(FR[id],22):''}</div>`;}).join('')}</div>
+  </div>
+  <div class="abs gl" style="right:336px;top:88px;width:380px;border-radius:30px;background:rgba(255,255,255,.88);padding:10px 10px 16px">
+    <div style="border-radius:22px;overflow:hidden">${photo('thai',{h:150})}</div>
+    <div style="padding:12px 8px 0"><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">Thai Diner</div><div class="sub" style="font-size:13px">Restaurant · Nolita · $$ · <span style="color:#1E8E3E;font-weight:600">Open Til 11 PM</span></div>
+    <div class="sign" style="margin-top:12px">${badges(['J','Z'],22)}<div style="flex:1"><div style="font-weight:700">Bowery</div><div style="font-size:12px;color:rgba(255,255,255,.65)">3 min walk</div></div><span style="color:var(--yellow)">${I('arrow',20,2.2)}</span></div>
+    <div style="background:var(--fill);border-radius:16px;padding:10px 12px;margin-top:10px;display:flex;align-items:center;gap:10px">${faces(['mei','sonia'],26,'#EDEDF2')}<div style="flex:1;font-size:13.5px"><b>Mei &amp; Sonia</b> loved it</div><span class="stk" style="background:var(--yellow)">LOVED IT ×2</span></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><span class="btn" style="flex:1;height:46px;font-size:15px">Get There</span><span class="btn2" style="flex:1;height:46px">Me Too</span></div></div>
+  </div>
+  <div class="abs gl" style="right:16px;top:16px;bottom:16px;width:304px;border-radius:30px;background:rgba(242,242,247,.86);padding:16px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:22px;font-weight:700;letter-spacing:-.02em">Friends</span>${face('kotis',34)}</div>
+    <div class="gh">Circles</div><div class="inset">${['B','W'].map(k=>`<div class="ir" style="font-size:14.5px">${bul(k,28)}<span style="flex:1;font-weight:600">${CIR[k][0]}</span>${faces(CIR[k][2].slice(0,3),18)}</div>`).join('')}</div>
+    <div class="gh">Activity</div><div class="inset">${[['mei','loved','thai','LOVED IT','#FFC425'],['sonia','saved','lucali',''],['maya','went to','sey','IT WAS FINE','#BFD6F5']].map(([p,v,id,vd,c])=>`<div class="ir" style="align-items:flex-start;font-size:14px">${face(p,30)}<div style="flex:1"><div><b>${P(p)}</b> ${v} ${S[id].name}</div>${vd?`<span class="stk" style="background:${c};margin-top:6px;height:20px;font-size:10px">${vd}</span>`:''}<div style="display:flex;gap:6px;margin-top:6px"><span class="cap" style="background:var(--fill);padding:4px 9px;font-size:12px;font-weight:600">Me Too</span><span class="cap" style="background:var(--fill);padding:4px 9px;font-size:12px;font-weight:600">+ Save</span></div></div></div>`).join('')}</div>
+  </div>
+  </div><div class="wcap" style="align-self:center">Web app on a computer (1440 wide): sidebar, floating place card, Friends docked on the right</div></figure>`;
+}
+function landing(){
+  const W=1440;
+  const city=(k,n,lines)=>`<div style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:14px 16px"><span class="bul" style="background:#10183F;color:#FFC425;width:52px;height:52px;border-radius:14px;font-size:14px">${k}</span><div><div style="font-weight:700;font-size:16px">${n}</div><div style="font-size:13px;color:#5A6079">${lines}</div></div></div>`;
+  return `<figure class="kfig" style="align-items:flex-start"><div class="wide" style="width:${W}px;background:#F2F2F7">
+  <div style="position:relative;height:760px;overflow:hidden">${map({w:W,h:760,t:T,view:{c:[40.7200,-74.0150],z:12000},pins:KIT.ALL.map(id=>({id})),pin:pinE})}
+    <div class="abs gl cap" style="left:32px;right:32px;top:24px;height:60px;display:flex;align-items:center;gap:12px;padding:0 10px 0 12px;background:rgba(255,255,255,.6)">${MARK(36)}<span style="font-weight:700;font-size:19px;letter-spacing:-.02em">Spotted In</span><span style="margin-left:auto;display:flex;gap:26px;font-size:15px;font-weight:600;color:#3A3E52"><span>How It Works</span><span>Cities</span><span>Friends</span><span>Support</span></span><span class="btn" style="height:42px;padding:0 18px;font-size:15px;margin-left:16px">Open The Web App</span></div>
+    <div class="abs gl" style="left:32px;top:130px;width:600px;border-radius:44px;padding:40px;background:rgba(255,255,255,.7)"><div style="font-size:15px;font-weight:700;color:#1B3DB8">Live In 11 Cities · English And 廣東話</div><div style="font-size:68px;font-weight:700;letter-spacing:-.05em;line-height:1;margin-top:12px">Your saved posts, turned into plans.</div><div style="font-size:19px;color:#3A3E52;margin-top:18px;line-height:1.5">Share a TikTok, a reel or a Threads post.<br>Spotted In pins every place in it, with the nearest station, when it's open and what your friends thought.</div>
+      <div style="display:flex;gap:12px;margin-top:28px"><span class="btnS" style="gap:14px">Download On The App Store <span class="rb" style="width:38px;height:38px;background:#FFC425;color:#10183F">${I('arrow',18,2.4)}</span></span><span class="btn2" style="padding:0 22px;background:#fff">Open The Web App</span></div></div>
+  </div>
+  <div style="padding:80px 64px 0"><div style="font-size:44px;font-weight:700;letter-spacing:-.04em">From your feed to your table.</div><div style="font-size:18px;color:#5A6079;margin-top:10px">Three taps, no copying addresses.</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:32px">${[['Share It','Tap share on any post and pick Spotted In.',`<div style="padding:22px;display:flex;flex-direction:column;gap:10px">${photo('thai',{h:150,r:20})}<div class="gl" style="border-radius:20px;padding:12px;display:flex;gap:10px;align-items:center;background:#fff">${MARK(34)}<b>Spotted In</b><span style="margin-left:auto;color:#1B3DB8">${I('share',20)}</span></div></div>`],['Spot It','AI reads the caption and watches the video, then pins every place.',`<div style="padding:22px;display:flex;flex-direction:column;gap:8px">${['thai','dhamaka','comingsoon'].map((id,i)=>`<div style="display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:8px">${photo(id,{w:40,h:40,r:10})}<div style="flex:1"><b style="font-size:14px">${S[id].name}</b><div style="font-size:12px;color:#5A6079;display:flex;gap:4px;align-items:center">${badges(S[id].lines.slice(0,2),13)} ${S[id].st.replace('Delancey St–Essex St','Delancey St')}</div></div><span class="rb" style="width:24px;height:24px;background:${i<2?'#1B3DB8':'#fff'};${i<2?'color:#fff':'box-shadow:inset 0 0 0 2px #8C91A6'}">${i<2?I('check',14,3):''}</span></div>`).join('')}</div>`],['Go','Get there by subway, or plan a whole day with friends.',`<div style="padding:22px"><div class="sign" style="border-radius:20px">${badges(['F'],26)}<div style="flex:1"><b>F Train · 22 min</b><div style="font-size:12.5px;opacity:.7">Leave 4:35 PM</div></div><span class="rb" style="width:36px;height:36px;background:#FFC425;color:#10183F">${I('arrow',18,2.4)}</span></div><div style="display:flex;gap:8px;margin-top:10px;align-items:center;background:#fff;border-radius:16px;padding:10px">${faces(['sonia','mei','ava'],26)}<span style="font-size:14px"><b>Sonia, Mei &amp; Ava</b> are in</span></div></div>`]].map(([t,s,vis])=>`<div style="background:#E6EAF5;border-radius:32px;overflow:hidden"><div style="height:250px">${vis}</div><div style="background:#fff;padding:20px 24px 24px"><div style="font-size:22px;font-weight:700">${t}</div><div style="font-size:15.5px;color:#5A6079;margin-top:6px;line-height:1.5">${s}</div></div></div>`).join('')}</div></div>
+  <div style="padding:80px 64px 0"><div style="font-size:44px;font-weight:700;letter-spacing:-.04em">Now spotting in.</div><div style="font-size:18px;color:#5A6079;margin-top:10px">Each map knows its own trains, buses and bikes.</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px">${[['NYC','New York City','Subway, buses, Citi Bike'],['LDN','London','Tube, Elizabeth line, buses'],['HKG','Hong Kong','MTR, trams, ferries'],['SG','Singapore','MRT, buses'],['TO','Toronto','TTC, Bike Share'],['BOS','Boston','The T, Bluebikes'],['DC','Washington, DC','Metro, Capital Bikeshare'],['SF','San Francisco Bay','BART, Muni, Caltrain']].map(c=>city(...c)).join('')}</div><div style="font-size:15px;color:#5A6079;margin-top:14px">Plus New Jersey, Hamilton and Burlington. More cities on the way.</div></div>
+  <div style="margin:80px 64px 0;border-radius:40px;background:#10183F;color:#fff;position:relative;overflow:hidden;height:340px">${map({w:W-128,h:340,t:{land:'#10183F',water:'#0B112F',park:'#10183F',street:'rgba(255,255,255,.02)',street2:'rgba(255,255,255,.04)',nj:'#10183F',lineOp:.45},view:{c:[40.7175,-73.9560],z:8500}})}
+    <div class="abs" style="left:56px;top:60px;width:620px"><div style="font-size:48px;font-weight:700;letter-spacing:-.045em;line-height:1.05">Your next plan is already saved.</div><div style="font-size:18px;opacity:.75;margin-top:14px">Free to start. Your friends join with one link.</div><div style="display:flex;gap:12px;margin-top:26px"><span class="btn" style="background:#FFC425;color:#10183F;padding:0 22px">Download On The App Store</span><span class="btn2" style="padding:0 22px;background:rgba(255,255,255,.12);color:#fff">Open The Web App</span></div></div>
+    <div class="abs" style="right:90px;top:55px">${MARK2(230)}</div></div>
+  <div style="padding:40px 64px 48px;display:flex;align-items:center;gap:12px;font-size:14px;color:#5A6079">${MARK(28)}<b style="color:#0E1330">Spotted In</b><span style="margin-left:auto;display:flex;gap:22px"><span>Privacy</span><span>Terms</span><span>Support</span><span>Instagram</span></span></div>
+  </div><div class="wcap" style="align-self:center">spottedinapp.com (home.html), full page at 1440 wide</div></figure>`;
+}
+function publicMap(){
+  return phone(bigScr(`${map({t:T,view:{c:[40.7175,-73.9960],z:12500},pins:KIT.ALL.map(id=>({id,nolbl:['thai','integral','eataly'].includes(id),nof:true})),pin:pinE})}
+  <div class="abs gl" style="left:10px;right:10px;top:54px;border-radius:28px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.7)">${face('kotis',40)}<div style="flex:1"><div style="font-weight:700">Kotis' Map</div><div class="sub" style="font-size:12.5px">14 Spots · NYC</div></div><span class="btn" style="height:38px;padding:0 14px;font-size:14px">Get The App</span></div>
+  <div class="abs" style="left:10px;right:0;top:130px;display:flex;gap:8px;overflow:hidden">${['NYC','BOS','TO'].map((c,i)=>`<span class="gl cap" style="height:34px;display:flex;align-items:center;padding:0 13px;font-size:13.5px;font-weight:700;${i==0?'background:var(--ink);color:var(--bg);box-shadow:none':''}">${c}</span>`).join('')}${['All','Coffee Shop','Restaurant'].map(c=>`<span class="gl cap" style="white-space:nowrap;height:34px;display:flex;align-items:center;padding:0 13px;font-size:13.5px;font-weight:600">${c}</span>`).join('')}</div>`+sheet(`<div class="gb"></div><div class="hd"><div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">Thai Diner</div><div class="sub" style="font-size:13px">Restaurant · Nolita</div></div><span class="x">${I('x',16,2.4)}</span></div>
+  <div style="display:flex;gap:12px;margin-top:12px">${photo('thai',{w:96,h:96,r:18})}<div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="ord">${I('star',13,2)}Babka French Toast</span><span class="ord">Khao Soi</span></div><div class="sub" style="font-size:13px;display:flex;gap:5px;align-items:center">${badges(['J','Z'],16)} Bowery · 3 min walk</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><span class="btn" style="flex:1">Open In Google Maps</span><span class="btn2" style="width:130px">See The Post</span></div>
+  <div class="sub" style="font-size:12.5px;text-align:center;margin:12px 0 18px">spottedinapp.com/m/kotis-ab12</div>`,520)),{label:'Public Profile Map (map.html) in a phone browser'});
+}
+
+const sec=(t,html)=>`<h2 class="sec">${t}</h2><div class="kboard">${html}</div>`;
+document.getElementById('out').innerHTML=
+ sec('Map and places',pickCity()+layers()+getThere()+reviews()+booking()+editSpot()+nudge())+
+ sec('Explore',filters()+seeAll()+thatsAll())+
+ sec('Adding spots',addLink()+addName()+cityAsk()+lock())+
+ sec('Plans',planStart()+invite()+newList())+
+ sec('Friends',friendProfile()+addFriend()+whatSee()+newCircle())+
+ sec('Account and onboarding',welcome()+tour()+username()+account()+plus()+empty())+
+ sec('廣東話 · Cantonese',mapHK()+placeHK())+
+ sec('Web app on a computer',desktop())+
+ sec('spottedinapp.com and the public map',landing()+publicMap());
+</script>
+</body>
+</html>
