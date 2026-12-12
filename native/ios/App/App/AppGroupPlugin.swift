@@ -24,7 +24,7 @@ public class AppGroupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "clipRead", returnType: CAPPluginReturnPromise)
     ]
 
-    static let suite = "group.com.kotiskwok.nyclist"
+    static let suite = "group.com.kotiskwok.nyclist.next"
     static let key = "pendingLinks"
     static let cityKey = "currentCity"
 
@@ -110,7 +110,7 @@ public class AppGroupPlugin: CAPPlugin, CAPBridgedPlugin {
     // ---- Your sign-in, backed up in the iPhone's Keychain ----
     // The web app keeps its Supabase sign-in in local storage, which iOS can clear. A copy lives here
     // (this device only, readable after the phone's first unlock), so you stay signed in.
-    static let service = "com.kotiskwok.nyclist.session"
+    static let service = "com.kotiskwok.nyclist.next.session"
     /// The app's language ("en" or "zh-HK"), so the share card and its banner match it.
     @objc func setLang(_ call: CAPPluginCall) {
         let lang = call.getString("lang") ?? "en"

@@ -277,6 +277,14 @@ I18N.add('zh-HK', {
   'Skip This Post': '跳過呢個 post', 'Get:': '必點：', 'Skipped. Nothing saved from that post.': '跳過咗。呢個 post 冇 save 任何嘢。', 'Gone. Nothing saved from that post.': '冇咗。呢個 post 冇 save 任何嘢。',
   '. Check it looks right.': '。睇下啱唔啱。', '. Untick any you don’t want.': '。唔要嘅就剔走佢。', 'From the post you shared': '來自你分享嘅 post', 'From your ': '來自你分享嘅 ', ' share': '',
 });
+// Island Line redesign (round 3): the top tabs, the map's search island, the place card's station row and the Plans strip.
+I18N.add('zh-HK', {
+  'Plans': '行程', 'Today': '今日', 'Spot': '地方', 'Search Or Paste A Link': '搜尋或者貼連結',
+  'Friends Say': '朋友點講', 'Set Home For Travel Times': '設定屋企，睇交通時間', 'Plan A Day': '排一日行程',
+  'What To Order': '叫咩好', 'What To Get': '買咩好', 'Find What To Order': '搵下叫咩好', 'Find What To Get': '搵下買咩好',
+  'Times are estimates. Tap a stop to open it.': '時間係估計。撳個站睇詳情。',
+  'No stops yet. Tap + to add spots, or Plan on any place.': '仲未有站。撳 + 加地方，或者喺任何地方撳「行程」。',
+});
 {
   const T = s => I18N.t(s);
   const P = (re, fn) => I18N.pattern('zh-HK', re, fn);

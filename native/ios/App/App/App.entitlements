@@ -10,7 +10,7 @@
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.kotiskwok.nyclist</string>
+		<string>group.com.kotiskwok.nyclist.next</string>
 	</array>
 </dict>
 </plist>

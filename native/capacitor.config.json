@@ -1,10 +1,10 @@
 {
-  "appId": "com.kotiskwok.nyclist",
-  "appName": "Spotted In",
+  "appId": "com.kotiskwok.nyclist.next",
+  "appName": "Spotted In Next",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#FFF3DF",
+    "backgroundColor": "#F2F2F7",
     "scheme": "Spotted In"
   },
   "plugins": {
@@ -28,6 +28,6 @@
     }
   },
   "android": {
-    "backgroundColor": "#FFF3DF"
+    "backgroundColor": "#F2F2F7"
   }
 }

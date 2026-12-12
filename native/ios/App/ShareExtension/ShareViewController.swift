@@ -7,7 +7,7 @@ import UserNotifications
 /// Saves the link to the app group's inbox; the app reads it the next time it opens
 /// and fills in the spot with AI for you to check.
 class ShareViewController: UIViewController {
-    private let suite = "group.com.kotiskwok.nyclist"
+    private let suite = "group.com.kotiskwok.nyclist.next"
     private let key = "pendingLinks"
     private let cityKey = "currentCity"   // written by the app (AppGroupPlugin.setCity)
 
@@ -87,7 +87,7 @@ class ShareViewController: UIViewController {
         var request = URLRequest(url: site)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let config = URLSessionConfiguration.background(withIdentifier: "com.kotiskwok.nyclist.share.\(UUID().uuidString)")
+        let config = URLSessionConfiguration.background(withIdentifier: "com.kotiskwok.nyclist.next.share.\(UUID().uuidString)")
         config.sharedContainerIdentifier = suite
         config.timeoutIntervalForResource = 120
         URLSession(configuration: config).uploadTask(with: request, fromFile: file).resume()
@@ -164,7 +164,7 @@ class ShareViewController: UIViewController {
 /// Hong Kong Cantonese when the app is set to it (or, before the app has said, when the phone is in Hong Kong Chinese).
 /// "appLang" is "en" or "zh-HK", written by the app (AppGroupPlugin.setLang). File-level so ShareCard can use tr() too.
 fileprivate var cantonese: Bool {
-    if let l = UserDefaults(suiteName: "group.com.kotiskwok.nyclist")?.string(forKey: "appLang") { return l == "zh-HK" }
+    if let l = UserDefaults(suiteName: "group.com.kotiskwok.nyclist.next")?.string(forKey: "appLang") { return l == "zh-HK" }
     let p = (Locale.preferredLanguages.first ?? "").lowercased()
     return p.hasPrefix("yue") || (p.hasPrefix("zh") && (p.hasSuffix("-hk") || p.hasSuffix("-mo")))
 }

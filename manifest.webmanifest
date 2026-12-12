@@ -1,13 +1,13 @@
 {
-  "name": "Spotted In",
-  "short_name": "Spotted In",
+  "name": "Spotted In Next",
+  "short_name": "SI Next",
   "description": "Save the restaurants, cafes and cute shops you spot online, on a map of NYC.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF3DF",
-  "theme_color": "#FFF3DF",
+  "background_color": "#F2F2F7",
+  "theme_color": "#F2F2F7",
   "icons": [
     {
       "src": "/icons/icon-192.png",

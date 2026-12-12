@@ -530,46 +530,64 @@ function PlanScreen(v) {
         </label>`}
       </div>`}
     </div>
-    <div style=${S(`position:absolute;left:0;right:0;bottom:${B(v.planHas ? 172 : 104)};z-index:650;display:flex;flex-direction:column;gap:10px`)}>
-      <div style=${S('display:flex;justify-content:space-between;align-items:center;padding:0 16px;gap:8px')}>
-        <div class="lg" style=${S(`${GL};height:38px;padding:0 14px;border-radius:999px;display:flex;align-items:center`)}><span style=${S('font-size:17px;font-weight:900;font-style:italic;letter-spacing:-.4px;white-space:nowrap')}>Plan <span style=${S('font-weight:200;font-style:normal')}>A Day</span></span></div>
-        <div style=${S('display:flex;gap:8px;align-items:center')}>
-          ${v.planHas && v.planStopsN > 1 && html`<button onClick=${v.autoOrder} class="lg" style=${S(`${GL};height:38px;padding:0 14px;border-radius:999px;color:#1B3DB8;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap`)}>Auto-Order</button>`}
-          <button onClick=${v.openPicker} aria-label="Add Spots" style=${S('width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:linear-gradient(150deg,rgba(255,220,120,.95),rgba(255,196,37,.85));color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 2px 1px rgba(255,255,255,.85),0 6px 14px rgba(255,170,0,.3)')}>${Ico('M12 5v14M5 12h14', 18, 'currentColor', 2.6)}</button>
+    <div class="lg" style=${S(`position:absolute;left:10px;right:10px;bottom:${B(v.planHas ? 96 : 28)};z-index:650;${GL};background:rgba(255,255,255,.66);border-radius:32px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px`)}>
+      <div style=${S('display:flex;align-items:center;gap:8px;padding:0 4px')}>
+        <span style=${S('flex:1;min-width:0;font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.planHas ? 'Today' : 'Plan A Day'}</span>
+        ${v.planHas && v.planStopsN > 1 && html`<button onClick=${v.togglePlanEdit} aria-pressed=${v.planEdit} style=${S(`height:32px;padding:0 13px;border-radius:999px;border:0;background:${v.planEdit ? '#10183F' : 'rgba(16,24,63,.07)'};color:${v.planEdit ? '#FFFFFF' : '#10183F'};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap`)}>${v.planEdit ? 'Done' : 'Edit'}</button>`}
+        ${v.planHas && v.planStopsN > 1 && !v.planEdit && html`<button onClick=${v.autoOrder} style=${S('height:32px;padding:0 13px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#1B3DB8;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap')}>Auto-Order</button>`}
+        <button onClick=${v.openPicker} aria-label="Add Spots" style=${S('width:32px;height:32px;border-radius:50%;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none')}>${Ico('M12 5v14M5 12h14', 17, 'currentColor', 2.6)}</button>
+      </div>
+      ${v.planEmpty ? html`
+      <div style=${S('padding:0 4px 4px;font-size:14px;color:#4A5275;line-height:1.45')}>No stops yet. Tap + to add spots, or Plan on any place.</div>`
+      : v.planEdit ? html`
+        <div class="noscroll" style=${S('display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 6px;scroll-padding:0 2px')}>
+          ${v.planEmpty ? card('empty', html`
+            <div style=${S('font-weight:900;font-style:italic;font-size:21px')}>No Stops <span style=${S('font-weight:200;font-style:normal')}>Yet</span></div>
+            <div style=${S('font-size:13px;color:#4A5275;line-height:1.4')}>Tap + to add spots, or “+ Plan” on any place.</div>
+            <button onClick=${v.openPicker} style=${S('align-self:flex-start;height:40px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer')}>+ Add Spots</button>`, 'width:calc(100% - 0px)') : html`
+          ${v.planRows.map((p, i) => card(p.id, html`
+            ${p.hasLeg && legLine(p.legBullets, p.legWalk, p.legText.replace(/^(Subway|Walk|Drive) · ~/, '').replace(/ · .*$/, '').toUpperCase() + (p.legWalk ? ' WALK' : ''), p.legOpen)}
+            <button onClick=${p.onClick} style=${S('border:0;background:none;padding:0;display:flex;align-items:center;gap:10px;text-align:left;color:#10183F;cursor:pointer;min-width:0')}>
+              <span style=${S('position:relative;flex:none')}><span style=${S(`position:relative;overflow:hidden;width:46px;height:46px;border-radius:14px;background:${p.catBg};color:${p.catFg};display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 1px rgba(255,255,255,.35)`)}>${CatIcon(p.catEmoji, 20, p.catFg)}${Photo(p.img)}</span><span style=${S(`position:absolute;top:-5px;left:-5px;width:21px;height:21px;border-radius:50%;background:#10183F;color:#FFC425;border:2px solid #FFFFFF;${MONO};font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center`)}>${p.num}</span></span>
+              <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(p.time, i === 0 ? inkOf('#FF6B1A') : '#4A5275', 'font-size:10px')}<span style=${S('font-size:16px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</span></span>
+            </button>
+            <div style=${S('display:flex;align-items:center;gap:6px;min-width:0')}>
+              ${mono(p.area.toUpperCase(), '#4A5275', 'font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1')}
+              <button onClick=${p.cycleStay} aria-label=${'Stay ' + p.stayLbl.toLowerCase() + ', tap to change'} style=${S(`flex:none;height:26px;padding:0 9px;border-radius:999px;border:0;background:rgba(255,196,37,.55);color:#10183F;${MONO};font-size:9.5px;font-weight:700;cursor:pointer`)}>${p.stayLbl}</button>
+            </div>
+            <div style=${S('display:flex;gap:6px;align-items:center')}>
+              ${small('Move Earlier', p.up, 'M15 6l-6 6 6 6', p.upOp)}${small('Move Later', p.down, 'M9 6l6 6-6 6', p.downOp)}
+              <span style=${S('flex:1')}></span>
+              ${small('Remove ' + p.name, p.remove, 'M6 6l12 12M18 6L6 18', 1, 'background:#FFE2DF;color:#E8242C')}
+            </div>`))}
+          ${card('end', html`
+            ${v.planBack && legLine(v.planBack.bullets, v.planBack.walk, v.planBack.min.toUpperCase() + (v.planBack.walk ? ' WALK' : ''), null)}
+            ${mono(v.endClock, '#4A5275', 'font-size:10px')}
+            <div style=${S('font-size:16px;font-weight:900')}>${v.planEndLabel}</div>
+            ${mono('TIMES ARE ESTIMATES · TAP A LEG FOR LIVE TIMES', '#6A7090', 'font-size:9px;letter-spacing:.4px;line-height:1.5')}
+            <button onClick=${v.clearPlan} style=${S('align-self:flex-start;height:32px;padding:0 14px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12.5px;cursor:pointer')}>Clear Plan</button>`, 'width:180px;justify-content:center')}`}
+        </div>`
+      : html`
+      <div class="noscroll" style=${S('overflow-x:auto;margin:0 -4px;padding:0 4px')}>
+        <div style=${S(`position:relative;display:grid;grid-template-columns:repeat(${v.planRows.length + (v.planBack ? 1 : 0)},minmax(78px,1fr));min-width:100%`)}>
+          <div aria-hidden="true" style=${S(`position:absolute;left:${50 / (v.planRows.length + (v.planBack ? 1 : 0))}%;right:${50 / (v.planRows.length + (v.planBack ? 1 : 0))}%;top:28px;height:6px;border-radius:3px;background:#1B3DB8`)}></div>
+          ${[...v.planRows, ...(v.planBack ? [{ id: 'end', end: true }] : [])].map((p, i, all) => {
+            const nx = all[i + 1], leg = nx && (nx.end ? v.planBack && v.planBack.min : nx.hasLeg && nx.legText.replace(/^(Subway|Walk|Drive) · ~/, '').replace(/ · .*$/, ''));
+            return html`
+            <div key=${p.id} style=${S('position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:0 3px')}>
+              <span style=${S('font-size:11.5px;font-weight:600;color:#4A5275;height:15px;font-variant-numeric:tabular-nums;white-space:nowrap')}>${String(p.end ? v.endClock : p.time).replace(/\s?[AP]M$/i, '')}</span>
+              <button onClick=${p.end ? null : p.onClick} aria-label=${p.end ? v.planEndLabel : (i + 1) + ': ' + p.name} style=${S(`margin-top:4px;width:28px;height:28px;border-radius:50%;border:0;padding:0;background:${p.end ? '#1B3DB8' : '#FFFFFF'};box-shadow:inset 0 0 0 4px #1B3DB8;color:${p.end ? '#FFFFFF' : '#10183F'};font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:${p.end ? 'default' : 'pointer'};position:relative;z-index:1`)}>${p.end ? Ico('M4 11l8-7 8 7v9H4z', 13, 'currentColor', 2.6) : i + 1}</button>
+              <button onClick=${p.end ? null : p.onClick} style=${S('margin-top:7px;border:0;background:none;padding:0;color:#10183F;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;cursor:pointer')}>${p.end ? v.planEndLabel : p.name}</button>
+              ${leg && html`<span style=${S('position:absolute;right:0;top:0;transform:translateX(50%);font-size:11px;font-weight:600;color:#1B3DB8;white-space:nowrap;display:flex;align-items:center;gap:2px')}>${(nx.end ? v.planBack.walk : nx.legWalk) ? Ico('M13 4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3z M10 21l2-6 3 3v3 M9 11l3-3 3 3 2 1 M12 8l-2 6', 11, 'currentColor', 2.4) : html`<span style=${S('display:flex;transform:scale(.7);margin:-3px')}>${((nx.end ? v.planBack.bullets : nx.legBullets) || []).slice(0, 1).map(Bul)}</span>`}${String(leg).replace(/\s*min$/i, 'm')}</span>`}
+            </div>`; })}
         </div>
       </div>
-      <div class="noscroll" style=${S('display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 12px;scroll-padding:0 16px')}>
-        ${v.planEmpty ? card('empty', html`
-          <div style=${S('font-weight:900;font-style:italic;font-size:21px')}>No Stops <span style=${S('font-weight:200;font-style:normal')}>Yet</span></div>
-          <div style=${S('font-size:13px;color:#4A5275;line-height:1.4')}>Tap + to add spots, or “+ Plan” on any place.</div>
-          <button onClick=${v.openPicker} style=${S('align-self:flex-start;height:40px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer')}>+ Add Spots</button>`, 'width:calc(100% - 0px)') : html`
-        ${v.planRows.map((p, i) => card(p.id, html`
-          ${p.hasLeg && legLine(p.legBullets, p.legWalk, p.legText.replace(/^(Subway|Walk|Drive) · ~/, '').replace(/ · .*$/, '').toUpperCase() + (p.legWalk ? ' WALK' : ''), p.legOpen)}
-          <button onClick=${p.onClick} style=${S('border:0;background:none;padding:0;display:flex;align-items:center;gap:10px;text-align:left;color:#10183F;cursor:pointer;min-width:0')}>
-            <span style=${S('position:relative;flex:none')}><span style=${S(`position:relative;overflow:hidden;width:46px;height:46px;border-radius:14px;background:${p.catBg};color:${p.catFg};display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 1px rgba(255,255,255,.35)`)}>${CatIcon(p.catEmoji, 20, p.catFg)}${Photo(p.img)}</span><span style=${S(`position:absolute;top:-5px;left:-5px;width:21px;height:21px;border-radius:50%;background:#10183F;color:#FFC425;border:2px solid #FFFFFF;${MONO};font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center`)}>${p.num}</span></span>
-            <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(p.time, i === 0 ? inkOf('#FF6B1A') : '#4A5275', 'font-size:10px')}<span style=${S('font-size:16px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</span></span>
-          </button>
-          <div style=${S('display:flex;align-items:center;gap:6px;min-width:0')}>
-            ${mono(p.area.toUpperCase(), '#4A5275', 'font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1')}
-            <button onClick=${p.cycleStay} aria-label=${'Stay ' + p.stayLbl.toLowerCase() + ', tap to change'} style=${S(`flex:none;height:26px;padding:0 9px;border-radius:999px;border:0;background:rgba(255,196,37,.55);color:#10183F;${MONO};font-size:9.5px;font-weight:700;cursor:pointer`)}>${p.stayLbl}</button>
-          </div>
-          <div style=${S('display:flex;gap:6px;align-items:center')}>
-            ${small('Move Earlier', p.up, 'M15 6l-6 6 6 6', p.upOp)}${small('Move Later', p.down, 'M9 6l6 6-6 6', p.downOp)}
-            <span style=${S('flex:1')}></span>
-            ${small('Remove ' + p.name, p.remove, 'M6 6l12 12M18 6L6 18', 1, 'background:#FFE2DF;color:#E8242C')}
-          </div>`))}
-        ${card('end', html`
-          ${v.planBack && legLine(v.planBack.bullets, v.planBack.walk, v.planBack.min.toUpperCase() + (v.planBack.walk ? ' WALK' : ''), null)}
-          ${mono(v.endClock, '#4A5275', 'font-size:10px')}
-          <div style=${S('font-size:16px;font-weight:900')}>${v.planEndLabel}</div>
-          ${mono('TIMES ARE ESTIMATES · TAP A LEG FOR LIVE TIMES', '#6A7090', 'font-size:9px;letter-spacing:.4px;line-height:1.5')}
-          <button onClick=${v.clearPlan} style=${S('align-self:flex-start;height:32px;padding:0 14px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12.5px;cursor:pointer')}>Clear Plan</button>`, 'width:180px;justify-content:center')}`}
-      </div>
+      <div style=${S('font-size:11.5px;color:#6A7090;padding:0 4px')}>Times are estimates. Tap a stop to open it.</div>`}
     </div>
     ${v.planHas && html`
-    <div style=${S(`position:absolute;left:14px;right:14px;bottom:${B(104)};z-index:700;display:flex`)}>
-      <button onClick=${v.startRoute} disabled=${v.planStopsN < 2 && v.planFromFirst} style=${S(`flex:1;height:58px;border-radius:999px;${RT_DARK};color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 22px;font-size:15px;font-weight:900;font-style:italic;cursor:pointer;opacity:${v.planStopsN < 2 && v.planFromFirst ? .5 : 1}`)}>Start Route In Google Maps
-        <span style=${S('width:46px;height:46px;border-radius:50%;background:linear-gradient(160deg,#FF8A45,#FF6B1A);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 4px 10px rgba(255,107,26,.3)')}>${Ico('M5 12h14M13 6l6 6-6 6', 18, '#fff', 2.6)}</span></button>
+    <div style=${S(`position:absolute;left:14px;right:14px;bottom:${B(28)};z-index:700;display:flex`)}>
+      <button onClick=${v.startRoute} disabled=${v.planStopsN < 2 && v.planFromFirst} style=${S(`flex:1;height:56px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;box-shadow:0 12px 28px rgba(16,24,63,.3);display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 22px;font-size:16px;font-weight:600;cursor:pointer;opacity:${v.planStopsN < 2 && v.planFromFirst ? .5 : 1}`)}>Start Route In Google Maps
+        <span style=${S('width:42px;height:42px;border-radius:50%;background:#FFC425;display:flex;align-items:center;justify-content:center')}>${Ico('M5 12h14M13 6l6 6-6 6', 19, '#10183F', 2.6)}</span></button>
     </div>`}
   </div>`;
 }
@@ -631,8 +649,8 @@ const dragDown = onClose => el => {
 };
 
 function PlaceCard(v) {
-  // V5 mockup: a big frosted sheet with a two-weight name, a glass row of quick numbers, round glass action
-  // bubbles and a Get There pill with an orange arrow button.
+  // Island Line: a floating glass card with the name, then the nearest station as a navy sign (tap for Get There),
+  // what friends say, round action buttons and one blue Get There.
   const sel = v.sel, onMap = v.onMapTab;
   const words = String(sel.name || '').trim().split(/\s+/), split = words.length > 1 && sel.name.length > 8;
   const lab = t => html`<span style=${S('font-size:11px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${t}</span>`;
@@ -640,14 +658,14 @@ function PlaceCard(v) {
   const cell = 'min-width:0;display:flex;flex-direction:column;gap:5px;padding:0 12px';
   const bubble = (go, label, d, col, on) => html`
     <button onClick=${go} aria-label=${label} aria-pressed=${on ? 'true' : null} style=${S('flex:1;min-width:0;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:#10183F')}>
-      <span style=${S(`width:54px;height:54px;border-radius:50%;border:0;${on ? `background:${on.bg};color:${on.fg};box-shadow:0 4px 10px rgba(16,24,63,.18)` : `background:${tintOf(col)};color:${inkOf(col)}`};display:flex;align-items:center;justify-content:center`)}>${Ico(d, 21, 'currentColor', 2.4)}</span>
+      <span style=${S(`width:50px;height:50px;border-radius:50%;border:0;${on ? 'background:#1B3DB8;color:#FFFFFF;box-shadow:0 4px 10px rgba(27,61,184,.3)' : 'background:rgba(16,24,63,.06);color:#10183F'};display:flex;align-items:center;justify-content:center`)}>${Ico(d, 21, 'currentColor', 2.4)}</span>
       <span style=${S('max-width:100%;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${label}</span>
     </button>`;
   const inPlan = sel.planBg !== '#fff', visited = sel.visBg !== '#fff';
   return html`
   ${onMap && html`<button class="lg" onClick=${v.closeSel} aria-label="Back To Map" style=${S(`position:absolute;top:${T(56)};left:16px;z-index:900;width:46px;height:46px;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico(BACK, 20, 'currentColor', 2.4)}</button>`}
   ${onMap && html`<button class="lg" onClick=${v.editSel} aria-label="Edit Spot" style=${S(`position:absolute;top:${T(56)};right:16px;z-index:900;width:46px;height:46px;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M4 20h4L19 9l-4-4L4 16z', 18, 'currentColor', 2.2)}</button>`}
-  <section ref=${dragDown(v.closeSel)} aria-label=${sel.name} class="noscroll" style=${S(`position:absolute;left:0;right:0;bottom:${onMap ? '0px' : B(96)};z-index:900;${GL2};border-radius:${onMap ? '42px 42px 0 0' : '40px'};${onMap ? 'border-bottom:0;' : 'margin:0 8px;'}padding:12px 20px ${onMap ? B(24) : '20px'};display:flex;flex-direction:column;gap:15px;max-height:calc(100% - var(--st) - ${onMap ? 70 : 150}px);overflow-y:auto`)}>
+  <section ref=${dragDown(v.closeSel)} aria-label=${sel.name} class="noscroll" style=${S(`position:absolute;left:8px;right:8px;bottom:${onMap ? B(8) : B(16)};z-index:900;${GL2};border-radius:42px;padding:12px 18px 18px;display:flex;flex-direction:column;gap:15px;max-height:calc(100% - var(--st) - ${onMap ? 70 : 150}px);overflow-y:auto`)}>
     ${Grab()}
     ${sel.img && html`
     <div style=${S(`position:relative;flex:none;height:170px;border-radius:26px;overflow:hidden;background:${sel.catBg};box-shadow:0 10px 26px rgba(16,24,63,.16)`)}>
@@ -666,11 +684,11 @@ function PlaceCard(v) {
         <span style=${S('flex:1;min-width:0;font-size:12px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.area}${sel.srcBadge ? ' · ' + sel.srcBadge : ''}</span>
         ${!onMap && html`<button onClick=${v.closeSel} aria-label="Close" style=${S('flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.6);color:#10183F;font-weight:800;font-size:14px;cursor:pointer')}>✕</button>`}
       </div>
-      <h1 style=${S('margin:0;font-size:48px;line-height:.9;font-weight:900;font-style:italic;font-stretch:100%;letter-spacing:-2px;text-wrap:balance;overflow-wrap:anywhere')}>${split ? html`${words.slice(0, -1).join(' ')}<br/><span style=${S('font-weight:200;font-style:normal;letter-spacing:-1.6px')}>${words[words.length - 1]}</span>` : sel.name}</h1>
+      <h1 style=${S('margin:0;font-size:32px;line-height:1.08;font-weight:700;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere')}>${sel.name}</h1>
       ${sel.hours && html`<div style=${S(`display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:${sel.hoursCol}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${sel.hoursCol};box-shadow:0 0 0 3px ${sel.hoursCol}33`)}></span>${sel.hours}</div>`}
-      ${sel.friend && html`<div style=${S('display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#4A5275')}>
-        <span style=${S('display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;background:#10183F;color:#FFC425;font-size:13px;font-weight:900')}>★ ${sel.friend.score}</span>
-        <span style=${S('min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><b style=${S('font-weight:800;color:#10183F')}>Friend Score</b> · ${sel.friend.who}</span>
+      ${sel.friend && html`<div style=${S('display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(16,24,63,.06)')}>
+        <span style=${S('flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:#FFC425;color:#10183F;font-size:12px;font-weight:700')}>★ ${sel.friend.score}</span>
+        <span style=${S('min-width:0;font-size:14px;color:#3C4466;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><b style=${S('font-weight:700;color:#10183F')}>Friends Say</b> · ${sel.friend.who}</span>
       </div>`}
       ${sel.ev && html`<div style=${S(`align-self:flex-start;max-width:100%;display:flex;align-items:center;gap:9px;padding:7px 12px 7px 9px;border-radius:16px;background:${sel.ev.over ? 'rgba(16,24,63,.07)' : tintOf('#FF6B1A')};color:#10183F`)}>
         <span aria-hidden="true" style=${S('font-size:20px;line-height:1')}>📅</span>
@@ -680,18 +698,21 @@ function PlaceCard(v) {
         </span>
       </div>`}
     </div>
-    <div class="lg" style=${S(`${GL};border-radius:26px;padding:14px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))`)}>
-      ${sel.homeMin ? html`<div style=${S(cell)}>${big(sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 : sel.homeMin, sel.homeMin > 99 ? 'hr' : 'min')}${lab('From Home')}</div>`
-        : html`<button onClick=${v.openRoute} style=${S(`${cell};border:0;background:none;text-align:left;cursor:pointer;color:#10183F;font-family:inherit`)}><span style=${S('font-size:15px;font-weight:900;font-style:italic;line-height:1.05')}>Set<br/>Home</span>${lab('Travel Times')}</button>`}
-      <div style=${S(`${cell};border-left:1px solid rgba(16,24,63,.1)`)}>${big(sel.hasPrice ? sel.price : '—')}${lab('Price')}</div>
-      <div style=${S(`${cell};border-left:1px solid rgba(16,24,63,.1)`)}>
-        ${sel.hasStation ? html`<span style=${S('display:flex;align-items:center;gap:5px;min-width:0')}><span style=${S('display:flex;gap:2px;flex:none')}>${sel.stRoutes.slice(0, 2).map(Bul)}</span><span style=${S('font-size:19px;font-weight:200;white-space:nowrap')}>${String(sel.stWalk || '').replace(/[^0-9]/g, '') || '—'}<span style=${S('font-size:11px;font-weight:800;margin-left:3px')}>min</span></span></span>${lab(sel.stName)}` : html`${big('—')}${lab('No Station Near')}`}
-      </div>
+    ${sel.hasStation ? html`
+    <button onClick=${v.openRoute} aria-label=${'Nearest Station: ' + sel.stName + ', ' + sel.stWalk} style=${S('display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;border:0;background:#10183F;color:#FFFFFF;text-align:left;cursor:pointer;font-family:inherit')}>
+      <span style=${S('display:flex;gap:3px;flex:none')}>${sel.stRoutes.slice(0, 3).map(Bul)}</span>
+      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.stName}</span><span style=${S('font-size:12.5px;color:rgba(255,255,255,.68);white-space:nowrap')}>${sel.stWalk}${sel.homeMin ? ' · ' + (sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' hr' : sel.homeMin + ' min') + ' From Home' : ''}</span></span>
+      <span style=${S('flex:none;color:#FFC425')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</span>
+    </button>` : null}
+    <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
+      ${sel.hasPrice && html`<span style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.06);font-size:13px;font-weight:600')}>${sel.price}</span>`}
+      ${!sel.hasStation && sel.homeMin ? html`<span style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.06);font-size:13px;font-weight:600')}>${sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' hr' : sel.homeMin + ' min'} From Home</span>` : null}
+      ${!sel.homeMin && html`<button onClick=${v.openRoute} style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer')}>Set Home For Travel Times</button>`}
     </div>
     ${sel.hasNote && Note(sel.note, 'padding:2px 2px 0;font-size:14px;line-height:1.45;font-weight:500;color:#3C4466')}
     ${sel.hasOrder ? html`
     <div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 2px')}>
-      <span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>WHAT TO ${sel.orderWord.toUpperCase()}</span>
+      <span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>${'What To ' + sel.orderWord}</span>
       <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
         ${sel.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 13px;border-radius:999px;background:rgba(255,196,37,.3);border:1px solid rgba(229,64,43,.18);color:#10183F;font-size:13.5px;font-weight:800;line-height:1.2')}>${i === 0 ? html`<span aria-hidden="true">⭐</span>` : ''}${d}</span>`)}
       </div>
@@ -706,7 +727,7 @@ function PlaceCard(v) {
       ${bubble(v.addToListSel, 'To List', 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01', '#7A4FD6')}
       ${!sel.img && html`
       <label style=${S('position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:#10183F')}>
-        <span class=${sel.photoBusy ? 'ai-busy' : ''} style=${S(`width:54px;height:54px;border-radius:50%;border:0;background:${tintOf('#F45FA0')};color:${inkOf('#F45FA0')};display:flex;align-items:center;justify-content:center`)}>${Ico('M4 8h3l2-3h6l2 3h3v11H4z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 21, 'currentColor', 2.2)}</span>
+        <span class=${sel.photoBusy ? 'ai-busy' : ''} style=${S(`width:54px;height:54px;border-radius:50%;border:0;background:rgba(16,24,63,.06);color:#10183F;display:flex;align-items:center;justify-content:center`)}>${Ico('M4 8h3l2-3h6l2 3h3v11H4z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 21, 'currentColor', 2.2)}</span>
         <span style=${S('font-size:11px;font-weight:800;white-space:nowrap')}>${sel.photoBusy ? 'Saving…' : 'Photo'}</span>
         <input type="file" accept="image/*" aria-label="Add A Photo Of This Spot" onChange=${sel.onPhoto} disabled=${sel.photoBusy} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/>
       </label>`}
@@ -726,10 +747,7 @@ function PlaceCard(v) {
         ${sel.reserveRetry && html`<button onClick=${v.retryReserve} style=${S('border:0;background:none;padding:2px 0;color:#1B3DB8;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer')}>Check Again</button>`}
       </div>`}
     </div>`}
-    <div style=${S('display:flex;align-items:center')}>
-      <button class="lg" onClick=${v.openRoute} style=${S('flex:1;height:58px;border-radius:999px;border:0;background:#10183F;color:#ffffff;display:flex;align-items:center;padding-left:24px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25),0 12px 26px rgba(16,24,63,.25)')}>Get There</button>
-      <button onClick=${v.openRoute} aria-label="Get There" style=${S('margin-left:8px;width:58px;height:58px;flex:none;border-radius:50%;border:0;background:#FF6B1A;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(255,107,26,.3)')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</button>
-    </div>
+    <button class="lg" onClick=${v.openRoute} style=${S('height:54px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16.5px;font-weight:600;cursor:pointer;box-shadow:0 10px 24px rgba(27,61,184,.3)')}>Get There${Ico('M5 12h14M13 6l6 6-6 6', 19, 'currentColor', 2.4)}</button>
     ${sel.revShow && Reviews(sel)}
   </section>`;
 }
