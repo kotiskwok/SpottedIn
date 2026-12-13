@@ -39,14 +39,19 @@ h2{font-size:26px;letter-spacing:-.025em;margin:4px 0 6px}
 <div class="page">
   <div class="eyebrow">Spotted In · Island Line</div>
   <h1>Logo options</h1>
-  <p class="lede">Six new marks to replace the post-pin. Each one uses only Spotted In blue, navy and yellow, works as a flat app icon at every size, and doesn't lean on anyone else's symbols. Pick one, or tell me what to mix.</p>
+  <p class="lede">Your mix first (Option 3’s S with Option 1’s stop in the middle), then the six earlier marks to replace the post-pin. Each one uses only Spotted In blue, navy and yellow, works as a flat app icon at every size, and doesn't lean on anyone else's symbols. Pick one, or tell me what to mix.</p>
   <div class="grid" id="grid"></div>
   <div class="pick">My pick is <b>1 · The Stop</b>. It says what the app does in one shape: the place you spotted becomes a stop on your line. It reads at 29 px, it's the transit look you like without copying any system's signs, and the curve gives the icon movement. <b>4 · Ticket</b> is the runner-up if you want the trip-list side to lead.</div>
 </div>
 <script>
 const B='#1B3DB8',N='#10183F',Y='#FFC425',W='#FFFFFF';
 const PIN='M50 16c-15.5 0-27 11.5-27 26 0 19.5 27 41 27 41s27-21.5 27-41c0-14.5-11.5-26-27-26z';
+const SS='M72 24H42a13 13 0 0 0 0 26h16a13 13 0 0 1 0 26H28';
 const L=[
+ ['S Stop · White','Your mix: Option 3’s S as a route, with Option 1’s stop in the middle of it. White stop with a yellow centre, ringed in navy, where the S turns.',
+  `<rect width="100" height="100" fill="${W}"/><path d="${SS}" fill="none" stroke="${B}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="50" r="13.5" fill="${W}" stroke="${N}" stroke-width="5"/><circle cx="50" cy="50" r="5.5" fill="${Y}"/>`,'Your mix · A'],
+ ['S Stop · Navy','The same S on navy, the closest to Option 1: a blue route and one big white stop with a yellow centre. Stands out more on a home screen.',
+  `<rect width="100" height="100" fill="${N}"/><path d="${SS}" fill="none" stroke="${B}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="50" r="14" fill="${W}"/><circle cx="50" cy="50" r="6" fill="${Y}"/>`,'Your mix · B'],
  ['The Stop','The place you spotted becomes a stop on your line: a blue route curves through one big white stop with a yellow centre.',
   `<rect width="100" height="100" fill="${N}"/><path d="M-6 74C22 74 30 50 50 50S78 26 106 26" fill="none" stroke="${B}" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="50" r="17" fill="${W}"/><circle cx="50" cy="50" r="7.5" fill="${Y}"/>`],
  ['Found It','A white map pin with a yellow spark where the hole would be: the moment you spot somewhere worth going.',
@@ -62,9 +67,9 @@ const L=[
 ];
 const svg=(body,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
 const ic=(body,s)=>`<span class="ic" style="width:${s}px;height:${s}px">${svg(body,s)}</span>`;
-document.getElementById('grid').innerHTML=L.map(([name,pitch,body],i)=>`
+document.getElementById('grid').innerHTML=L.map(([name,pitch,body,tag],i)=>`
 <div class="card">
-  <div class="top">${ic(body,156)}<div><div class="k">Option ${i+1}</div><h2>${name}</h2><p class="pitch">${pitch}</p></div></div>
+  <div class="top">${ic(body,156)}<div><div class="k">${tag || 'Option ' + (i-1)}</div><h2>${name}</h2><p class="pitch">${pitch}</p></div></div>
   <div class="row">
     <div class="panel home"><div class="tiles"><div class="tile"><span class="blank"></span>&nbsp;</div><div class="tile">${ic(body,60)}Spotted In</div><div class="tile"><span class="blank"></span>&nbsp;</div></div></div>
     <div class="panel light"><div class="lock">${ic(body,40)}Spotted In</div></div>
