@@ -158,6 +158,8 @@ const Logo = (big) => big ? html`
   </div>`;
 
 // A round profile photo, or the person's initial when they have none (or it fails to load).
+// The Spotted In mark (logo Option 3, S Line): the S of Spotted drawn as a route from a yellow stop to a navy one.
+const Mark = px => html`<svg width=${px} height=${px} viewBox="0 0 100 100" aria-hidden="true" style=${S('flex:none;border-radius:22.5%;box-shadow:0 0 0 1px rgba(16,24,63,.1)')}><rect width="100" height="100" fill="#FFFFFF"></rect><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" fill="none" stroke="#1B3DB8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"></circle><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"></circle></svg>`;
 const Avatar = (src, initial, px, bg, extra) => html`
   <span style=${S(`position:relative;flex:none;width:${px}px;height:${px}px;border-radius:50%;overflow:hidden;background:${bg || '#1B3DB8'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:${Math.round(px * .42)}px;font-weight:900;${extra || ''}`)}>
     <span aria-hidden="true">${initial}</span>
@@ -2537,7 +2539,7 @@ function AuthScreen(v) {
   <div data-screen-label="Sign In" style=${S('position:absolute;inset:0;z-index:1250')}>
     ${AuthBackdrop()}
     <div class="noscroll" style=${S(`position:absolute;inset:0;overflow-y:auto;padding:${T(60)} 20px ${B(30)};display:flex;flex-direction:column;align-items:stretch;gap:22px;text-align:left`)}>
-      <div style=${S('margin-top:auto;width:100%;max-width:420px;margin-left:auto;margin-right:auto;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#10183F')}>Spotted In</div>
+      <div style=${S('margin-top:auto;width:100%;max-width:420px;margin-left:auto;margin-right:auto;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#10183F;display:flex;align-items:center;gap:10px')}>${Mark(40)}Spotted In</div>
       ${v.hasJoin && html`
       <div style=${S('align-self:stretch;width:100%;max-width:420px;margin:0 auto;background:#F45FA0;color:#FFFFFF;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:0 10px 24px rgba(244,95,160,.3),inset 0 1px 0 rgba(255,255,255,.4)')}>
         <span style=${S('font-weight:900;font-style:italic;font-size:20px;line-height:1.1')}>${v.joinTitle}</span>
