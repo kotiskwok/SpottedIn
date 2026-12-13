@@ -311,3 +311,5 @@ I18N.add('zh-HK', {
   'Pick A City': '揀城市', 'Badges': '徽章', 'Voted': '投咗票', 'Pin Dropped': '已經落 pin', 'Live': '公開緊', 'Travel': '交通', 'When': '幾時', 'In Plan': '喺行程', 'Tap Edit, then': '㩒「編輯」，再揀',
 });
 I18N.pattern('zh-HK', /^(\d+) Earned$/i, m => `拎咗 ${m[1]} 個`);
+I18N.add('zh-HK', { 'Anytime': '隨時' });
+I18N.pattern('zh-HK', /^In (\d+) Days?$/i, m => `${m[1]} 日後`);

@@ -55,6 +55,7 @@ const island = o => {
   if (o.fontStyle === 'italic') o.fontStyle = 'normal';
   if (o.fontWeight && ISL_W[String(o.fontWeight)]) o.fontWeight = ISL_W[String(o.fontWeight)];
   if (o.fontStretch) delete o.fontStretch;
+  if (o.textTransform === 'uppercase') delete o.textTransform; // Title Case, never ALL CAPS
   if (o.fontFamily && /mono/i.test(o.fontFamily)) { o.fontFamily = 'inherit'; o.fontVariantNumeric = 'tabular-nums'; }
   if (o.letterSpacing && /^-[\d.]+px$/.test(o.letterSpacing) && parseFloat(o.letterSpacing) < -1.2) o.letterSpacing = '-.03em';
   // Swiss pass: no tracked-out small labels. Positive tracking goes back to the face's own spacing.
@@ -115,6 +116,7 @@ const BACK = 'M15 5l-7 7 7 7', ARROW_NE = 'M7 17L17 7M9 7h8v8';
 const X_D = 'M6 6l12 12M18 6L6 18', CHECK_D = 'M5 12.5l4.5 4.5L19 7', CAL_D = 'M4.5 6.5h15v13h-15z M4.5 10.5h15 M8.5 4v4 M15.5 4v4',
   WALK_D = 'M13 3.6a1.6 1.6 0 1 0 .01 0 M9.5 21l2.2-6.5 2.8 2.8V21 M8.5 12.5l1.5-4.5 4 1 2 3 M11.7 14.5L10 9', DOWN_D = 'M12 5v14M6.5 13.5L12 19l5.5-5.5',
   HOME_D = 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-5h4v5', GRIP_D = 'M5 8h14M5 12h14M5 16h14', BAGEL_D = 'M12 4.5a7.5 5.5 0 1 0 .01 0 M12 8.5a3 2 0 1 0 .01 0', CITY_D = 'M4 20V9l5-3v14 M9 20V4h6v16 M15 20v-9l5 2v7 M3 20h18', CAR_D = 'M5 16.5V12l2-5h10l2 5v4.5 M5 12h14 M4 16.5h16 M7.5 19v-2.5 M16.5 19v-2.5';
+const tCap = t => String(t || '').replace(/(^|[\s(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 const XI = (px, col) => html`<span aria-hidden="true" style=${S('display:flex;align-items:center;justify-content:center')}>${Ico(X_D, px || 15, col, 2.4)}</span>`;
 const MONO = 'font-family:var(--mono)';
 const Grab = () => html`<div aria-hidden="true" style=${S('align-self:center;width:40px;height:5px;border-radius:3px;background:rgba(16,24,63,.2);flex:none')}></div>`;
@@ -316,98 +318,78 @@ const SLIDERS = 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4';
 const FEED_STRIP_MAX = 60;
 
 function FeedCard(f, i, v) {
+  // Island Line Explore: each spot fills the screen (photo, or its category colour and icon), with one white
+  // card at the bottom for its name, why, and Skip / Plan. Swipe the whole screen: right = Plan, left = Skip.
+  if (i > 1) return null;
   const front = i === 0, dx = front ? v.deckDx : 0;
-  const fly = front && v.deckFly ? (v.deckFly === 'right' ? 'translateX(130%) rotate(22deg)' : 'translateX(-130%) rotate(-22deg)') : '';
-  const tf = front ? (fly || `translateX(${dx}px) rotate(${dx / 16}deg)`) : i === 1 ? 'rotate(3deg) translateY(10px) scale(.96)' : 'rotate(-3deg) translateY(18px) scale(.92)';
-  const still = front && dx !== 0 && !v.deckFly, g = v.deckGrab;
+  const fly = front && v.deckFly ? (v.deckFly === 'right' ? 'translateX(115%) rotate(8deg)' : 'translateX(-115%) rotate(-8deg)') : '';
+  const tf = front ? (fly || `translateX(${dx}px) rotate(${dx / 40}deg)`) : 'none';
+  const still = front && dx !== 0 && !v.deckFly, g = v.deckGrab, moving = front && (dx !== 0 || v.deckFly);
   const meta = [f.tag, f.away].filter(Boolean).join(' · ');
   return html`
   <div key=${f.id} onPointerDown=${front ? g.onDown : null} onPointerMove=${front ? g.onMove : null} onPointerUp=${front ? () => v.deckUp(f.id) : null} onPointerCancel=${front ? g.onCancel : null}
     aria-hidden=${front ? null : 'true'}
-    style=${S(`position:absolute;left:0;right:0;top:0;bottom:12px;z-index:${3 - i};${FEED_GL};background:rgba(255,255,255,${front ? .92 : .6});box-shadow:0 18px 40px rgba(16,24,63,${front ? .16 : .06});border-radius:30px;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:${front ? 'grab' : 'default'};transform:${tf};transform-origin:50% 110%;opacity:${i === 2 ? .5 : 1};transition:${still ? 'none' : 'transform .24s ease, opacity .24s'};color:${FEED_INK}`)}>
-    <div style=${S(`position:relative;flex:1;min-height:110px;border-radius:23px;overflow:hidden;background:linear-gradient(150deg,${f.col}99,${f.col});display:flex;align-items:center;justify-content:center`)}>
-      <div aria-hidden="true" style=${S('position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px);background-size:24px 24px')}></div>
-      <span style=${S('position:relative;opacity:.85')}>${CatIcon(f.emoji, 58, f.fg)}</span>
-      ${Photo(f.img, front ? f.bold + ' ' + f.light : '')}
-      ${front && html`
-      <span style=${S(`position:absolute;left:10px;top:10px;height:26px;padding:0 10px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;color:#10183F;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${f.idx}</span>
-      ${(f.inPlan || f.visited) && html`<span style=${S(`position:absolute;right:10px;top:10px;height:26px;padding:0 10px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;background:rgba(255,255,255,.88);color:${f.inPlan ? '#1B3DB8' : '#1F9D6B'}`)}>${f.inPlan ? 'In Plan' : 'Been Here'}</span>`}
-      ${DeckStamp(Math.max(0, Math.min(1, (dx - 20) / 70)) + (v.deckFly === 'right' ? 1 : 0), 'plan')}
-      ${DeckStamp(Math.max(0, Math.min(1, (-dx - 20) / 70)) + (v.deckFly === 'left' ? 1 : 0), 'skip')}`}
-    </div>
-    <div style=${S(`flex:none;display:flex;align-items:center;gap:8px;padding:11px 2px 3px 8px;visibility:${front ? 'visible' : 'hidden'}`)}>
-      <div style=${S('flex:1;min-width:0')}>
-        <div style=${S('font-size:22px;letter-spacing:-.7px;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><span style=${S('font-weight:900;font-style:italic')}>${f.bold}</span> <span style=${S('font-weight:200')}>${f.light}</span></div>
-        <div style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:#4A5275;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${meta}</div>
-        ${(f.why || f.hours) && html`<div style=${S('font-size:12.5px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (f.why ? FD('#7A4FD6', '#D9C8FF') : f.hoursCol))}>${f.why || f.hours}</div>`}
-        ${(f.ev || f.friend || f.dish) && html`<div style=${S(`font-size:12.5px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${f.ev ? '#E5402B' : f.friend ? '#1B3DB8' : '#10183F'}`)}>${f.ev ? f.ev.name + ' · ' + f.ev.rel : f.friend ? f.friend.score + ' From ' + f.friend.who : f.dish}</div>`}
+    style=${S(`position:absolute;inset:0;z-index:${3 - i};overflow:hidden;border-radius:${moving ? '44px' : '0'};background:linear-gradient(160deg,${f.col}AA,${f.col});touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:${front ? 'grab' : 'default'};transform:${tf};transform-origin:50% 120%;transition:${still ? 'none' : 'transform .26s ease, border-radius .2s'};color:#10183F`)}>
+    <div aria-hidden="true" style=${S('position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);background-size:24px 24px')}></div>
+    <span aria-hidden="true" style=${S('position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);opacity:.85')}>${CatIcon(f.emoji, 84, f.fg)}</span>
+    ${Photo(f.img, front ? f.bold + ' ' + f.light : '')}
+    <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;top:0;height:200px;background:linear-gradient(rgba(10,12,30,.38),rgba(10,12,30,0))')}></div>
+    ${front && html`
+    ${DeckStamp(Math.max(0, Math.min(1, (dx - 20) / 70)) + (v.deckFly === 'right' ? 1 : 0), 'plan')}
+    ${DeckStamp(Math.max(0, Math.min(1, (-dx - 20) / 70)) + (v.deckFly === 'left' ? 1 : 0), 'skip')}
+    <div style=${S(`position:absolute;left:12px;right:12px;bottom:${B(84)};background:#FFFFFF;color:#10183F;border-radius:30px;padding:16px 16px 14px;box-shadow:0 18px 44px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:5px`)}>
+      ${(f.inPlan || f.visited || f.friend) && html`<div style=${S('display:flex;align-items:center;gap:8px;flex-wrap:wrap')}>
+        ${(f.inPlan || f.visited) && html`<span style=${S(`height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;font-size:12px;font-weight:650;background:${f.inPlan ? 'rgba(27,61,184,.1)' : 'rgba(31,157,107,.12)'};color:${f.inPlan ? '#1B3DB8' : '#16805A'}`)}>${f.inPlan ? 'In Plan' : 'Been Here'}</span>`}
+        ${f.friend && html`<span style=${S('display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#1B3DB8')}>${Ico(STAR, 14, '#1B3DB8', 2)}${f.friend.score + ' From ' + f.friend.who}</span>`}
+      </div>`}
+      <div style=${S('font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${f.bold} ${f.light}</div>
+      ${meta && html`<div style=${S('font-size:13.5px;font-weight:500;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${meta}</div>`}
+      ${(f.why || f.hours) && html`<div style=${S('font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (f.why ? FD('#5E35C0', '#D9C8FF') : f.hoursCol))}>${f.why || f.hours}</div>`}
+      ${(f.ev || f.dish) && html`<div style=${S(`font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${f.ev ? '#E5402B' : '#10183F'}`)}>${f.ev ? f.ev.name + ' · ' + f.ev.rel : f.dish}</div>`}
+      <div style=${S('display:flex;gap:8px;margin-top:8px')}>
+        <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckSkip} style=${S('flex:1;height:50px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer')}>${Ico('M6 6l12 12M18 6L6 18', 16, 'currentColor', 2.6)}Skip</button>
+        <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckPlan} style=${S('flex:1.3;height:50px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer')}>${Ico(f.inPlan ? 'M5 12l5 5 9-10' : 'M12 5v14M5 12h14', 18, 'currentColor', 2.6)}${f.inPlan ? 'In Plan' : 'Plan'}</button>
       </div>
-      ${front && html`
-      <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckSkip} aria-label="Skip" style=${S(`width:46px;height:46px;flex:none;border-radius:50%;border:0;background:${FD('rgba(232,36,44,.12)', 'rgba(232,36,44,.18)')};color:${FD('#D21F27', '#FF8A8F')};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M6 6l12 12M18 6L6 18', 18, 'currentColor', 2.8)}</button>
-      <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckPlan} aria-label=${f.inPlan ? 'In Plan' : 'Add To Plan'} style=${S(`width:50px;height:50px;flex:none;border-radius:50%;border:0;background:${f.inPlan ? '#1B3DB8' : '#FF6B1A'};color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(255,107,26,.3)`)}>${Ico(f.inPlan ? 'M5 12l5 5 9-10' : 'M12 5v14M5 12h14', 20, 'currentColor', 2.8)}</button>`}
-    </div>
-  </div>`;
-}
-
-// Keeps the strip's current thumbnail in view as you swipe.
-const stripRef = el => { if (!el || !el.parentNode) return; const p = el.parentNode, l = el.offsetLeft - p.offsetLeft, r = l + el.offsetWidth;
-  if (l < p.scrollLeft + 8 || r > p.scrollLeft + p.clientWidth - 8) p.scrollTo({ left: Math.max(0, l - p.clientWidth / 2 + el.offsetWidth / 2), behavior: 'smooth' }); };
-
-function FeedStrip(v) {
-  const items = v.feedItems.slice(0, FEED_STRIP_MAX), more = v.feedItems.length - items.length;
-  const mono = (t, col) => html`<span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1.1px;color:${col}`)}>${t}</span>`;
-  return html`
-  <div style=${S(`flex:none;display:flex;flex-direction:column;gap:8px;visibility:${v.hasSel ? 'hidden' : 'visible'}`)}>
-    <div style=${S('display:flex;justify-content:space-between;gap:8px;padding:0 4px')}>
-      ${mono('All ' + v.feedItems.length + ' · Tap One To Jump', '#6A7090')}
-      ${mono('Left To Skip · Right To Plan', '#6A7090')}
-    </div>
-    <div class="noscroll" style=${S('display:flex;gap:7px;overflow-x:auto;padding:5px;margin:-5px')}>
-      ${items.map((f, i) => html`
-      <button key=${f.id} ref=${f.cur ? stripRef : null} onClick=${f.onJump} aria-label=${f.bold + ' ' + f.light + (f.cur ? ', Showing' : f.seen ? ', Seen' : '')} aria-current=${f.cur ? 'true' : null}
-        style=${S(`position:relative;width:48px;height:48px;flex:none;border-radius:14px;border:0;padding:0;overflow:hidden;cursor:pointer;background:${f.col};display:flex;align-items:center;justify-content:center;opacity:${f.seen ? .38 : 1};box-shadow:${f.cur ? '0 0 0 2px ' + FEED_BG() + ',0 0 0 4.5px #FF6B1A' : 'none'};transition:opacity .2s`)}>
-        ${CatIcon(f.emoji, 20, f.fg)}${Photo(f.img, '')}
-        ${f.inPlan && html`<span aria-hidden="true" style=${S(`position:absolute;right:3px;bottom:3px;width:14px;height:14px;border-radius:50%;background:#1B3DB8;border:1.5px solid ${FEED_BG()};display:flex;align-items:center;justify-content:center`)}>${Ico('M5 12l5 5 9-10', 8, '#FFFFFF', 4)}</span>`}
-      </button>`)}
-      ${more > 0 && html`<button onClick=${v.showResults} aria-label=${'See All, ' + more + ' More'} style=${S(`width:48px;height:48px;flex:none;border-radius:14px;border:1px solid rgba(16,24,63,.1);background:rgba(16,24,63,.06);color:${FEED_INK};font-family:inherit;font-size:13px;font-weight:900;cursor:pointer`)}>+${more}</button>`}
-    </div>
+    </div>`}
   </div>`;
 }
 
 function FeedScreen(v, endCard, pill) {
-  const mono = (t, col) => html`<span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:${col || '#4A5275'}`)}>${t}</span>`;
-  const cards = v.deckEmpty || v.deckDone ? [] : v.feedItems.slice(v.deckPos, v.deckPos + 3);
-  const link = (t, on) => html`<button onClick=${on} style=${S(`flex:none;border:0;background:none;padding:6px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#1B3DB8`)}>${t}</button>`;
+  const mono = (t, col) => html`<span style=${S(`font-size:13px;font-weight:650;color:${col || '#4A5275'}`)}>${t}</span>`;
+  const cards = v.deckEmpty || v.deckDone ? [] : v.feedItems.slice(v.deckPos, v.deckPos + 2);
+  const front = cards[0];
+  const pillS = 'flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:650;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.9);color:#10183F;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)';
+  const empty = v.deckDone || v.deckEmpty;
   return html`
-  <div style=${S(`position:absolute;inset:0;display:${v.exPickDisplay};background:var(--bgfx);overflow:hidden`)}>
-    <div aria-hidden="true" style=${S(`position:absolute;left:-110px;top:-90px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,26,${FD(.18, .26)}),rgba(255,107,26,0) 68%)`)}></div>
-    <div aria-hidden="true" style=${S(`position:absolute;right:-120px;top:42%;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(27,61,184,${FD(.16, .42)}),rgba(27,61,184,0) 68%)`)}></div>
-    <div style=${S(`position:absolute;left:16px;right:16px;top:${T(54)};bottom:${B(106)};display:flex;flex-direction:column;gap:12px;color:${FEED_INK}`)}>
-      <h1 style=${S('flex:none;margin:0 4px;font-size:32px;line-height:1;font-weight:900;font-style:italic;letter-spacing:-1.4px')}>${v.exTitleA} <span style=${S('font-weight:200;font-style:normal')}>${v.exTitleB}</span></h1>
-      <label style=${S(`flex:none;height:50px;border-radius:999px;${FEED_GL};display:flex;align-items:center;gap:10px;padding:0 5px 0 16px;box-sizing:border-box`)}>
-        ${Ico(SPARK, 18, FD('#7A4FD6', '#C9B6FF'), 2)}
-        <input value=${v.exQuery} onInput=${v.onExQuery} onKeyDown=${e => { if (e.key === 'Enter' && v.showVibe) v.runVibe(); }} placeholder="Ask Spotted Anything…" aria-label="Search Or Describe A Vibe" enterkeyhint="search" style=${S(`flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:${FEED_INK};outline:none`)}/>
-        ${v.exQuery && html`<button onClick=${v.clearExQuery} aria-label="Clear Search" style=${S('width:30px;height:30px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button>`}
-        <button onClick=${v.openFeedSearch} aria-label=${'Filters' + (v.feedFilterN ? ', ' + v.feedFilterN + ' On' : '')} style=${S(`position:relative;width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:${FD('#1B3DB8', '#FFC425')};display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>
+  <div style=${S(`position:absolute;inset:0;display:${v.exPickDisplay};background:${empty ? '#F7F7F8' : '#10183F'};${empty ? GRID : ''};overflow:hidden`)}>
+    ${cards.map((f, i) => FeedCard(f, i, v)).reverse()}
+    ${v.deckDone && html`<div style=${S(`position:absolute;left:16px;right:16px;top:${T(120)}`)}><div style=${S('position:relative;height:250px')}>${endCard('That’s All', v.deckTotal, 'You saw every single one.\nShuffle for a new order, or see them all at once.', [pill('See All', v.showResults), pill('Shuffle Again', v.deckShuffle, true)])}</div></div>`}
+    ${v.deckEmpty && html`<div style=${S(`position:absolute;left:16px;right:16px;top:${T(120)}`)}><div style=${S('position:relative;height:250px')}>${v.exSaved ? endCard('Nothing', 'Matches Yet', 'Nothing fits that, bestie.\nTry fewer filters or go spot something new!', [pill('Clear Filters', v.clearExAll), pill('Add A Spot', v.openAdd, true)]) : endCard('Your Map', 'Is Empty', 'Your map is empty, bestie.\nSave a spot you saw online and it shows up here.', [pill('Add A Spot', v.openAdd, true)])}</div></div>`}
+    <div style=${S(`position:absolute;left:14px;right:14px;top:${T(54)};z-index:5;display:flex;flex-direction:column;gap:8px;pointer-events:none`)}>
+      <div style=${S('display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:auto')}>
+        <span style=${S(pillS + `;min-width:0;color:${v.vibeOn ? '#5E35C0' : '#10183F'}`)}>${v.feedCount}</span>
+        <span style=${S('display:flex;gap:6px;flex:none')}>
+          ${v.vibeOn ? html`<button onClick=${v.clearVibe} style=${S(pillS + ';color:#1B3DB8;cursor:pointer')}>Back To Keywords</button>` : v.exCount > 0 && html`<button onClick=${v.showResults} style=${S(pillS + ';color:#1B3DB8;cursor:pointer')}>See All</button>`}
+          ${front && html`<span style=${S(pillS + ';font-variant-numeric:tabular-nums')}>${front.idx}</span>`}
+        </span>
+      </div>
+      ${(v.showVibe || v.vibeBusy) && html`
+      <button onClick=${v.runVibe} disabled=${v.vibeBusy} class=${v.vibeBusy ? 'ai-busy' : ''} style=${S('align-self:flex-start;pointer-events:auto;max-width:100%;height:36px;padding:0 15px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:650;cursor:pointer;display:flex;align-items:center;gap:7px')}>
+        ${Ico(SPARK, 15, '#FFFFFF', 1.8)}<span style=${S('white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.vibeBusy ? 'Reading Your Spots…' : 'Vibe Search: “' + v.vibeQ + '”'}</span>
+      </button>`}
+      ${v.vibeMsg && html`<div style=${S(pillS + ';height:auto;padding:8px 12px;white-space:normal;align-self:flex-start;color:#D21F27;pointer-events:auto')}>${Lines(v.vibeMsg)}</div>`}
+    </div>
+    <div style=${S(`position:absolute;left:14px;right:14px;bottom:${B(22)};z-index:5;display:flex;gap:10px;align-items:center`)}>
+      <label style=${S('flex:1;min-width:0;height:54px;border-radius:999px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;padding:0 6px 0 18px;box-sizing:border-box')}>
+        ${Ico(SPARK, 18, FD('#5E35C0', '#C9B6FF'), 2)}
+        <input value=${v.exQuery} onInput=${v.onExQuery} onKeyDown=${e => { if (e.key === 'Enter' && v.showVibe) v.runVibe(); }} placeholder="Ask Spotted Anything…" aria-label="Search Or Describe A Vibe" enterkeyhint="search" style=${S(`flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:500;color:${FEED_INK};outline:none`)}/>
+        ${v.exQuery && html`<button onClick=${v.clearExQuery} aria-label="Clear Search" style=${S('width:30px;height:30px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;cursor:pointer')}>${XI()}</button>`}
+        <button onClick=${v.openFeedSearch} aria-label=${'Filters' + (v.feedFilterN ? ', ' + v.feedFilterN + ' On' : '')} style=${S(`position:relative;width:42px;height:42px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:${FD('#1B3DB8', '#FFC425')};display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>
           ${Ico(SLIDERS, 18, 'currentColor', 2.2)}
-          ${v.feedFilterN > 0 && html`<span style=${S(`position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#FF6B1A;color:#FFFFFF;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid ${FEED_BG()}`)}>${v.feedFilterN}</span>`}
+          ${v.feedFilterN > 0 && html`<span style=${S('position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#1B3DB8;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF')}>${v.feedFilterN}</span>`}
         </button>
       </label>
-      ${(v.showVibe || v.vibeBusy) && html`
-      <button onClick=${v.runVibe} disabled=${v.vibeBusy} class=${v.vibeBusy ? 'ai-busy' : ''} style=${S('flex:none;align-self:flex-start;max-width:100%;height:36px;padding:0 15px;border-radius:999px;border:0;background:linear-gradient(120deg,#1B3DB8,#7A4FD6);color:#FFFFFF;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:7px;margin-top:-4px')}>
-        ${Ico(SPARK, 15, '#1B3DB8', 1.8)}<span style=${S('white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.vibeBusy ? 'Reading Your Spots…' : 'Vibe Search: “' + v.vibeQ + '”'}</span>
-      </button>`}
-      ${v.vibeMsg && html`<div style=${S(`flex:none;padding:0 4px;font-size:13px;font-weight:700;color:${FD('#D21F27', '#FF8A8F')}`)}>${Lines(v.vibeMsg)}</div>`}
-      <div style=${S('flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 4px;margin-top:-4px')}>
-        <span style=${S(`min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:${v.vibeOn ? FD('#7A4FD6', '#C9B6FF') : '#4A5275'}`)}>${v.feedCount}</span>
-        ${v.vibeOn ? link('Back To Keywords', v.clearVibe) : v.exCount > 0 && link('See All', v.showResults)}
-      </div>
-      <div style=${S('position:relative;flex:1;min-height:0')}>
-        ${cards.map((f, i) => FeedCard(f, i, v)).reverse()}
-        ${v.deckDone && html`<div style=${S('position:absolute;left:0;right:0;top:50%;transform:translateY(-50%)')}><div style=${S('position:relative;height:250px')}>${endCard('That’s All', v.deckTotal, 'You saw every single one.\nShuffle for a new order, or see them all at once.', [pill('See All', v.showResults), pill('Shuffle Again', v.deckShuffle, true)])}</div></div>`}
-        ${v.deckEmpty && html`<div style=${S('position:absolute;left:0;right:0;top:50%;transform:translateY(-50%)')}><div style=${S('position:relative;height:250px')}>${v.exSaved ? endCard('Nothing', 'Matches Yet', 'Nothing fits that, bestie.\nTry fewer filters or go spot something new!', [pill('Clear Filters', v.clearExAll), pill('Add A Spot', v.openAdd, true)]) : endCard('Your Map', 'Is Empty', 'Your map is empty, bestie.\nSave a spot you saw online and it shows up here.', [pill('Add A Spot', v.openAdd, true)])}</div></div>`}
-      </div>
-      ${v.feedItems.length > 0 && FeedStrip(v)}
+      <button onClick=${v.openAdd} aria-label="Add A Spot" style=${S('width:54px;height:54px;flex:none;border-radius:50%;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 20px rgba(27,61,184,.35)')}>${Ico('M12 5v14M5 12h14', 22, 'currentColor', 2.6)}</button>
     </div>
     ${v.exFiltersOpen && FeedSearch(v, mono)}
   </div>`;
@@ -1043,14 +1025,14 @@ function ListsScreen(v) {
   <div data-screen-label="Lists" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.listsDisplay}`)}>
     <div ref=${v.tripMapRef} style=${S(`position:absolute;inset:0;z-index:0;isolation:isolate;visibility:${mapOn ? 'visible' : 'hidden'}`)}></div>
     ${v.listsIndex ? html`
-    <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);overflow-y:auto;padding:${T(56)} 16px ${B(130)};display:flex;flex-direction:column;gap:12px`)}>
+    <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(130)};display:flex;flex-direction:column;gap:12px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px')}>
         <h1 style=${S('margin:0;min-width:0;font-size:38px;line-height:1.02;letter-spacing:-1.5px;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><span style=${S('font-weight:900;font-style:italic')}>${v.listsTitle ? v.listsTitle + (/s$/i.test(v.listsTitle) ? '’' : '’s') : 'My'}</span> <span style=${S('font-weight:200')}>Lists</span></h1>
-        ${v.listsSignedIn && !v.listsMissing && html`<button onClick=${v.openNewTrip} aria-label="New List" style=${S('flex:none;height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25),0 10px 22px rgba(16,24,63,.22)')}>${Ico('M12 5v14M5 12h14', 18, '#FFC425', 3)}New</button>`}
+        ${v.listsSignedIn && !v.listsMissing && html`<button onClick=${v.openNewTrip} aria-label="New List" style=${S('flex:none;height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:650;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:none')}>${Ico('M12 5v14M5 12h14', 18, '#FFFFFF', 2.6)}New List</button>`}
       </div>
       ${v.listTabs && v.listTabs.some(t => !t.label.endsWith(' 0')) && html`
-      <div role="tablist" aria-label="Filter Lists" style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.07)')}>
-        ${v.listTabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.onClick} style=${S(`height:36px;border:0;border-radius:999px;font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap;background:${t.on ? '#FFFFFF' : 'transparent'};box-shadow:${t.on ? '0 4px 10px rgba(16,24,63,.1)' : 'none'};font-weight:${t.on ? 800 : 700};color:${t.on ? '#10183F' : '#4A5275'}`)}>${t.label}</button>`)}
+      <div role="tablist" aria-label="Filter Lists" style=${S('display:flex;gap:22px;padding:0 4px;border-bottom:1px solid rgba(16,24,63,.12)')}>
+        ${v.listTabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.onClick} style=${S(`height:40px;margin-bottom:-1px;padding:0;border:0;border-bottom:2px solid ${t.on ? '#1B3DB8' : 'transparent'};background:none;font-family:inherit;font-size:15px;cursor:pointer;white-space:nowrap;font-weight:${t.on ? 650 : 500};color:${t.on ? '#10183F' : '#4A5275'}`)}>${t.label}</button>`)}
       </div>`}
       ${v.walletDragging && html`<div style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#FF6B1A;padding:0 4px`)}>Drag To Reorder · Let Go To Drop</div>`}
       ${v.listsLocal && Msg('Sign In To Use Lists', 'Lists live in your account so you can share them with friends.')}
@@ -1067,49 +1049,29 @@ function ListsScreen(v) {
           ${c.img && html`<span aria-hidden="true" style=${S('position:absolute;inset:0;opacity:.35')}>${Photo(c.img)}</span>`}
           <span style=${S('position:relative;font-size:13px;font-weight:800;letter-spacing:2px')}>${c.code}</span>
           ${html`<span style=${S('position:relative;flex:1;min-width:0;display:flex')}>${wName(c.name, 14)}</span>`}
-          <span style=${S(`position:relative;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;opacity:.9;white-space:nowrap`)}>${[c.d1 ? (c.d1.split(', ')[1] || c.d1) : '', c.cd && c.cd.top === 'In' ? c.cd.big : c.cd ? c.cd.big : c.spots != null ? c.spots + (c.spots === 1 ? ' Spot' : ' Spots') : 'Map Only'].filter(Boolean).join(' · ')}</span>
+          <span style=${S(`position:relative;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;opacity:.9;white-space:nowrap`)}>${[c.d1 ? (c.d1.split(', ')[1] || c.d1) : '', c.cd ? tCap(c.cd.big) : c.spots != null ? c.spots + (c.spots === 1 ? ' Spot' : ' Spots') : 'Map Only'].filter(Boolean).join(' · ')}</span>
         </button>`;
-          const big = t => html`<span style=${S('font-size:22px;font-weight:200;letter-spacing:-.8px;line-height:1;white-space:nowrap')}>${t}</span>`;
-          const lab = t => html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1px;color:#4A5275;white-space:nowrap`)}>${t}</span>`;
-          const md = x => x ? (x.split(', ')[1] || x) : '', wd = x => x ? x.split(', ')[0] : '';
-          const stat = (l, val, first) => html`<span style=${S(`display:flex;flex-direction:column;gap:1px;padding:0 12px;min-width:0;${first ? '' : 'border-left:1px solid rgba(16,24,63,.12)'}`)}>${lab(l)}<span style=${S('font-size:16px;font-weight:200;white-space:nowrap')}>${val}</span></span>`;
           return html`
         <div key=${c.id} role="button" tabindex="0" onClick=${c.onClick} onPointerDown=${c.onDown} onContextMenu=${e => e.preventDefault()} onKeyDown=${e => { if (e.key === 'Enter') c.onClick(); }} aria-label=${'Open ' + c.name + '. Hold To Reorder.'} class=${c.dragging ? '' : 'press'} style=${S(`position:relative;border-radius:24px;overflow:hidden;background:#FFFFFF;color:#10183F;cursor:${c.lifted ? 'grabbing' : 'pointer'};box-shadow:0 -6px 18px rgba(16,24,63,.14),0 20px 40px rgba(16,24,63,.2)${lift};${motion}`)}>
-          <div style=${S(`position:relative;height:108px;overflow:hidden;color:#FFFFFF;background:${c.wbg}`)}>
-            <span aria-hidden="true" style=${S(`position:absolute;inset:0;${SHEEN}`)}></span>
+          <div style=${S(`position:relative;height:200px;overflow:hidden;color:#FFFFFF;background:${c.wbg}`)}>
             ${c.img && Photo(c.img, c.name)}
-            <span aria-hidden="true" style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,24,63,.12),rgba(16,24,63,0) 35%,rgba(16,24,63,.58))')}></span>
+            <span aria-hidden="true" style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,30,.18),rgba(10,12,30,0) 35%,rgba(10,12,30,.62))')}></span>
             <div style=${S('position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between')}>
-              <span style=${S('height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;font-weight:800;letter-spacing:2.4px;display:flex;align-items:center')}>${c.code}</span>
+              ${c.cd ? html`<span style=${S('height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.9);color:#10183F;font-size:13px;font-weight:650;display:flex;align-items:center;white-space:nowrap')}>${tCap(c.cd.top === 'IN' ? 'In ' + c.cd.big : c.cd.big)}</span>` : html`<span></span>`}
               ${c.canPhoto && html`<label onClick=${e => e.stopPropagation()} onPointerDown=${e => e.stopPropagation()} class=${v.tripPhotoBusy ? 'ai-busy' : ''} style=${S('position:relative;height:30px;padding:0 12px 0 9px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#FFFFFF;font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px;cursor:pointer')}>${Ico('M4 8h3l2-3h6l2 3h3v11H4z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 15, 'currentColor', 2.4)}${v.tripPhotoBusy ? 'Saving…' : 'Photo'}<input type="file" accept="image/*" aria-label="Change List Photo" onChange=${c.onPhoto} disabled=${v.tripPhotoBusy} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>`}
             </div>
-            <div style=${S('position:absolute;left:16px;right:16px;bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
-              <span style=${S('min-width:0;display:flex;font-size:23px;letter-spacing:-.8px;line-height:1.05')}>${wName(c.name, 23)}</span>
-              ${c.cd && html`<span style=${S(`flex:none;height:26px;padding:0 10px;border-radius:999px;background:#FFC425;color:#10183F;${MONO};font-size:10px;font-weight:700;display:flex;align-items:center;white-space:nowrap`)}>${c.cd.top === 'IN' ? 'In ' + c.cd.big : c.cd.big}</span>`}
+            <div style=${S('position:absolute;left:16px;right:16px;bottom:12px;display:flex;flex-direction:column;gap:2px')}>
+              <span style=${S('font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${c.name}</span>
+              <span style=${S('font-size:13.5px;font-weight:500;opacity:.9;white-space:nowrap')}>${[c.spots != null ? c.spots + (c.spots === 1 ? ' Spot' : ' Spots') : 'Map Only', c.days ? c.days + (c.days === 1 ? ' Day' : ' Days') : '', c.travel ? (c.travel >= 60 ? Math.floor(c.travel / 60) + 'h ' + (c.travel % 60) + 'm' : c.travel + 'm') + ' Travel' : ''].filter(Boolean).join(' · ')}</span>
             </div>
           </div>
-          <div style=${S('padding:10px 16px 9px;display:flex;flex-direction:column;gap:9px')}>
-            ${c.d1 ? html`
-            <div style=${S('display:flex;align-items:center;gap:10px')}>
-              <span style=${S('display:flex;flex-direction:column;gap:2px')}>${lab((c.dN ? 'Arrive · ' : 'On · ') + wd(c.d1))}${big(md(c.d1))}</span>
-              ${c.dN && html`
-              <svg width="64" height="18" viewBox="0 0 64 18" fill="none" aria-hidden="true" style=${S('flex:1;min-width:24px')}><path d="M4 9h52" stroke="#1B3DB8" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"></path><path d="M54 3l6 6-6 6" stroke="#1B3DB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="4" cy="9" r="3" fill="#FF6B1A"></circle></svg>
-              <span style=${S('display:flex;flex-direction:column;gap:2px;align-items:flex-end')}>${lab('Depart · ' + wd(c.dN))}${big(md(c.dN))}</span>`}
-            </div>` : html`
-            <div style=${S('display:flex;flex-direction:column;gap:2px')}>${lab('When')}${big('Anytime')}</div>`}
-            <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;background:rgba(16,24,63,.05);padding:6px 0')}>
-              ${stat('Spots', c.spots != null ? c.spots : '—', true)}${stat('Days', c.days || '—')}${stat('Travel', c.travel ? (c.travel >= 60 ? Math.floor(c.travel / 60) + 'h ' + (c.travel % 60) + 'm' : c.travel + 'm') : '—')}
-            </div>
-          </div>
-          <div aria-hidden="true" style=${S('position:relative;height:0;border-top:2px dashed rgba(16,24,63,.2);margin:0 18px')}>
-            <span style=${S('position:absolute;left:-32px;top:-12px;width:24px;height:24px;border-radius:50%;background:#FFF3DF')}></span>
-            <span style=${S('position:absolute;right:-32px;top:-12px;width:24px;height:24px;border-radius:50%;background:#FFF3DF')}></span>
-          </div>
-          <div style=${S('padding:9px 16px 10px;display:flex;align-items:center;gap:10px')}>
-            ${wPeople(c.ppl, '#10183F')}
-            <span style=${S(`flex:1;min-width:0;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${c.hereLabel ? '#1F9D6B' : '#4A5275'}`)}>${c.hereLabel || c.tagMono || (c.who || '')}</span>
-            ${c.qr ? html`<button onClick=${c.openQr} onPointerDown=${e => e.stopPropagation()} onKeyDown=${e => e.stopPropagation()} aria-label=${'Show The QR Code To Share ' + c.name} style=${S('flex:none;width:52px;height:52px;margin:-8px 0;padding:2px;border:1.5px solid rgba(16,24,63,.14);border-radius:10px;background:#FFFFFF;cursor:pointer;display:flex')}>${QR(c.qr, 46)}</button>`
-              : html`<svg width="70" height="28" viewBox="0 0 74 30" role="img" aria-label=${'List Code ' + c.code} style=${S('flex:none;color:#10183F')}><g fill="currentColor">${c.bars.map((b, k) => html`<rect key=${k} x=${b.x} y="0" width=${b.w} height="30"></rect>`)}</g></svg>`}
+          <div style=${S('padding:12px 14px;display:flex;align-items:center;gap:12px;border-top:2px dashed rgba(16,24,63,.14)')}>
+            <span style=${S('flex:none;height:40px;padding:0 10px;border-radius:10px;background:#10183F;color:#FFC425;font-size:17px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center')}>${c.code}</span>
+            <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
+              <span style=${S('font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${c.d1 ? (c.d1.split(', ')[1] || c.d1) + (c.dN ? ' – ' + (c.dN.split(', ')[1] || c.dN) : '') : 'Anytime'}</span>
+              <span style=${S('display:flex;align-items:center;gap:8px;min-width:0')}>${wPeople(c.ppl, '#10183F')}<span style=${S(`min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${c.hereLabel ? '#16805A' : '#4A5275'}`)}>${c.hereLabel || c.tagMono || (c.who || '')}</span></span>
+            </span>
+            ${c.qr && html`<button onClick=${c.openQr} onPointerDown=${e => e.stopPropagation()} onKeyDown=${e => e.stopPropagation()} aria-label=${'Show The QR Code To Share ' + c.name} style=${S('flex:none;width:52px;height:52px;margin:-8px 0;padding:2px;border:1.5px solid rgba(16,24,63,.14);border-radius:10px;background:#FFFFFF;cursor:pointer;display:flex')}>${QR(c.qr, 46)}</button>`}
           </div>
         </div>`; })}
       </div>`}
@@ -1139,7 +1101,7 @@ function ListsScreen(v) {
         <span style=${S('font-family:var(--mono);font-size:10.5px;font-weight:700;color:#3A4470;text-transform:uppercase')}>${t.stopMap ? t.metaMono : t.mapNote}</span>
       </div>
     </div>` : html`
-    <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);overflow-y:auto;padding:${T(56)} 16px ${B(130)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
+    <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(130)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
       <div style=${S('display:flex;align-items:center;gap:10px')}>
         <button class="lg" onClick=${t.back} aria-label="Back To All Lists" style=${S(`width:44px;height:44px;flex:none;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>${Ico(BACK, 18, 'currentColor', 2.6)}</button>
         <button onClick=${t.canEdit ? t.openEdit : null} aria-label=${t.canEdit ? 'Edit ' + t.name : t.name} style=${S(`flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;color:#10183F;cursor:${t.canEdit ? 'pointer' : 'default'}`)}>
@@ -1160,8 +1122,8 @@ function ListsScreen(v) {
       ${t.timeline.map((sec, si) => html`
         <div key=${sec.key} style=${S('display:flex;gap:14px')}>
           <div aria-hidden="true" style=${S('width:14px;flex:none;display:flex;flex-direction:column;align-items:center')}>
-            <span style=${S(`width:14px;height:14px;flex:none;margin-top:5px;border-radius:50%;box-sizing:border-box;${sec.hollow ? 'border:2px solid #8A8FA8' : `background:${sec.col};box-shadow:0 0 0 4px ${sec.col}33`}`)}></span>
-            ${(si < t.timeline.length - 1 || t.canEdit) && html`<span style=${S('flex:1;width:2px;margin-top:6px;border-radius:1px;background:rgba(16,24,63,.12)')}></span>`}
+            <span style=${S(`width:14px;height:14px;flex:none;margin-top:5px;border-radius:50%;box-sizing:border-box;${sec.hollow ? 'border:2px solid #8A8FA8' : 'background:#FFFFFF;border:3px solid #1B3DB8'}`)}></span>
+            ${(si < t.timeline.length - 1 || t.canEdit) && html`<span style=${S('flex:1;width:3px;margin-top:6px;border-radius:2px;background:#1B3DB8')}></span>`}
           </div>
           <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:22px')}>
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
@@ -1174,7 +1136,7 @@ function ListsScreen(v) {
             ${sec.rows.map(r => html`
             <div key=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
               ${r.leg && html`<span style=${S(`display:flex;align-items:center;gap:5px;padding-left:14px;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:${r.leg.walk ? '#1F9D6B' : '#4A5275'}`)}>${Ico(DOWN_D, 12)}${r.leg.min} Min${r.leg.walk ? ' Walk' : ''}${r.leg.bullets.map((b, i) => html`<span key=${i} style=${S(`width:16px;height:16px;border-radius:50%;background:${b.bg};color:${b.fg};font-family:inherit;font-size:9px;display:inline-flex;align-items:center;justify-content:center`)}>${b.t}</span>`)}</span>`}
-              <button class="lg" onClick=${r.onClick} style=${S(`${GL};border-radius:22px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer;width:100%;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F' : ''}`)}>
+              <button onClick=${r.onClick} style=${S(`${ROW};border-radius:18px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer;width:100%;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F' : ''}`)}>
                 <span style=${S(`position:relative;overflow:hidden;width:44px;height:44px;flex:none;border-radius:15px;background:${r.badge};color:${r.badgeFg};font-size:19px;font-weight:300;display:flex;align-items:center;justify-content:center`)}>${r.num || CatIcon(r.catEmoji, 18, r.badgeFg)}${Photo(r.img)}</span>
                 <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
                   <span style=${S('font-size:15.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span>
@@ -1430,15 +1392,14 @@ const frSaveBtn = x => x.mine
 const fsRing = (f, px) => html`<span style=${S(`flex:none;width:${px + 8}px;height:${px + 8}px;border-radius:50%;padding:2.5px;box-sizing:border-box;background:${f.fresh && f.cols.length ? `conic-gradient(${f.cols.concat(f.cols[0]).join(',')})` : 'rgba(16,24,63,.14)'};display:flex`)}><span style=${S('flex:1;border-radius:50%;padding:2px;background:#FFF3DF;display:flex')}>${Avatar(f.src, f.initial, px, f.bg, '')}</span></span>`;
 const fsHead = t => html`<div style=${S('font-size:13px;font-weight:800;color:#10183F')}>${t}</div>`;
 function FriendsDrawer(v, docked) {
-  const me = v.frMeCard || { counts: [] }, seg = (k, label) => html`<button role="tab" aria-selected=${v.frTab === k} onClick=${() => v.frSetTab(k)} style=${S(`height:34px;border:0;border-radius:999px;font-family:inherit;font-size:13px;cursor:pointer;transition:background .2s;${v.frTab === k ? 'background:#10183F;font-weight:800;color:#FFFFFF' : 'background:transparent;font-weight:700;color:#4A5275'}`)}>${label}</button>`;
+  const me = v.frMeCard || { counts: [] }, seg = (k, label) => html`<button role="tab" aria-selected=${v.frTab === k} onClick=${() => v.frSetTab(k)} style=${S(`height:40px;border:0;border-bottom:2px solid ${v.frTab === k ? '#1B3DB8' : 'transparent'};background:none;font-family:inherit;font-size:14px;cursor:pointer;${v.frTab === k ? 'font-weight:700;color:#10183F' : 'font-weight:600;color:#4A5275'}`)}>${label}</button>`;
   // Activity cards are clear liquid glass, like your card up top: a transit line in the spot's color runs behind each one.
-  const card = (x, i) => html`<div key=${x.key} class="fp-row" style=${S(`animation-delay:${Math.min(i, 8) * 45}ms;position:relative;border-radius:20px;overflow:hidden;box-shadow:0 10px 24px rgba(16,24,63,.1)`)}>
-    <svg aria-hidden="true" viewBox="0 0 300 200" preserveAspectRatio="none" style=${S('position:absolute;inset:0;width:100%;height:100%')}><path d="M320 96 L282 96 Q256 96 256 122 L256 220" fill="none" stroke=${x.col} stroke-width="14" stroke-linecap="round"/></svg>
-    <div style=${S('position:relative;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%);background:linear-gradient(140deg,rgba(232,236,252,.6),rgba(232,236,252,.28));border:1px solid rgba(250,250,255,.75);box-shadow:inset 0 1px 0 rgba(250,250,255,.95)')}>
+  // Activity rows are plain white cards with a hairline, like every other row in Island Line.
+  const card = (x, i) => html`<div key=${x.key} class="fp-row" style=${S(`animation-delay:${Math.min(i, 8) * 45}ms;border-radius:20px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);padding:12px;display:flex;flex-direction:column;gap:10px`)}>
     <div style=${S('display:flex;align-items:center;gap:9px')}><button onClick=${x.open} aria-label=${'Open ' + x.who.name + '’s Profile'} style=${S('flex:none;border:0;background:none;padding:0;cursor:pointer;display:flex')}>${Avatar(x.who.src, x.who.initial, 30, x.who.bg, '')}</button>
-      <span style=${S('flex:1;min-width:0;font-size:13.5px;line-height:1.3;color:#10183F')}><b style=${S('font-weight:900')}>${x.who.name}</b> ${x.verb === 'added' ? 'saved' : 'went to'}</span><span style=${S(`${MONO};font-size:10.5px;color:#4A5275`)}>${x.when}</span></div>
+      <span style=${S('flex:1;min-width:0;font-size:13.5px;line-height:1.3;color:#10183F')}><b style=${S('font-weight:700')}>${x.who.name}</b> ${x.verb === 'added' ? 'saved' : 'went to'}</span><span style=${S(`${MONO};font-size:10.5px;color:#4A5275`)}>${x.when}</span></div>
     <div style=${S('display:flex;gap:11px;align-items:center')}>${frThumb(x, 58)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:15px;font-weight:900;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.sub}</span>${x.dish && html`<span style=${S('font-size:12px;font-weight:700;color:#10183F')}>Get the ${x.dish.toLowerCase()}</span>`}</span></div>
-    <div>${frSaveBtn(x)}</div></div></div>`;
+    <div>${frSaveBtn(x)}</div></div>`;
   const trending = (v.frTrending || []).length > 0 && html`<div style=${S('display:flex;flex-direction:column;gap:10px')}>${fsHead('Saved By Your Friends')}
     <div class="noscroll" style=${S('display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:0 18px 2px')}>${v.frTrending.map(x => html`<button key=${x.key} onClick=${x.open} style=${S('flex:none;width:150px;border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);padding:0;font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column')}>
       <span style=${S(`position:relative;height:84px;background:${tintOf(x.col)};display:flex;align-items:center;justify-content:center;overflow:hidden`)}>${CatIcon(x.emoji, 26, x.col)}${Photo(x.img)}</span>
@@ -1446,24 +1407,23 @@ function FriendsDrawer(v, docked) {
         <span style=${S('display:flex;align-items:center;gap:6px')}><span style=${S('display:flex')}>${x.who.slice(0, 3).map((w, j) => html`<span key=${w.id} style=${S(`margin-left:${j ? -7 : 0}px;border-radius:50%;box-shadow:0 0 0 2px #FFFFFF;display:flex`)}>${Avatar(w.src, w.initial, 20, w.bg, '')}</span>`)}</span><span style=${S('font-size:11.5px;font-weight:700;color:#4A5275')}>${x.who.length} Friends</span></span></span></button>`)}</div></div>`;
   const tl = g => g === 'TODAY' ? 'Today' : g === 'THIS WEEK' ? 'This Week' : 'Earlier';
   const panel = html`
-    <aside aria-label="Your Friends" class=${docked ? '' : 'fr-anim'} onClick=${e => e.stopPropagation()} style=${S(docked ? 'position:absolute;right:20px;top:20px;bottom:20px;width:300px;z-index:820;border-radius:32px;overflow:hidden;background:#FFF3DF;border:1px solid rgba(16,24,63,.08);box-shadow:0 18px 44px rgba(16,24,63,.2);display:flex;flex-direction:column;--st:4px' : 'position:absolute;left:0;top:0;bottom:0;width:min(88%,350px);border-radius:0 34px 34px 0;overflow:hidden;background:#FFF3DF;box-shadow:16px 0 44px rgba(16,24,63,.22);display:flex;flex-direction:column;animation:frIn .28s cubic-bezier(.2,.9,.3,1)')}>
+    <aside aria-label="Your Friends" class=${docked ? '' : 'fr-anim'} onClick=${e => e.stopPropagation()} style=${S(docked ? `position:absolute;right:20px;top:20px;bottom:20px;width:300px;z-index:820;border-radius:32px;overflow:hidden;background:#F7F7F8;${GRID};border:1px solid rgba(16,24,63,.08);box-shadow:0 18px 44px rgba(16,24,63,.2);display:flex;flex-direction:column;--st:4px` : `position:absolute;left:0;top:0;bottom:0;width:min(88%,350px);border-radius:0 34px 34px 0;overflow:hidden;background:#F7F7F8;${GRID};box-shadow:16px 0 44px rgba(16,24,63,.22);display:flex;flex-direction:column;animation:frIn .28s cubic-bezier(.2,.9,.3,1)`)}>
       <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;overflow-x:hidden')}>
       <div style=${S(`padding:${T(58)} 18px 0;display:flex;flex-direction:column;gap:16px`)}>
-        <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}><h2 style=${S('margin:0;font-size:30px;line-height:1;letter-spacing:-1px;font-weight:900;color:#10183F')}>Friends</h2>
-          <span style=${S('position:relative;display:flex')}>${frRound(ADDP_I, 'Add A Friend', v.frOpenAdd, '#FF6B1A', '#FFFFFF')}${v.frIncoming > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFF3DF;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frIncoming}</span>`}</span></div>
+        <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}><h2 style=${S('margin:0;font-size:30px;line-height:1;letter-spacing:-.03em;font-weight:700;color:#10183F')}>Friends</h2>
+          <span style=${S('position:relative;display:flex')}>${frRound(ADDP_I, 'Add A Friend', v.frOpenAdd, '#1B3DB8', '#FFFFFF')}${v.frIncoming > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #F7F7F8;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frIncoming}</span>`}</span></div>
         ${v.frSetup ? '' : html`
         <div style=${S('position:relative')}>
-          <svg aria-hidden="true" viewBox="0 0 320 330" preserveAspectRatio="none" style=${S(`position:absolute;left:-18px;top:calc(-1 * ${T(58)} - 46px);width:calc(100% + 36px);height:calc(100% + ${T(58)} + 76px)`)}>${['#FF6B1A', '#F45FA0', '#1F9D6B'].map((c, i) => html`<path key=${c} d=${`M${200 + i * 15} -10 L${200 + i * 15} ${200 + i * 10} Q${200 + i * 15} ${232 + i * 10} ${232 + i * 15} ${240 + i * 10} L330 ${240 + i * 10}`} fill="none" stroke=${c} stroke-width="9" stroke-linecap="round"/>`)}</svg>
-          <div style=${S('position:relative;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;-webkit-backdrop-filter:blur(9px) saturate(190%);backdrop-filter:blur(9px) saturate(190%);background:linear-gradient(140deg,rgba(232,236,252,.5),rgba(232,236,252,.22));border:1px solid rgba(250,250,255,.75);box-shadow:0 14px 28px rgba(16,24,63,.14),inset 0 1px 0 rgba(250,250,255,.95)')}>
+          <div style=${S('position:relative;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
             <div style=${S('display:flex;align-items:center;gap:10px')}>${Avatar(v.avatarSrc, v.avatarInitial, 40, '#1B3DB8', 'border:2px solid rgba(250,250,255,.9)')}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:16px;font-weight:900;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${me.name}</span><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>${me.handle || 'Your Card'}</span></span>
-              <button onClick=${me.invite} style=${S('flex:none;height:34px;padding:0 13px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px')}>${Ico('M4 12v7h16v-7 M12 3v13 M7 8l5-5 5 5', 13, '#FFFFFF', 2.4)}Invite</button></div>
+              <button onClick=${me.invite} style=${S('flex:none;height:34px;padding:0 13px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px')}>${Ico('M4 12v7h16v-7 M12 3v13 M7 8l5-5 5 5', 13, '#FFFFFF', 2.4)}Invite</button></div>
             <div style=${S('display:flex;gap:16px')}>${me.counts.map(([n, l]) => html`<span key=${l} style=${S('display:flex;align-items:baseline;gap:5px;color:#10183F')}><span ref=${fpCount(n)} style=${S(`${MONO};font-size:16px;font-weight:700`)}>${n}</span><span style=${S('font-size:11.5px;font-weight:700;color:#4A5275')}>${l}</span></span>`)}</div></div></div>
         ${v.frIncoming > 0 && html`<button onClick=${v.frOpenAdd} style=${S('height:46px;border-radius:16px;border:1px solid rgba(232,36,44,.25);background:#FFFFFF;padding:0 14px;display:flex;align-items:center;gap:10px;color:#10183F;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:left')}><span style=${S('width:9px;height:9px;border-radius:50%;background:#E8242C')}></span><span style=${S('flex:1')}>${v.frIncoming === 1 ? '1 Friend Request' : v.frIncoming + ' Friend Requests'}</span>${Ico('M9 6l6 6-6 6', 16)}</button>`}
         <div class="noscroll" style=${S('display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:2px 18px')}>
           <button onClick=${v.frOpenAdd} style=${S('flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;color:#10183F;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer')}><span style=${S('width:56px;height:56px;border-radius:50%;border:2px dashed rgba(16,24,63,.25);box-sizing:border-box;display:flex;align-items:center;justify-content:center')}>${Ico('M12 5v14M5 12h14', 20)}</span>Add</button>
           ${v.frPeople.map(f => html`<button key=${f.id} onClick=${f.open} style=${S('flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;color:#10183F;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer')}>${fsRing(f, 48)}<span style=${S('max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${f.name}</span></button>`)}
         </div>
-        <div role="tablist" aria-label="Show" style=${S('display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>${seg('feed', 'Activity')}${seg('people', 'Friends · ' + v.frCount)}</div>`}
+        <div role="tablist" aria-label="Show" style=${S('display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(16,24,63,.1)')}>${seg('feed', 'Activity')}${seg('people', 'Friends · ' + v.frCount)}</div>`}
       </div>
       <div style=${S('padding:16px 18px 18px;display:flex;flex-direction:column;gap:16px')}>
         ${v.frSetup ? Msg('One Setup Step', 'Friends need their tables in Supabase.\nRun supabase/friends.sql once, then reopen this.')
@@ -1471,7 +1431,7 @@ function FriendsDrawer(v, docked) {
             <div style=${S('display:flex')}>${['#FF6B1A', '#F45FA0', '#1F9D6B', '#1B3DB8'].map((c, i) => html`<span key=${c} style=${S(`margin-left:${i ? -10 : 0}px;width:36px;height:36px;border-radius:50%;background:${c};border:3px solid #FFFFFF`)}></span>`)}</div>
             <div style=${S('font-size:18px;line-height:1.2;font-weight:900;color:#10183F')}>Spotted In Is Better With Friends</div>
             <div style=${S('font-size:13.5px;line-height:1.45;font-weight:600;color:#4A5275')}>See where they go, save their finds and plan lists together.</div>
-            <button onClick=${me.invite} style=${S('height:42px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>Share Your Invite Link</button>
+            <button onClick=${me.invite} style=${S('height:42px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>Share Your Invite Link</button>
             <button onClick=${v.frOpenAdd} style=${S('height:42px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>Find By Username</button></div>`
           : v.frTab === 'feed' ? html`${trending}${v.frFeedEmpty ? html`<div style=${S('font-size:14px;line-height:1.45;font-weight:600;color:#4A5275;padding:2px')}>${Lines(v.frFeedEmpty)}</div>`
             : v.frGroups.map(g => html`<div key=${g.label} style=${S('display:flex;flex-direction:column;gap:10px')}>${fsHead(tl(g.label))}${g.items.map(card)}</div>`)}`
@@ -1481,7 +1441,7 @@ function FriendsDrawer(v, docked) {
                 ${(f.cols.length > 0 || f.common > 0) && html`<span style=${S('display:flex;align-items:center;gap:8px')}>${f.cols.length > 0 && html`<span style=${S('display:flex;gap:2px')}>${f.cols.map((c, j) => html`<span key=${j} style=${S(`width:14px;height:4px;border-radius:2px;background:${c}`)}></span>`)}</span>`}${f.common > 0 && html`<span style=${S('font-size:11px;font-weight:800;color:#1F9D6B')}>${f.common} In Common</span>`}</span>`}</span>${Ico('M9 6l6 6-6 6', 16)}</button>`)}
             <button onClick=${v.frOpenAdd} style=${S('height:46px;border-radius:18px;border:2px dashed rgba(16,24,63,.2);background:transparent;color:#10183F;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px')}>${Ico('M12 5v14M5 12h14', 16)}Add A Friend</button></div>`}
       </div></div>
-      <div style=${S(`flex:none;padding:10px 18px ${B(18)};border-top:1px solid rgba(16,24,63,.08);display:flex;flex-direction:column;gap:4px;background:#FFF3DF`)}>
+      <div style=${S(`flex:none;padding:10px 18px ${B(18)};border-top:1px solid rgba(16,24,63,.08);display:flex;flex-direction:column;gap:4px;background:#FFFFFF`)}>
         ${!v.frSetup && html`<button onClick=${v.frOpenSee} style=${S('height:44px;border:0;background:none;padding:0;display:flex;align-items:center;gap:10px;color:#1B3DB8;font-family:inherit;cursor:pointer;text-align:left')}>${Ico(EYE_I, 18)}<span style=${S('flex:1;display:flex;flex-direction:column')}><span style=${S('font-size:14px;font-weight:800')}>What My Friends See</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>${v.frSeeLabel}</span></span>${Ico('M9 6l6 6-6 6', 16)}</button>`}
         <button onClick=${v.frOpenAcct} style=${S('height:48px;border:0;background:none;padding:0;display:flex;align-items:center;gap:10px;color:#10183F;font-family:inherit;cursor:pointer;text-align:left')}>${Avatar(v.avatarSrc, v.avatarInitial, 32, '#1B3DB8')}<span style=${S('flex:1;font-size:14px;font-weight:800')}>Your Account</span>${Ico('M9 6l6 6-6 6', 16)}</button>
       </div>
