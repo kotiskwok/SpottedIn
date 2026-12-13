@@ -66,6 +66,62 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 > • 去完之後可以話好鍾意 都OK 或者唔使去 仲見到朋友點講
 > • 免費帳戶而家每月有 15 次 AI 讀取
 
+**Promotional text** (170 max, can be changed any time without a new review)
+> Saw a café on TikTok? Share it to Spotted In and it lands on your map with the nearest station, hours and what to order. Now with Circles: plan spots with friends.
+
+**Description**
+> Spotted In turns the places you save from TikTok, Instagram, Threads and Google Maps into a map you'll actually use. Restaurants, coffee shops, bakeries, gourmet groceries and cute shops, all in one place, with everything you need to go.
+>
+> Save It In One Tap
+> Tap Share → Spotted In on any post, or paste a link. AI reads the caption, every photo, the text on screen and what's said in the video, then pins each place on your map with its hours, the dishes the post hyped and its booking page. Posts with lots of places? Tick the ones you want and add them all at once. Pop-ups and markets keep their dates.
+>
+> A Map That Knows How To Get There
+> Every spot opens with its nearest station and line badges, how long it takes from home and whether it's open now. Get There compares the subway or train, walking and driving. Eleven maps: New York City, New Jersey, Boston, Washington DC, the San Francisco Bay Area, London, Toronto, Hamilton, Burlington, Hong Kong and Singapore.
+>
+> Where Are We Going Tonight?
+> Swipe through your saved spots in Explore: right to plan, left to skip. Or describe a vibe ("somewhere cozy for a rainy day") and Spotted In picks from your own list. Walk near a spot you saved and it gives you a little nudge.
+>
+> Plan A Day
+> Line up your stops on a route strip with arrival times and the walk or ride between each one, then start the route in Google Maps.
+>
+> Better With Friends
+> Make shared trip lists for a weekend away or a friend's visit. Everyone can add spots, vote and leave notes, and changes show up in a second. Start a Circle with your closest friends and let Spotted In pick a spot you'll all like.
+>
+> Say How It Was
+> After you go, mark a spot Loved It, It Was Fine or Skip It. See what your friends thought on every place card, tap Me Too to save their finds, and leave stars, a comment and a photo.
+>
+> In English and Hong Kong Cantonese, in light and dark mode. Your spots sync across your devices. No ads, no tracking.
+>
+> Spotted In is free with 15 AI reads a month and 3 lists. Spotted In Plus gives you unlimited AI reads and lists.
+
+**Promotional text (Chinese, Hong Kong)**
+> 喺 TikTok 見到間 café？Share 去 Spotted In 就會即刻上地圖 連最近嘅站 營業時間同叫咩食都有 仲有新嘅圈子 同朋友一齊揀地方
+
+**Description (Chinese, Hong Kong)**
+> Spotted In 將你喺 TikTok Instagram Threads 同 Google Maps save 咗嘅地方 變成一張真係用得着嘅地圖 餐廳 咖啡店 麵包舖 超市同可愛小店 全部一個地方睇晒 點去都話埋你知
+>
+> 一撳就 save
+> 喺任何 post 撳 Share → Spotted In 或者直接貼連結 AI 會睇晒 caption 每張相 畫面上嘅字同片入面講嘅嘢 再將每個地方 pin 上你張地圖 連營業時間 post 推介嘅菜式同訂位頁面 一條 post 有好多間？剔你想要嘅 一次過加晒 Pop-up 同市集仲會記住日期
+>
+> 識帶路嘅地圖
+> 每個地方一打開就見到最近嘅站同路線 由屋企去要幾耐 而家開唔開 點去會比較搭車 行路同揸車 一共 11 張地圖：紐約 新澤西 波士頓 華盛頓 三藩市灣區 倫敦 多倫多 咸美頓 伯靈頓 香港同新加坡
+>
+> 今晚去邊？
+> 喺搜尋度掃你 save 咗嘅地方：右掃加入行程 左掃跳過 或者講個 feel（「落雨天去嘅舒服地方」）Spotted In 會喺你自己張 list 度揀 行過你 save 咗嘅地方附近仲會提吓你
+>
+> 排好一日行程
+> 將你嘅站排成一條路線 有到達時間 每個站之間行幾耐搭幾耐 然後喺 Google Maps 開始導航
+>
+> 同朋友一齊更好玩
+> 同朋友開 shared trip list 去旅行或者招呼朋友都得 大家都可以加地方 投票同留言 一改即刻見到 同好朋友開個圈子 等 Spotted In 揀個大家都鍾意嘅地方
+>
+> 話俾人知好唔好
+> 去完之後揀好鍾意 都OK 或者唔使去 每個地方都見到朋友點講 撳我都想去就 save 埋佢哋嘅好介紹 仲可以留星 評語同相
+>
+> 有英文同廣東話 有淺色同深色模式 你嘅地方喺唔同裝置自動同步 冇廣告 冇追蹤
+>
+> Spotted In 免費用 每月有 15 次 AI 讀取同 3 個 list Spotted In Plus 就 AI 讀取同 list 都冇上限
+
 **Review notes for 1.2.0** (replace the Notes above):
 > Spotted In is a personal map of places to try, saved from social media posts. Sign in with the demo account above.
 > • Map: tap a pin for the place card (nearest station, hours, What To Order, Get There with subway, walking and driving).
