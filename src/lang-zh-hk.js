@@ -319,3 +319,23 @@ I18N.pattern('zh-HK', /^(\d+) Min Walk$/i, m => `行 ${m[1]} 分鐘`);
 I18N.pattern('zh-HK', /^(\d+) Stops? · All Walk$/i, m => `${m[1]} 個站 · 全程行路`);
 I18N.pattern('zh-HK', /^(\d+) Stops? · (\d+) Rides?$/i, m => `${m[1]} 個站 · 搭 ${m[2]} 程車`);
 I18N.pattern('zh-HK', /^From (?!TikTok$|Instagram$|Threads$|Google Maps$|Safari$)(.+)$/, m => `${m[1]} 嘅 list`);
+// Circles and verdicts.
+I18N.add('zh-HK', {
+  'Loved It': '好鍾意', 'It Was Fine': '都OK', 'Skip It': '唔使去', 'How Was It?': '覺得點？', 'Friends Say': '朋友點講', 'Me Too': '我都想去',
+  'Circles': '圈子', 'New Circle': '新圈子', 'Edit Circle': '改圈子', 'Make Circle': '開圈子', 'Circle Name': '圈子名', 'Badge Letter': '徽章字母', 'Colour': '顏色', 'Who’s In It': '有邊個',
+  'Brunch Crew': 'Brunch 團', 'Pick A Spot For Us': '幫我哋揀個地方', 'Top Pick': '首選', 'Lately': '最近', 'Open': '打開', 'Leave Circle': '退出圈子', 'Delete Circle': '刪除圈子',
+  'Circles need one setup step: run supabase/circles.sql once.': '圈子仲差一步設定：喺 Supabase 行一次 supabase/circles.sql。',
+  'Nothing in common yet. Once a few of you save the same spots, the best one shows up here.': '暫時未有共同 save 咗嘅地方 你哋幾個 save 咗同一啲 spot 之後 最啱嘅就會喺度出現',
+  'Add a friend first, then make a circle with them.': '先加個朋友 再同佢開圈子',
+  'Give your circle a name.': '幫你個圈子改個名。', 'Pick at least one friend.': '最少揀一個朋友。', 'You left the circle.': '你退出咗個圈子。',
+  'Couldn’t delete it. Try again?': '刪唔到 再試吓？', 'Couldn’t leave it. Try again?': '退出唔到 再試吓？',
+});
+I18N.pattern('zh-HK', /^(.+) Loved It( · \+(\d+))?$/, m => `${m[1]} 好鍾意${m[3] ? ` · +${m[3]}` : ''}`);
+I18N.pattern('zh-HK', /^(.+) Thought It Was Fine( · \+(\d+))?$/, m => `${m[1]} 覺得都OK${m[3] ? ` · +${m[3]}` : ''}`);
+I18N.pattern('zh-HK', /^(.+) Says Skip It( · \+(\d+))?$/, m => `${m[1]} 話唔使去${m[3] ? ` · +${m[3]}` : ''}`);
+I18N.pattern('zh-HK', /^(.+) Has Been( · \+(\d+))?$/, m => `${m[1]} 去過${m[3] ? ` · +${m[3]}` : ''}`);
+I18N.pattern('zh-HK', /^(.+) Saved It( · \+(\d+))?$/, m => `${m[1]} save 咗${m[3] ? ` · +${m[3]}` : ''}`);
+I18N.pattern('zh-HK', /^(.+) loved it$/, m => `${m[1]} 好鍾意`);
+I18N.pattern('zh-HK', /^(\d+) of you saved it$/, m => `你哋有 ${m[1]} 個 save 咗`);
+I18N.add('zh-HK', { 'Circle saved.': '圈子 save 咗。' });
+I18N.pattern('zh-HK', /^(.+) is a circle now\.$/, m => `${m[1]} 而家係一個圈子。`);

@@ -20,6 +20,8 @@ const FR_COLS = ['#F45FA0', '#1B3DB8', '#1F9D6B', '#7A4FD6', '#FF6B1A', '#0E9AA7
 const frCol = id => { let h = 0; String(id || '').split('').forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) | 0; }); return FR_COLS[Math.abs(h) % FR_COLS.length]; };
 const frFirst = n => (String(n || '').trim().split(/\s+/)[0]) || 'A Friend';
 const addedAt = p => p.at || ((/^p(\d{13})/.exec(p.id || '') || [])[1] ? +(/^p(\d{13})/.exec(p.id)[1]) : 0);
+const VERDICTS = { loved: 'Loved It', fine: 'It Was Fine', skip: 'Skip It' };
+const CIRC_COLS = ['#EE352E', '#00933C', '#B933AD', '#0039A6', '#FF6319', '#6CBE45', '#996633', '#FCCC0A'];
 const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h';
   const d = Math.round(h / 24); return d < 7 ? new Date(t).toLocaleDateString('en-US', { weekday: 'short' }) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 
@@ -39,7 +41,33 @@ Object.assign(Component.prototype, {
       this.setState({ frState: data });
       const ids = (data.friends || []).map(f => f.id); if (!ids.length) { this.setState({ frData: {} }); return; }
       const r = await k.c.from('nyc_friend_profiles').select('owner,name,mode,data,updated_at').in('owner', ids.slice(0, 300));
-      if (r.error || !r.data) return; const m = {}; r.data.forEach(x => { m[x.owner] = x; }); this.setState({ frData: m, frAt: Date.now() }); } catch (e) {} },
+      if (r.error || !r.data) return; const m = {}; r.data.forEach(x => { m[x.owner] = x; }); this.setState({ frData: m, frAt: Date.now() }); } catch (e) {}
+    this.circLoad(); },
+  // Circles (supabase/circles.sql): small groups of friends with a letter and colour, like a subway line.
+  async circLoad() { const k = this.frClient(); if (!k) return;
+    try { const { data, error } = await k.c.from('nyc_circles').select('*').order('created_at');
+      if (error) { if (this.pubMissing(error) || /nyc_circles/.test(error.message || '')) this.setState({ circSetup: true }); return; }
+      this.setState({ circles: data || [], circSetup: false }); } catch (e) {} },
+  async circSave() { const k = this.frClient(), d = this.state.circDraft; if (!k || !d || this.state.circBusy) return;
+    const name = String(d.name || '').trim().slice(0, 40); if (!name) { this.toast('Give your circle a name.'); return; }
+    if (!d.members.length) { this.toast('Pick at least one friend.'); return; }
+    const fr = (this.state.frState && this.state.frState.friends) || [], names = {}; d.members.forEach(id => { const f = fr.find(x => x.id === id); names[id] = frFirst(f && (f.name || f.username)); });
+    names[k.u.id] = frFirst(window.NYCLists ? NYCLists.myName() : 'You');
+    const row = { name, letter: (String(d.letter || name).trim()[0] || 'C').toUpperCase(), color: d.color, members: d.members, member_names: names, updated_at: new Date().toISOString() };
+    this.setState({ circBusy: true });
+    const q = d.id ? k.c.from('nyc_circles').update(row).eq('id', d.id) : k.c.from('nyc_circles').insert(row);
+    const { error } = await q; this.setState({ circBusy: false });
+    if (error) { this.toast(this.pubMissing(error) ? 'Circles need one setup step first.' : 'Couldn’t save the circle. Check your connection?'); return; }
+    this.setState({ circDraft: null }); this.toast(d.id ? 'Circle saved.' : name + ' is a circle now.'); this.circLoad(); },
+  async circDelete(id) { const k = this.frClient(); if (!k) return; const { error } = await k.c.from('nyc_circles').delete().eq('id', id);
+    if (error) { this.toast('Couldn’t delete it. Try again?'); return; } this.setState({ circOpen: null, circConfirm: false }); this.circLoad(); },
+  async circLeave(id) { const k = this.frClient(); if (!k) return; const { error } = await k.c.rpc('nyc_circle_leave', { c: id });
+    if (error) { this.toast('Couldn’t leave it. Try again?'); return; } this.setState({ circOpen: null, circConfirm: false }); this.toast('You left the circle.'); this.circLoad(); },
+  // Friends who have this spot too (same Google place, or same name within 250 m), with what they thought.
+  frOnSpot(p) { const s = this.state, out = []; if (!p || !s.frState) return out; const nm = String(p.name || '').trim().toLowerCase();
+    (s.frState.friends || []).forEach(f => { const q = this.frSpots(f.id).find(x => (p.gid && x.gid === p.gid) || (String(x.name || '').trim().toLowerCase() === nm && isFinite(x.lat) && km([x.lat, x.lng], [p.lat, p.lng]) < 0.25));
+      if (q) out.push({ f, p: q }); });
+    return out.sort((a, b) => (b.p.v ? 2 : b.p.been ? 1 : 0) - (a.p.v ? 2 : a.p.been ? 1 : 0)); },
   async frAddCode(code) { const k = this.frClient(); if (!k) return; frClear();
     try { const { data, error } = await k.c.rpc('nyc_friend_add', { code }); await this.frAddResult(data, error); } catch (e) {} },
   async frAddUser(u) { const k = this.frClient(); if (!k) return;
@@ -100,7 +128,8 @@ Object.assign(Component.prototype, {
     const pick = !spotsOn ? [] : all.filter(p => m.mode === 'been' ? p.visited : true).slice(0, 1500), used = new Set(pick.map(p => p.cat));
     const spots = pick.map(p => ({ id: p.id, name: p.name, cat: p.cat, area: p.area || '', lat: +p.lat, lng: +p.lng, city: p.city || 'nyc', been: !!p.visited,
       ...(addedAt(p) ? { at: addedAt(p) } : {}), ...(p.vat ? { vat: p.vat } : {}), ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}),
-      ...(p.gid ? { gid: p.gid } : {}), ...((p.order || []).length ? { order: p.order.slice(0, 3) } : {}), ...(p.price ? { price: p.price } : {}) }));
+      ...(p.gid ? { gid: p.gid } : {}), ...((p.order || []).length ? { order: p.order.slice(0, 3) } : {}), ...(p.price ? { price: p.price } : {}),
+      ...(p.visited && VERDICTS[p.verdict] ? { v: p.verdict } : {}) }));
     const want = new Set(m.lists || []), me = window.NYCLists && NYCLists.uid();
     const lists = (s.trips || []).filter(t => want.has(t.id) && t.owner === me).slice(0, 20).map(t => {
       const st = (t.data.stops || []).map(x => this.stopPlace(x)).filter(p => p && isFinite(p.lat)).slice(0, 80);
@@ -120,6 +149,37 @@ Object.assign(Component.prototype, {
         if (d.mode === 'all' && p.at > since) out.push({ f, p, t: p.at, verb: 'added' });
         if (p.vat > since) out.push({ f, p, t: p.vat, verb: 'went to' }); }); });
     return out.sort((a, b) => b.t - a.t).slice(0, 60); },
+  circVals(friends, person, fmtSpot) { const s = this.state, me = window.NYCLists && NYCLists.uid(), byId = {}; friends.forEach(f => { byId[f.id] = f; });
+    const meP = { id: me, name: 'You', initial: ((window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'Y').trim()[0].toUpperCase(), bg: '#1B3DB8', src: window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(me, 0) : null };
+    const circles = (s.circles || []).map(c => { const ids = [c.owner, ...(c.members || [])].filter((x, i, a) => a.indexOf(x) === i);
+      const people = ids.map(id => id === me ? meP : byId[id] || { id, name: frFirst((c.member_names || {})[id] || 'Friend'), initial: String((c.member_names || {})[id] || '?')[0].toUpperCase(), bg: frCol(id), src: null });
+      return { id: c.id, name: c.name, letter: c.letter, color: c.color, fg: c.color === '#FCCC0A' ? '#10183F' : '#FFFFFF', mine: c.owner === me, people, ids, raw: c,
+        open: () => this.setState({ circOpen: c.id, circConfirm: false }) }; });
+    let circle = null; const oc = s.circOpen && circles.find(c => c.id === s.circOpen);
+    if (oc) { // Pick A Spot For Us: spots the most people in the circle saved, lifted by Loved It and pushed down by Skip It.
+      const pool = {}, add = (fid, p, who, mine) => { const k = String(p.name || '').trim().toLowerCase(); if (!k) return;
+        const e = pool[k] = pool[k] || { fid, p, who: [], loved: [], skip: [], mine: false }; if (!e.who.some(w => w.id === who.id)) e.who.push(who);
+        if (p.v === 'loved') e.loved.push(who); if (p.v === 'skip') e.skip.push(who); if (mine) e.mine = true; };
+      oc.ids.forEach(id => { if (id === me) { [...s.places].filter(p => !p.draft && isFinite(p.lat)).forEach(p => add(null, { ...p, v: p.verdict, been: p.visited }, meP, true)); return; }
+        if (byId[id]) this.frSpots(id).forEach(p => add(id, p, byId[id], false)); });
+      const picks = Object.values(pool).map(e => ({ ...e, score: e.who.length * 2 + e.loved.length * 2 - e.skip.length * 3 })).filter(e => e.score > 2 || e.loved.length)
+        .sort((a, b) => b.score - a.score).slice(0, 5).map((e, i) => { const f = e.fid ? fmtSpot(e.fid, e.p) : { key: 'm' + e.p.id, name: e.p.name, sub: e.p.area || '', img: placeImg(e.p), col: '#1B3DB8', emoji: '', mine: true, save: () => {} };
+          const why = e.loved.length ? e.loved.map(w => w.name).slice(0, 2).join(' & ') + ' loved it' : e.who.length + ' of you saved it';
+          return { ...f, key: 'pk' + i + f.key, who: e.who.slice(0, 4), why, mine: e.mine || f.mine, top: i === 0,
+            open: e.mine ? () => { const mp = s.places.find(x => x.name.trim().toLowerCase() === String(e.p.name).trim().toLowerCase()); if (mp) this.setState({ frOpen: false, circOpen: null, tab: 'map', selId: mp.id }); } : null }; });
+      const feed = this.frFeed().filter(x => oc.ids.includes(x.f.id)).slice(0, 6).map(x => ({ ...fmtSpot(x.f.id, x.p), key: 'cf' + x.f.id + x.t, who: person(x.f), verb: x.verb, when: ago(x.t) }));
+      circle = { ...oc, picks, feed, confirm: !!s.circConfirm, close: () => this.setState({ circOpen: null, circConfirm: false }),
+        edit: oc.mine ? () => this.setState({ circDraft: { id: oc.id, name: oc.name, letter: oc.letter, color: oc.color, members: (oc.raw.members || []).filter(id => byId[id]) } }) : null,
+        askRemove: () => this.setState({ circConfirm: true }), cancelRemove: () => this.setState({ circConfirm: false }),
+        remove: () => oc.mine ? this.circDelete(oc.id) : this.circLeave(oc.id) }; }
+    const d = s.circDraft;
+    const draft = d ? { ...d, isNew: !d.id, busy: !!s.circBusy, cols: CIRC_COLS.map(c => ({ c, on: d.color === c, pick: () => this.setState({ circDraft: { ...d, color: c } }) })),
+      letterShown: (String(d.letter || d.name || 'C').trim()[0] || 'C').toUpperCase(), fg: d.color === '#FCCC0A' ? '#10183F' : '#FFFFFF',
+      onName: e => this.setState({ circDraft: { ...d, name: e.target.value.slice(0, 40) } }), onLetter: e => this.setState({ circDraft: { ...d, letter: e.target.value.replace(/\s/g, '').slice(0, 1).toUpperCase() } }),
+      people: friends.map(f => ({ ...f, on: d.members.includes(f.id), toggle: () => this.setState({ circDraft: { ...d, members: d.members.includes(f.id) ? d.members.filter(x => x !== f.id) : [...d.members, f.id] } }) })),
+      save: e => { e && e.preventDefault && e.preventDefault(); this.circSave(); }, close: () => this.setState({ circDraft: null }) } : null;
+    return { frCircles: circles, frCircSetup: !!s.circSetup, frCircle: circle, frCircDraft: draft,
+      frNewCircle: () => this.setState({ circDraft: { name: '', letter: '', color: CIRC_COLS[(s.circles || []).length % CIRC_COLS.length], members: [] } }) }; },
   frSave(fid, p) { if (this.onMyMap(p)) { this.toast('Already on your map.'); return; }
     this.saveToMyMap({ ...p, source: 'friend' }, this.frCats(fid)); },
   friendVals() { const s = this.state, k = s.auth === 'signedIn', st = s.frState || {}, me = window.NYCLists && NYCLists.uid();
@@ -134,7 +194,7 @@ Object.assign(Component.prototype, {
     base.frDock = k && !!s.desk && !!s.deskWide && s.frSetup !== 'missing';
     if (!base.frOpen && !base.frDock) return base;
     const fmtSpot = (fid, p) => { const c = this.frCats(fid)[p.cat] || { name: 'Spot', color: '#888' };
-      return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, added: p.at ? ago(p.at) : '', raw: p,
+      return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, v: VERDICTS[p.v] ? p.v : '', added: p.at ? ago(p.at) : '', raw: p,
         mine: this.onMyMap(p), save: e => { e && e.stopPropagation(); this.frSave(fid, p); } }; };
     const feed = this.frFeed(), dayMs = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
     const groups = []; feed.forEach(x => { const g = x.t >= +today ? 'TODAY' : x.t >= +today - 6 * dayMs ? 'THIS WEEK' : 'EARLIER';
@@ -239,6 +299,7 @@ Object.assign(Component.prototype, {
           toggle: () => this.frSetSee({ lists: on ? (m.lists || []).filter(x => x !== t.id) : [...(m.lists || []), t.id] }) }; }),
         noLists: !mine.length, kept: [...s.places, ...(s.otherPlaces || [])].filter(p => p.fpriv).length, close: () => this.setState({ frSeeOpen: false }) } : null,
       frOpenSee: () => this.setState({ frSeeOpen: true }),
+      ...this.circVals(friends, person, fmtSpot),
       frSeeLabel: { all: 'Friends see everything', been: 'Friends see places you’ve been', none: 'Friends see nothing yet' }[m.mode || 'none'] };
   }
 });

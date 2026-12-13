@@ -733,6 +733,19 @@ function PlaceCard(v) {
       </label>`}
       ${!onMap && bubble(v.editSel, 'Edit', 'M4 20h4L19 9l-4-4L4 16z', '#1B3DB8')}
     </div>
+    ${visited && html`
+    <div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 2px')}>
+      <span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>How Was It?</span>
+      <div role="group" aria-label="How Was It?" style=${S('display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px')}>
+        ${['loved', 'fine', 'skip'].map(k => html`<button key=${k} aria-pressed=${sel.verdict === k} onClick=${() => v.setVerdict(k)} style=${S(`height:40px;border-radius:999px;border:1.5px solid ${sel.verdict === k ? '#10183F' : 'rgba(16,24,63,.12)'};background:${sel.verdict === k ? '#10183F' : '#FFFFFF'};color:${sel.verdict === k ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;white-space:nowrap`)}>${vSym(k, 13)}${VERDICT[k][0]}</button>`)}
+      </div>
+    </div>`}
+    ${sel.friendsSay && html`
+    <button onClick=${sel.friendsSay.open} style=${S('display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;border:1px solid rgba(16,24,63,.1);background:#FFFFFF;color:#10183F;font-family:inherit;text-align:left;cursor:pointer')}>
+      <span style=${S('display:flex;flex:none')}>${sel.friendsSay.ppl.slice(0, 3).map((f, j) => html`<span key=${f.id} style=${S(`margin-left:${j ? -8 : 0}px;border-radius:50%;box-shadow:0 0 0 2px #FFFFFF;display:flex`)}>${Avatar(f.src, f.initial, 28, f.bg, '')}</span>`)}</span>
+      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Friends Say</span><span style=${S('font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.friendsSay.line}</span></span>
+      ${sel.friendsSay.v ? Verdict(sel.friendsSay.v, true) : Ico('M9 6l6 6-6 6', 16)}
+    </button>`}
     ${sel.showReserve && html`
     <div style=${S('display:flex;flex-direction:column;gap:6px')}>
       <button onClick=${v.onReserve} disabled=${sel.reserveBusy} class=${sel.reserveBusy ? 'ai-busy' : ''} style=${S(`height:50px;border-radius:999px;border:0;padding:0 8px 0 18px;display:flex;align-items:center;gap:10px;font-family:inherit;cursor:${sel.reserveMuted ? 'default' : 'pointer'};background:${sel.reserveMuted ? 'rgba(16,24,63,.06)' : tintOf('#E8242C')};color:#10183F`)}>
@@ -1388,6 +1401,14 @@ const frMono = t => html`<div style=${S(`${MONO};font-size:10px;font-weight:700;
 const frRound = (d, label, onClick, bg, fg, px) => html`<button onClick=${onClick} aria-label=${label} style=${S(`position:relative;width:${px || 42}px;height:${px || 42}px;flex:none;border-radius:50%;border:0;background:${bg || 'rgba(16,24,63,.07)'};color:${fg || '#10183F'};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico(d, 19)}</button>`;
 const frSw = on => html`<span aria-hidden="true" style=${S(`width:50px;height:30px;flex:none;border-radius:999px;padding:3px;box-sizing:border-box;background:${on ? '#1F9D6B' : 'rgba(16,24,63,.16)'};display:flex;justify-content:${on ? 'flex-end' : 'flex-start'}`)}><span style=${S('width:24px;height:24px;border-radius:50%;background:#FFFFFF;box-shadow:0 2px 5px rgba(16,24,63,.25)')}></span></span>`;
 const frThumb = (x, px) => html`<span style=${S(`position:relative;overflow:hidden;width:${px}px;height:${px}px;flex:none;border-radius:12px;background:${tintOf(x.col)};color:${inkOf(x.col)};display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, Math.round(px * .42), 'currentColor')}${Photo(x.img)}</span>`;
+// Verdicts are level die-cut stickers in Title Case, each with its own symbol so they read without colour.
+const VERDICT = { loved: ['Loved It', '#E5402B'], fine: ['It Was Fine', '#B98500'], skip: ['Skip It', '#E5402B'] };
+const vSym = (k, px) => k === 'loved' ? html`<svg width=${px} height=${px} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="#E5402B"/></svg>`
+  : k === 'fine' ? html`<svg width=${px} height=${px} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFC425"/><circle cx="8.6" cy="10" r="1.4" fill="#10183F"/><circle cx="15.4" cy="10" r="1.4" fill="#10183F"/><path d="M8 15.5h8" stroke="#10183F" stroke-width="1.8" stroke-linecap="round"/></svg>`
+  : html`<svg width=${px} height=${px} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#E5402B" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+const Verdict = (k, small) => VERDICT[k] ? html`<span style=${S(`display:inline-flex;align-items:center;gap:${small ? 4 : 5}px;height:${small ? 22 : 26}px;padding:0 ${small ? 8 : 10}px 0 ${small ? 6 : 7}px;border-radius:999px;background:#FFFFFF;border:1.5px solid rgba(16,24,63,.14);box-shadow:0 1px 2px rgba(16,24,63,.12);color:#10183F;font-size:${small ? 10 : 11}px;font-weight:800;white-space:nowrap`)}>${vSym(k, small ? 11 : 13)}${VERDICT[k][0]}</span>` : '';
+// A circle's badge looks like a subway line bullet: its letter on its colour.
+const CircBul = (c, px) => html`<span aria-hidden="true" style=${S(`flex:none;width:${px}px;height:${px}px;border-radius:50%;background:${c.color};color:${c.fg};display:flex;align-items:center;justify-content:center;font-size:${Math.round(px * .5)}px;font-weight:800`)}>${c.letter || (c.name || 'C')[0].toUpperCase()}</span>`;
 const frSaveBtn = x => x.mine
   ? html`<span style=${S(`display:inline-flex;align-items:center;gap:4px;height:28px;font-size:12px;font-weight:800;color:${inkOf('#1F9D6B')}`)}>${Ico('M5 12l5 5 9-10', 13, 'currentColor', 2.8)}On Your Map</span>`
   : html`<button onClick=${x.save} style=${S(`height:28px;padding:0 11px;border-radius:999px;border:0;background:rgba(255,107,26,.16);color:${THEME.dark ? '#FF9A5C' : '#B8460A'};font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap`)}>+ Save To My Map</button>`;
@@ -1405,7 +1426,7 @@ function FriendsDrawer(v, docked) {
     <div style=${S('display:flex;align-items:center;gap:9px')}><button onClick=${x.open} aria-label=${'Open ' + x.who.name + '’s Profile'} style=${S('flex:none;border:0;background:none;padding:0;cursor:pointer;display:flex')}>${Avatar(x.who.src, x.who.initial, 30, x.who.bg, '')}</button>
       <span style=${S('flex:1;min-width:0;font-size:13.5px;line-height:1.3;color:#10183F')}><b style=${S('font-weight:700')}>${x.who.name}</b> ${x.verb === 'added' ? 'saved' : 'went to'}</span><span style=${S(`${MONO};font-size:10.5px;color:#4A5275`)}>${x.when}</span></div>
     <div style=${S('display:flex;gap:11px;align-items:center')}>${frThumb(x, 58)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:15px;font-weight:900;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.sub}</span>${x.dish && html`<span style=${S('font-size:12px;font-weight:700;color:#10183F')}>Get the ${x.dish.toLowerCase()}</span>`}</span></div>
-    <div>${frSaveBtn(x)}</div></div>`;
+    <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:8px')}>${x.verb !== 'added' && x.v ? Verdict(x.v, true) : html`<span></span>`}${x.verb !== 'added' && !x.mine ? html`<button onClick=${x.save} style=${S('height:28px;padding:0 12px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap')}>Me Too</button>` : frSaveBtn(x)}</div></div>`;
   const trending = (v.frTrending || []).length > 0 && html`<div style=${S('display:flex;flex-direction:column;gap:10px')}>${fsHead('Saved By Your Friends')}
     <div class="noscroll" style=${S('display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:0 18px 2px')}>${v.frTrending.map(x => html`<button key=${x.key} onClick=${x.open} style=${S('flex:none;width:150px;border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);padding:0;font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column')}>
       <span style=${S(`position:relative;height:84px;background:${tintOf(x.col)};display:flex;align-items:center;justify-content:center;overflow:hidden`)}>${CatIcon(x.emoji, 26, x.col)}${Photo(x.img)}</span>
@@ -1429,6 +1450,12 @@ function FriendsDrawer(v, docked) {
           <button onClick=${v.frOpenAdd} style=${S('flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;color:#10183F;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer')}><span style=${S('width:56px;height:56px;border-radius:50%;border:2px dashed rgba(16,24,63,.25);box-sizing:border-box;display:flex;align-items:center;justify-content:center')}>${Ico('M12 5v14M5 12h14', 20)}</span>Add</button>
           ${v.frPeople.map(f => html`<button key=${f.id} onClick=${f.open} style=${S('flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;color:#10183F;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer')}>${fsRing(f, 48)}<span style=${S('max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${f.name}</span></button>`)}
         </div>
+        ${v.frCount > 0 && html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>${fsHead('Circles')}
+          ${v.frCircSetup ? html`<div style=${S('font-size:12.5px;line-height:1.4;font-weight:600;color:#4A5275')}>Circles need one setup step: run supabase/circles.sql once.</div>` : html`
+          <div class="noscroll" style=${S('display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:0 18px 2px')}>
+            ${v.frCircles.map(c => html`<button key=${c.id} onClick=${c.open} style=${S('flex:none;height:40px;padding:0 13px 0 6px;border-radius:999px;border:1px solid rgba(16,24,63,.1);background:#FFFFFF;display:flex;align-items:center;gap:8px;color:#10183F;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap')}>${CircBul(c, 28)}${c.name}<span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>${c.people.length}</span></button>`)}
+            <button onClick=${v.frNewCircle} style=${S('flex:none;height:40px;padding:0 14px;border-radius:999px;border:1.5px dashed rgba(16,24,63,.22);background:transparent;display:flex;align-items:center;gap:6px;color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap')}>${Ico('M12 5v14M5 12h14', 15, 'currentColor', 2.4)}New Circle</button>
+          </div>`}</div>`}
         <div role="tablist" aria-label="Show" style=${S('display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(16,24,63,.1)')}>${seg('feed', 'Activity')}${seg('people', 'Friends · ' + v.frCount)}</div>`}
       </div>
       <div style=${S('padding:16px 18px 18px;display:flex;flex-direction:column;gap:16px')}>
@@ -1682,6 +1709,54 @@ function UsernameGate(v) {
   </div>`;
 }
 
+// A circle: who's in it, Pick A Spot For Us, and what its people did lately.
+function CircleSheet(v) {
+  const c = v.frCircle; if (!c) return '';
+  return Sheet(html`<span style=${S('display:flex;align-items:center;gap:10px')}>${CircBul(c, 34)}<span style=${S('min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${c.name}</span></span>`, c.close, html`
+    <div style=${S('display:flex;align-items:center;gap:10px')}>
+      <span style=${S('display:flex')}>${c.people.slice(0, 6).map((f, j) => html`<span key=${f.id} style=${S(`margin-left:${j ? -8 : 0}px;border-radius:50%;box-shadow:0 0 0 2px #F7F7F8;display:flex`)}>${Avatar(f.src, f.initial, 32, f.bg, '')}</span>`)}</span>
+      <span style=${S('flex:1;min-width:0;font-size:13px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${c.people.map(f => f.name).join(', ')}</span>
+      ${c.edit && html`<button onClick=${c.edit} style=${S('flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer')}>Edit</button>`}
+    </div>
+    <div style=${S('display:flex;flex-direction:column;gap:8px')}>${fsHead('Pick A Spot For Us')}
+      ${c.picks.length ? c.picks.map(x => html`<div key=${x.key} style=${S(`border-radius:20px;background:#FFFFFF;border:${x.top ? '2px solid #1B3DB8' : '1px solid rgba(16,24,63,.08)'};padding:10px;display:flex;align-items:center;gap:11px`)}>
+        ${frThumb(x, 54)}
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${x.top && html`<span style=${S('font-size:11px;font-weight:800;color:#1B3DB8')}>Top Pick</span>`}<span style=${S('font-size:15px;font-weight:800;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span>
+          <span style=${S('display:flex;align-items:center;gap:6px;min-width:0')}><span style=${S('display:flex;flex:none')}>${x.who.slice(0, 3).map((w, j) => html`<span key=${w.id} style=${S(`margin-left:${j ? -6 : 0}px;border-radius:50%;box-shadow:0 0 0 1.5px #FFFFFF;display:flex`)}>${Avatar(w.src, w.initial, 18, w.bg, '')}</span>`)}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.why}</span></span></span>
+        ${x.open ? html`<button onClick=${x.open} style=${S('flex:none;height:30px;padding:0 12px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer')}>Open</button>` : frSaveBtn(x)}
+      </div>`) : html`<div style=${S('font-size:13.5px;line-height:1.45;font-weight:600;color:#4A5275')}>Nothing in common yet. Once a few of you save the same spots, the best one shows up here.</div>`}
+    </div>
+    ${c.feed.length > 0 && html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>${fsHead('Lately')}
+      ${c.feed.map(x => html`<div key=${x.key} style=${S('border-radius:18px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);padding:10px 12px;display:flex;align-items:center;gap:10px')}>${Avatar(x.who.src, x.who.initial, 30, x.who.bg, '')}
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:13px;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><b style=${S('font-weight:700')}>${x.who.name}</b> ${x.verb === 'added' ? 'saved' : 'went to'} <b style=${S('font-weight:700')}>${x.name}</b></span><span style=${S('font-size:11.5px;font-weight:600;color:#4A5275')}>${x.when}</span></span>
+        ${x.verb !== 'added' && x.v ? Verdict(x.v, true) : ''}</div>`)}</div>`}
+    ${c.confirm ? html`<div style=${S('display:flex;gap:8px')}>
+      <button onClick=${c.cancelRemove} style=${S('flex:1;height:44px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>Cancel</button>
+      <button onClick=${c.remove} style=${S('flex:1;height:44px;border-radius:999px;border:0;background:#E5402B;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>${c.mine ? 'Delete Circle' : 'Leave Circle'}</button></div>`
+      : html`<button onClick=${c.askRemove} style=${S('height:44px;border-radius:999px;border:0;background:none;color:#E5402B;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>${c.mine ? 'Delete Circle' : 'Leave Circle'}</button>`}
+  `, null, 1060);
+}
+// New Circle / Edit Circle: a name, a one-letter badge, a colour and who's in it.
+function CircleDraftSheet(v) {
+  const d = v.frCircDraft; if (!d) return '';
+  const field = 'height:48px;border-radius:14px;border:1.5px solid rgba(16,24,63,.12);background:#FFFFFF;padding:0 14px;font-family:inherit;font-size:16px;font-weight:600;color:#10183F;outline:none;box-sizing:border-box;width:100%';
+  return Sheet(d.isNew ? 'New Circle' : 'Edit Circle', d.close, html`
+    <form onSubmit=${d.save} style=${S('display:flex;flex-direction:column;gap:14px')}>
+      <div style=${S('display:flex;align-items:center;gap:12px')}>
+        ${CircBul({ color: d.color, fg: d.fg, letter: d.letterShown }, 52)}
+        <input value=${d.name} onInput=${d.onName} aria-label="Circle Name" placeholder="Brunch Crew" style=${S(field + ';flex:1;width:auto;min-width:0')}/>
+        <input value=${d.letter} onInput=${d.onLetter} aria-label="Badge Letter" placeholder=${d.letterShown} maxlength="1" style=${S(field + ';flex:none;width:52px;text-align:center;padding:0;text-transform:uppercase')}/>
+      </div>
+      <div role="radiogroup" aria-label="Colour" style=${S('display:flex;gap:8px;flex-wrap:wrap')}>${d.cols.map(c => html`<button type="button" key=${c.c} role="radio" aria-checked=${c.on} aria-label=${c.c} onClick=${c.pick} style=${S(`width:34px;height:34px;border-radius:50%;border:0;background:${c.c};cursor:pointer;box-shadow:${c.on ? '0 0 0 2px #F7F7F8,0 0 0 4px #10183F' : 'none'}`)}></button>`)}</div>
+      <div style=${S('display:flex;flex-direction:column;gap:4px')}>${fsHead('Who’s In It')}
+        ${d.people.length ? d.people.map(f => html`<button type="button" key=${f.id} onClick=${f.toggle} aria-pressed=${f.on} style=${S('min-height:52px;border:0;border-bottom:1px solid rgba(16,24,63,.08);background:none;padding:0 2px;display:flex;align-items:center;gap:11px;color:#10183F;font-family:inherit;cursor:pointer;text-align:left')}>${Avatar(f.src, f.initial, 36, f.bg)}<span style=${S('flex:1;font-size:15px;font-weight:700')}>${f.name}</span>
+          <span style=${S(`width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:${f.on ? '0' : '2px solid rgba(16,24,63,.25)'};background:${f.on ? '#1B3DB8' : 'transparent'};display:flex;align-items:center;justify-content:center`)}>${f.on && Ico('M5 12l5 5 9-10', 14, '#FFFFFF', 3)}</span></button>`)
+          : html`<div style=${S('font-size:13.5px;font-weight:600;color:#4A5275')}>Add a friend first, then make a circle with them.</div>`}
+      </div>
+      <button type="submit" disabled=${d.busy || !d.name.trim() || !d.members.length} style=${S(`height:50px;border-radius:999px;border:0;background:${d.busy || !d.name.trim() || !d.members.length ? 'rgba(16,24,63,.12)' : '#1B3DB8'};color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer`)}>${d.busy ? 'Saving…' : d.isNew ? 'Make Circle' : 'Save'}</button>
+    </form>
+  `, 'Cancel', 1070);
+}
 function FriendAddSheet(v) {
   const a = v.frAdd, btn = (t, on, bg, fg) => html`<button onClick=${on} style=${S(`height:34px;padding:0 14px;border-radius:999px;border:0;background:${bg};color:${fg};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap`)}>${t}</button>`;
   const who = (f, sub, right) => html`<div key=${f.id} style=${S('display:flex;align-items:center;gap:11px;min-height:48px')}>${Avatar(f.src, f.initial, 40, f.bg)}<div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15px;font-weight:900;color:#10183F')}>${f.name}</span>${sub && html`<span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>${sub}</span>`}</div>${right}</div>`;
@@ -2605,7 +2680,7 @@ function DeskApp(v) {
     <div class="desk-sheet" style=${S('position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:460px;height:min(880px,calc(100vh - 40px));z-index:1100;border-radius:38px;overflow:hidden;pointer-events:none;--st:30px;--sb:0px')}>
       ${v.pickerOpen && Picker(v)}
       ${(v.frOpen || v.frDock) && v.frProf && FriendProfile(v)}
-      ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}
+      ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
@@ -2651,7 +2726,7 @@ function App(v) {
         ${TabBar(v)}
         ${v.frOpen && !v.frProf && FriendsDrawer(v)}
         ${v.frOpen && v.frProf && FriendProfile(v)}
-        ${v.frOpen && v.frAdd && FriendAddSheet(v)}
+        ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}

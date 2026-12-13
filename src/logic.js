@@ -1179,7 +1179,14 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         cols:hasUrl?'1fr 1fr 1fr':'1fr 1fr',visBg:sp.visited?C.green:'#fff',visFg:sp.visited?'#fff':C.green,visLabel:sp.visited?'Been Here ✓':'Mark Visited',
         planBg:ip?C.blue:'#fff',planFg:ip?'#fff':C.blue,planLabel:ip?'In Plan ✓':'+ Plan',hasPrice:!!sp.price,price:PRICES[(sp.price||1)-1],
         srcBadge:hasUrl?'Saved From '+src.label:'',catEmoji:emo(c),catColor:c.color,img:placeImg(sp),ownPhoto:!!sp.photo,photoBusy:s.spotPhotoBusy,
-        onPhoto:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';this.pickSpotPhoto(sp.id,f);},removePhoto:()=>this.removeSpotPhoto(sp.id)};
+        onPhoto:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';this.pickSpotPhoto(sp.id,f);},removePhoto:()=>this.removeSpotPhoto(sp.id),
+        verdict:sp.visited&&VERDICTS[sp.verdict]?sp.verdict:'',
+        // Friends Say: friends who have this spot, with their verdict when they gave one.
+        friendsSay:(()=>{if(!this.frOnSpot||s.auth!=='signedIn')return null;const l=this.frOnSpot(sp);if(!l.length)return null;
+          const ppl=l.map(x=>({id:x.f.id,name:frFirst(x.f.name||x.f.username),initial:String(x.f.name||x.f.username||'?')[0].toUpperCase(),bg:frCol(x.f.id),src:window.NYCSync&&NYCSync.avatarUrl?NYCSync.avatarUrl(x.f.id,0):null,v:x.p.v||'',been:!!x.p.been}));
+          const top=ppl.find(x=>x.v)||ppl.find(x=>x.been)||ppl[0],more=ppl.length-1;
+          const line=top.v?top.name+' '+{loved:'Loved It',fine:'Thought It Was Fine',skip:'Says Skip It'}[top.v]:top.been?top.name+' Has Been':top.name+' Saved It';
+          return {ppl:ppl.slice(0,4),v:top.v,line:more>0?line+' · +'+more:line,open:()=>this.setState({frOpen:true,frProfile:top.id,frProfTab:'saved'})};})()};
       {const site=sp.reserve?bookSite(sp.reserve):'',chk=sp.reserveChk&&Date.now()-sp.reserveChk.t<BOOK_TTL?sp.reserveChk.r:'',busy=s.bookBusy===sp.id;
         sel.showReserve=!!(sp.reserve||this.priced(sp.cat));sel.reserveSaved=!!sp.reserve;sel.reserveBusy=busy;sel.reserveMuted=!sp.reserve&&!!chk&&!busy;
         sel.reserveLabel=sp.reserve?(site==='Website'?'Book On Their Website':'Book On '+site):busy?'Finding Their Booking Page…':chk==='walkin'?'Walk-In Only':chk==='notfound'?'No Online Booking Found':'Find Their Booking Page';
@@ -1360,6 +1367,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       openSource:()=>sp&&window.open(sp.url,'_blank'),
       onReserve:()=>{if(!sp)return;if(sp.reserve){window.open(sp.reserve,'_blank');return;}const chk=sp.reserveChk&&Date.now()-sp.reserveChk.t<BOOK_TTL;if(!chk)this.findBooking(sp.id);},
       retryReserve:()=>sp&&this.findBooking(sp.id),findOrderSel:()=>sp&&this.findOrder(sp.id),openRoute:()=>sp&&this.openRouteFor(sp.id),togglePlanSel:()=>sp&&this.togglePlan(sp.id),
+      setVerdict:k=>{if(!sp)return;this.setState(st=>({places:st.places.map(p=>p.id===sp.id?{...p,visited:true,vat:p.vat||Date.now(),verdict:p.verdict===k?'':k}:p)}));},
       toggleVisited:()=>{if(!sp)return;this.setState(st=>({places:st.places.map(p=>p.id===sp.id?{...p,visited:!p.visited,vat:p.visited?null:Date.now()}:p)}));if(!sp.visited)this.toast('Been there, ate that.');},
       editSel:()=>sp&&this.setState({addOpen:true,addMode:'name',form:{...blank(),id:sp.id,price:sp.price||0,url:sp.url||'',name:sp.name,cat:sp.cat,area:sp.area,address:sp.address||'',note:sp.note||'',order:(sp.order||[]).join(', '),pub:!!sp.pub,fpriv:!!sp.fpriv,evN:(sp.ev&&sp.ev.n)||'',evD1:(sp.ev&&sp.ev.d1)||'',evD2:(sp.ev&&sp.ev.d2)||'',evTm:(sp.ev&&sp.ev.tm)||'',reserve:sp.reserve||'',lat:sp.lat,lng:sp.lng}}),
       deleteSel:()=>{if(!sp)return;if(!s.confirmDel)return this.setState({confirmDel:true});this.setState(st=>({places:st.places.filter(p=>p.id!==sp.id),plan:{...st.plan,ids:st.plan.ids.filter(x=>x!==sp.id)},selId:null,confirmDel:false}));this.toast('Gone. Spot deleted.');},
