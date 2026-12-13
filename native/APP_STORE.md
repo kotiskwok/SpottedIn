@@ -122,6 +122,12 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 >
 > Spotted In 免費用 每月有 15 次 AI 讀取同 3 個 list Spotted In Plus 就 AI 讀取同 list 都冇上限
 
+**Keywords** (100 max; no other apps' names, and no words already in the name or subtitle)
+`food,restaurant,cafe,coffee,brunch,bakery,foodie,map,wishlist,trip,planner,nyc,london,toronto,subway`
+
+**Keywords (Chinese, Hong Kong)**
+`美食,餐廳,咖啡店,cafe,打卡,探店,好去處,地圖,list,旅行,行程,朋友,香港,brunch,甜品,麵包,食評`
+
 **Review notes for 1.2.0** (replace the Notes above):
 > Spotted In is a personal map of places to try, saved from social media posts. Sign in with the demo account above.
 > • Map: tap a pin for the place card (nearest station, hours, What To Order, Get There with subway, walking and driving).
