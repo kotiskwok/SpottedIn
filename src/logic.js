@@ -634,7 +634,10 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(!a)return {d,a:null,b};if(!reach(a,b))return {d,a,b,far:true};const e=estimate(a,b);
     const opts=[];if(e.subway)opts.push({mode:'subway',min:e.subway.min,legs:e.subway.legs});if(e.rail)opts.push({mode:'rail',min:e.rail.min,legs:e.rail.legs});
     if(e.drive)opts.push({mode:'drive',min:e.drive.min,km:e.drive.km});if(!e.walk.hide||!opts.length)opts.push({mode:'walk',min:e.walk.min,km:e.walk.km});
-    opts.sort((x,y)=>x.min-y.min);return {d,a,b,opts};}
+    opts.sort((x,y)=>x.min-y.min);
+    // Driving is always an option (a taxi, a ride share or your own car). In the city it goes after transit and walking, so the subway stays first.
+    if(!e.drive){const k=km(a,b);opts.push({mode:'drive',min:driveMin(k),km:k*1.25});}
+    return {d,a,b,opts};}
   syncRoute(){const m=this.maps&&this.maps.main;if(!m)return;const L=window.L,r=this.routeData(),s=this.state;
     const o=r&&r.opts?r.opts[Math.min(s.routePick,r.opts.length-1)]:null;const sig=r&&o?JSON.stringify([r.a,r.b,o.mode,o.min]):'';if(sig===m.rsig)return;m.rsig=sig;m.route.clearLayers();if(!o)return;
     const rend=L.svg({pane:'route'});const dash=(p,q)=>L.polyline([p,q],{renderer:rend,color:C.navy,weight:4,dashArray:'1 9',lineCap:'round',interactive:false}).addTo(m.route);
@@ -1206,13 +1209,13 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       else{const aStr=rd.a.join(','),bStr=placeQ(rd.d),pick=Math.min(s.routePick,rd.opts.length-1);
         routeOpts=rd.opts.map((o,i)=>{const on=i===pick;
           const steps=o.mode==='walk'?[{text:'Walk '+mi(o.km)+' To '+rd.d.name,min:fmtMin(o.min),walkDisp:'block',xferDisp:'none',bullets:[]}]:
-            o.mode==='drive'?[{text:'Drive '+mi(o.km)+' To '+rd.d.name,min:fmtMin(o.min),walkDisp:'none',xferDisp:'none',bullets:[CAR]}]:
+            o.mode==='drive'?[{text:'Drive Or Taxi '+mi(o.km)+' To '+rd.d.name,min:fmtMin(o.min),walkDisp:'none',xferDisp:'none',bullets:[CAR]}]:
             o.legs.map(lg=>lg.k==='walk'?{text:lg.to?'Walk To '+lg.to.n:'Walk To '+rd.d.name,min:fmtMin(lg.min),walkDisp:'block',xferDisp:'none',bullets:[]}:
               lg.k==='car'?{text:'Drive Or Taxi To '+rd.d.name,min:fmtMin(lg.min),walkDisp:'none',xferDisp:'none',bullets:[CAR]}:
               lg.k==='xfer'?{text:'Transfer At '+lg.at.n,min:fmtMin(lg.min),walkDisp:'none',xferDisp:'block',bullets:[]}:
               {text:lg.line?lg.line+' To '+lg.to.n:'Ride To '+lg.to.n,min:fmtMin(lg.min),walkDisp:'none',xferDisp:'none',bullets:lg.bul||lg.r.slice(0,4).map(bullet)});
           const gm=o.mode==='walk'?'walking':o.mode==='drive'?'driving':'transit';
-          return {title:o.mode==='walk'?'Walk':o.mode==='drive'?'Drive':o.mode==='rail'?'Train':CUR.id==='nyc'?'Subway':'Transit',mins:'~'+fmtMin(o.min),color:o.mode==='walk'?C.navy:o.mode==='drive'?C.orange:C.blue,best:i===0&&rd.opts.length>1,border:on?C.navy:'transparent',steps,
+          return {title:o.mode==='walk'?'Walk':o.mode==='drive'?'Drive':o.mode==='rail'?'Train':CUR.id==='nyc'?'Subway':'Transit',mins:'~'+fmtMin(o.min),color:o.mode==='walk'?C.navy:o.mode==='drive'?C.orange:C.blue,best:rd.opts.length>1&&o.min===Math.min(...rd.opts.map(x=>x.min)),border:on?C.navy:'transparent',steps,
             onPick:()=>this.setState({routePick:i}),gLabel:o.mode==='walk'?'Walking Route In Google Maps ↗':o.mode==='drive'?'Driving Route In Google Maps ↗':o.mode==='rail'?'Train Times In Google Maps ↗':'Exact Transit Times In Google Maps ↗',
             onGoogle:e=>{e.stopPropagation();window.open(gmaps(aStr,bStr,gm),'_blank');}};});}}
     const originChips=[chip(s.routeMode==='here',s.locating?'Finding You…':'My Location',()=>{this.setState({routeMode:'here',routePick:0});if(!s.here)this.locate();}),

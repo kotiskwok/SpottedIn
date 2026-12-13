@@ -279,6 +279,7 @@ I18N.add('zh-HK', {
 });
 // Island Line redesign (round 3): the top tabs, the map's search island, the place card's station row and the Plans strip.
 I18N.add('zh-HK', {
+  'Drive': '揸車', 'Drive Or Taxi': '揸車或者搭的士', 'Walk': '行路', 'Transit': '公共交通',
   'Plans': '行程', 'Today': '今日', 'Spot': '地方', 'Search Or Paste A Link': '搜尋或者貼連結',
   'Friends Say': '朋友點講', 'Set Home For Travel Times': '設定屋企，睇交通時間', 'Plan A Day': '排一日行程',
   'What To Order': '叫咩好', 'What To Get': '買咩好', 'Find What To Order': '搵下叫咩好', 'Find What To Get': '搵下買咩好',

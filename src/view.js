@@ -926,8 +926,15 @@ function RouteSheet(v) {
         ${v.routeNeedsHere && html`<button onClick=${v.setHereRoute} style=${S('height:42px;border-radius:12px;border:0;background:#FF6B1A;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>Tap Where I Am On The Map</button>`}
         ${v.routeNeedsHome && html`<button onClick=${v.setHome} style=${S('height:42px;border-radius:12px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>Set Home On The Map</button>`}
       </div>`}
-      ${v.routeOpts.map((o, i) => html`
-      <div key=${i} onClick=${o.onPick} style=${S(`background:#fff;border:2.5px solid ${o.border};border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer`)}>
+      ${v.routeOpts.length > 1 && html`
+      <div role="tablist" aria-label="How To Get There" style=${S(`display:grid;grid-template-columns:repeat(${v.routeOpts.length},minmax(0,1fr));gap:6px`)}>
+        ${v.routeOpts.map((o, i) => { const on = o.border !== 'transparent', ic = o.title === 'Drive' ? 'M5 16h14M6 16l1.5-5h9L18 16M5 16v3h2v-2M19 16v3h-2v-2M8 13.5h.01M16 13.5h.01' : o.title === 'Walk' ? 'M13 4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3z M10 21l2-6 3 3v3 M9 11l3-3 3 3 2 1 M12 8l-2 6' : 'M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M5 10h14 M8 21l2-4 M16 21l-2-4';
+          return html`<button key=${i} role="tab" aria-selected=${on} onClick=${o.onPick} style=${S(`min-width:0;height:58px;border-radius:18px;border:0;background:${on ? '#10183F' : 'rgba(16,24,63,.06)'};color:${on ? '#FFFFFF' : '#10183F'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-family:inherit`)}>
+            <span style=${S('display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600')}>${Ico(ic, 16, 'currentColor', 2.2)}${o.title}</span>
+            <span style=${S(`font-size:15px;font-weight:700;color:${on ? '#FFC425' : '#10183F'}`)}>${o.mins.replace('~', '')}</span></button>`; })}
+      </div>`}
+      ${v.routeOpts.filter(o => v.routeOpts.length < 2 || o.border !== 'transparent').map((o, i) => html`
+      <div key=${i} onClick=${o.onPick} style=${S(`background:#fff;border:2.5px solid transparent;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer`)}>
         <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:8px')}>
           <div style=${S('display:flex;align-items:baseline;gap:8px')}><span style=${S(`font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;color:${o.color}`)}>${o.mins}</span><span style=${S('font-size:14px;font-weight:800')}>${o.title}</span></div>
           ${o.best && html`<span style=${S('font-size:11px;font-weight:800;background:#FFC425;color:#10183F;padding:4px 9px;border-radius:999px')}>Fastest</span>`}
