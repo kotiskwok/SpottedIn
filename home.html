@@ -179,6 +179,79 @@ footer small{font-size:12px;color:var(--ink3)}
 @keyframes type{0%{clip-path:inset(0 100% 0 0)}8%,85%{clip-path:inset(0 0 0 0)}95%,100%{clip-path:inset(0 100% 0 0)}}
 @keyframes row{0%{opacity:0;transform:translateX(-10px)}8%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
 @keyframes tick{0%,45%{opacity:0;transform:scale(.6)}52%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
+
+/* ---- Motion layer: Apple-style scroll effects. Everything rests on its finished frame,
+   so without JS or with reduced motion the page is complete and still. ---- */
+.strip{overflow:hidden;display:block;padding:18px 0}
+.strip .track{display:flex;gap:30px;width:max-content;align-items:center;white-space:nowrap}
+.strip .track>span,.strip .dup>span{display:inline-flex;align-items:baseline}
+.strip .dup{display:flex;gap:30px;align-items:center}
+.demo-vid{object-fit:cover;object-position:top}
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
+.js .top h1 .w{display:inline-block;opacity:0;transform:translateY(.45em);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i) * 70ms + 120ms)}
+.js.ready .top h1 .w{opacity:1;transform:none}
+.js .top .lede,.js .top .ctas,.js .top .tag{opacity:0;transform:translateY(16px);transition:opacity .8s ease .55s,transform .8s cubic-bezier(.2,.7,.2,1) .55s}
+.js.ready .top .lede,.js.ready .top .ctas,.js.ready .top .tag{opacity:1;transform:none}
+.js .draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.4s cubic-bezier(.6,.1,.2,1) .2s}
+.js.ready .draw{stroke-dashoffset:0}
+[data-speed],[data-zoom]{will-change:transform}
+
+.story{position:relative;height:330vh;background:linear-gradient(rgba(16,24,63,.045) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(16,24,63,.045) 1px,transparent 1px) 0 0/24px 24px,#F7F7F8;border-top:1px solid var(--line)}
+.story-pin{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
+.story-grid{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:60px;align-items:center}
+.story h2{font-size:clamp(40px,5vw,68px);line-height:1;letter-spacing:-.045em;font-weight:700;margin-bottom:44px;max-width:none}
+.stops{list-style:none;margin:0;padding:0 0 0 34px;position:relative;display:flex;flex-direction:column;gap:30px}
+.stops::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:4px;border-radius:2px;background:rgba(16,24,63,.1)}
+.stops::after{content:"";position:absolute;left:9px;top:8px;width:4px;border-radius:2px;background:var(--blue);height:calc((100% - 16px) * var(--p,0));transition:height .1s linear}
+.stop{position:relative;opacity:.32;transition:opacity .5s ease}
+.stop::before{content:"";position:absolute;left:-34px;top:4px;width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:#fff;border:4px solid rgba(16,24,63,.18);transition:border-color .4s,background .4s,transform .4s;z-index:1}
+.stop.on,.stop.done{opacity:1}
+.stop.on::before{border-color:var(--blue);background:var(--yellow);transform:scale(1.15)}
+.stop.done::before{border-color:var(--blue)}
+.stop h3{margin:0 0 6px;font-size:26px;font-weight:700;letter-spacing:-.025em}
+.stop p{margin:0;font-size:17px;line-height:1.55;color:var(--ink2);max-width:460px}
+.stop-shot{display:none}
+.phone2{width:360px;height:780px;border-radius:56px;background:#0B0F24;padding:11px;box-shadow:0 40px 80px -30px rgba(16,24,63,.45);transform:translateY(calc((1 - var(--e,1)) * 60px)) scale(calc(.92 + var(--e,1) * .08));transition:transform .2s linear}
+.scr2{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:#E9ECF2}
+.sc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.sc.on{opacity:1;transform:none}
+@media (max-height:860px){.phone2{width:300px;height:650px;border-radius:48px}.scr2{border-radius:38px}.story-grid{grid-template-columns:minmax(0,1fr) 320px}}
+@media (max-width:900px){
+  .story{height:auto}.story-pin{position:static;height:auto;padding:72px 0}.story-phone{display:none}
+  .story-grid{grid-template-columns:minmax(0,1fr)}.stops::after{display:none}
+  .stop{opacity:1}.stop::before{border-color:var(--blue)}
+  .stop-shot{display:block;width:min(100%,300px);height:auto;margin-top:18px;border-radius:34px;border:8px solid #0B0F24;box-shadow:0 30px 60px -30px rgba(16,24,63,.45)}
+}
+
+.big{position:relative;background:var(--navy);color:#fff;overflow:hidden;padding:140px 0 120px}
+.big-line{position:absolute;left:0;right:0;top:40px;width:100%;height:300px;opacity:.9}
+.js .scrub{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--s,0))}
+.big-in{position:relative;text-align:center}
+.big-kicker{margin:0;font-size:20px;font-weight:600;color:#C9CFEA}
+.big-num{margin:6px 0 0;font-size:clamp(84px,14vw,210px);line-height:.92;font-weight:700;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.big-num span{color:var(--yellow)}
+.big-sub{margin:14px 0 0;font-size:clamp(22px,2.6vw,34px);font-weight:600;letter-spacing:-.02em;color:#DCE2FF}
+.city-list{list-style:none;margin:64px auto 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:980px}
+.city-list li{display:inline-flex;gap:10px;align-items:baseline;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:10px 16px;background:rgba(255,255,255,.04);transition:background .25s,border-color .25s,transform .25s}
+.city-list li:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);transform:translateY(-2px)}
+.city-list b{font-size:16px;font-weight:700}.city-list span{font-size:13px;color:#AEB6DA}
+.js .city-list.reveal li{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i) * 45ms)}
+.js .city-list.reveal.in li{opacity:1;transform:none}
+
+.friends-band{background:#fff;border-bottom:1px solid var(--line)}
+.fb-in{padding-top:130px;padding-bottom:130px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.fb-in h2{font-size:clamp(44px,6vw,88px);line-height:1;letter-spacing:-.05em;font-weight:700;max-width:none}
+.fb-in p{margin:0;font-size:20px;line-height:1.5;color:var(--ink2);max-width:560px}
+.cta h2{font-size:clamp(36px,4.4vw,56px);letter-spacing:-.04em}
+.btn{transition:background .15s,border-color .15s,color .15s,transform .2s}
+.btn:active{transform:scale(.97)}
+
+@media (prefers-reduced-motion:no-preference){
+  .strip .track{animation:marq 60s linear infinite}
+  .strip:hover .track{animation-play-state:paused}
+}
+@keyframes marq{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -189,10 +262,10 @@ footer small{font-size:12px;color:var(--ink3)}
     <g stroke="rgba(255,255,255,.06)" stroke-width="2" fill="none"><path d="M0 130L1440 20M0 260L1440 150M0 390L1440 280M0 520L1440 410M0 650L1440 540M0 780L1440 670M0 910L1440 800"/><path d="M90 0L230 900M290 0L430 900M490 0L630 900M690 0L830 900M890 0L1030 900M1090 0L1230 900M1290 0L1430 900"/></g>
     <path d="M1180 0C1120 300 1300 600 1220 900H1440V0Z" fill="rgba(27,61,184,.35)"/>
     <path d="M0 0C80 300 -20 600 60 900H0Z" fill="rgba(27,61,184,.25)"/>
-    <path d="M140 900L330 560L300 300L420 0" stroke="#FF6319" stroke-width="4" fill="none" opacity=".55"/>
-    <path d="M0 640L330 560L640 610L1100 470L1440 380" stroke="#FFC425" stroke-width="4" fill="none" opacity=".5"/>
-    <path d="M980 0L1100 470L1300 900" stroke="#6CBE45" stroke-width="4" fill="none" opacity=".5"/>
-    <path d="M0 230L300 300L560 180" stroke="#1B3DB8" stroke-width="4" fill="none" opacity=".9"/>
+    <path d="M140 900L330 560L300 300L420 0" stroke="#FF6319" stroke-width="4" fill="none" pathLength="1" class="draw" opacity=".55"/>
+    <path d="M0 640L330 560L640 610L1100 470L1440 380" stroke="#FFC425" stroke-width="4" fill="none" pathLength="1" class="draw" opacity=".5"/>
+    <path d="M980 0L1100 470L1300 900" stroke="#6CBE45" stroke-width="4" fill="none" pathLength="1" class="draw" opacity=".5"/>
+    <path d="M0 230L300 300L560 180" stroke="#1B3DB8" stroke-width="4" fill="none" pathLength="1" class="draw" opacity=".9"/>
     <g fill="#10183F" stroke="#fff" stroke-width="3" opacity=".9"><circle cx="330" cy="560" r="7"/><circle cx="300" cy="300" r="7"/><circle cx="1100" cy="470" r="7"/><circle cx="640" cy="610" r="7"/></g>
   </svg>
   <header class="wrap nav">
@@ -209,98 +282,71 @@ footer small{font-size:12px;color:var(--ink3)}
       <a class="btn btn-ghost" href="/app">Open the web app</a>
     </div>
     <div class="stage">
-      <div class="post">
+      <div class="post" data-speed="-0.18">
         <div class="vid"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" opacity=".75" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
         <span class="mono cap">“new la cabra location in chelsea”</span>
         <span class="shr">Share → Spotted In</span>
       </div>
       <div class="link l1" aria-hidden="true"></div>
-      <div class="phone"><div class="scr">
-        <video class="demo-vid" src="/media/hero-demo.mp4" poster="/media/hero-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording of Spotted In: a shared post lands on the NYC map, saved spots are swiped through in Explore, and a day plan is ordered for the shortest trip"></video>
+      <div class="phone" data-zoom><div class="scr">
+        <img class="demo-vid" src="/media/screen-map.jpg" alt="The Spotted In map of New York with saved spots, the city switcher and the search bar." width="393" height="852">
       </div></div>
       <div class="link l2" aria-hidden="true"></div>
-      <div class="card">
+      <div class="card" data-speed="-0.1">
         <span class="mono" style="font-size:11px;color:var(--ink3)">Read from the post · just now</span>
         <span style="font-size:24px;font-weight:800;letter-spacing:-.02em">La Cabra</span>
         <dl class="kv mono"><dt>Type</dt><dd>Coffee shop</dd><dt>Area</dt><dd>Chelsea</dd><dt>Order</dt><dd>Iced latte, croissant</dd><dt>Train</dt><dd><span class="line" style="background:#0039A6">A</span> <span class="line" style="background:#0039A6">C</span> 14 St · 11 min</dd></dl>
       </div>
-      <div class="pass">
+      <div class="pass" data-speed="0.12">
         <div class="ptop mono"><span>List</span><span>Dec 12 – 14</span></div>
         <span class="code">SON</span>
         <div class="pwho"><span class="name">Sonia’s visit</span><div class="av"><span style="background:#1B3DB8">K</span><span style="background:#FF6B1A">S</span></div></div>
       </div>
     </div>
   </section>
-  <div class="strip mono" id="cities">
-    <span class="lbl">Now spotting in</span>
-    <span><b>New York</b>Subway</span><span><b>Singapore</b>MRT</span><span><b>Hong Kong</b>MTR</span><span><b>Toronto</b>TTC</span><span><b>Hamilton</b>GO &amp; HSR</span><span><b>Burlington</b>GO Transit</span><span><b>London</b>The Tube</span><span><b>Boston</b>The T</span><span><b>Washington, DC</b>Metro</span><span><b>San Francisco</b>BART &amp; Muni</span>
-    <span class="lbl">More on the way</span>
-  </div>
+  <div class="strip" id="cities"><div class="track"><span class="lbl">Now spotting in</span>
+    <span><b>New York</b>Subway</span><span><b>Singapore</b>MRT</span><span><b>Hong Kong</b>MTR</span><span><b>Toronto</b>TTC</span><span><b>Hamilton</b>GO &amp; HSR</span><span><b>Burlington</b>GO Transit</span><span><b>London</b>The Tube</span><span><b>Boston</b>The T</span><span><b>Washington, DC</b>Metro</span><span><b>San Francisco</b>BART &amp; Muni</span><span><b>New Jersey</b>State Map</span>
+    <span class="lbl">More on the way</span><span aria-hidden="true" class="dup">
+    <span><b>New York</b>Subway</span><span><b>Singapore</b>MRT</span><span><b>Hong Kong</b>MTR</span><span><b>Toronto</b>TTC</span><span><b>Hamilton</b>GO &amp; HSR</span><span><b>Burlington</b>GO Transit</span><span><b>London</b>The Tube</span><span><b>Boston</b>The T</span><span><b>Washington, DC</b>Metro</span><span><b>San Francisco</b>BART &amp; Muni</span><span><b>New Jersey</b>State Map</span>
+    <span class="lbl">More on the way</span></span></div></div>
 </div>
 
-<section class="band" id="how">
-  <div class="wrap sec">
-    <div class="sec-head">
-      <h2>From Your Feed to Your Table</h2>
-      <p>No copying addresses out of captions.<br>Share the post and the rest is done for you.</p>
-    </div>
-    <div class="steps">
-      <article class="step">
-        <span class="n mono">01 · Share</span>
-        <h3>Send It from Any App</h3>
-        <p>Tap share on a TikTok, Reel or Threads post and pick Spotted In.</p>
-        <div class="demo"><div class="share">
-          <span class="url mono">tiktok.com/@…/video/7431…</span>
-          <div class="apps">
-            <span class="app"><b></b>Messages</span>
-            <span class="app me"><b><i class="tap" aria-hidden="true"></i><svg width="14" height="20" viewBox="0 0 100 150" aria-hidden="true"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"/><circle cx="50" cy="50" r="19" fill="#1B3DB8"/></svg></b>Spotted In</span>
-            <span class="app"><b></b>Notes</span>
-            <span class="app"><b></b>Mail</span>
-          </div>
-        </div></div>
-      </article>
-      <article class="step">
-        <span class="n mono">02 · Spot</span>
-        <h3>It Reads the Post</h3>
-        <p>Spotted In watches the video, finds the place and pulls out what to order.</p>
-        <div class="demo"><pre class="json"><span class="ln" style="--i:0"><span class="c">// read from the video</span></span><span class="ln" style="--i:1">{</span><span class="ln" style="--i:2">  <span class="k">"place"</span>: <span class="s">"La Cabra"</span>,</span><span class="ln" style="--i:3">  <span class="k">"area"</span>:  <span class="s">"Chelsea"</span>,</span><span class="ln" style="--i:4">  <span class="k">"order"</span>: [<span class="s">"iced latte"</span>, <span class="s">"croissant"</span>],</span><span class="ln" style="--i:5">  <span class="k">"train"</span>: <span class="s">"A, C · 14 St · 11 min"</span></span><span class="ln" style="--i:6">}</span></pre></div>
-      </article>
-      <article class="step">
-        <span class="n mono">03 · Go</span>
-        <h3>Plan It, Then Go</h3>
-        <p>Build a day, share the list with friends, and mark places as been there.</p>
-        <div class="demo"><div class="rows">
-          <div class="row" style="--i:0"><span class="dot" style="background:#E5402B"></span><b>La Cabra</b><span class="tick mono">Been there</span></div>
-          <div class="row" style="--i:1"><span class="dot" style="background:#1B3DB8"></span><b>Books Are Magic</b><span class="t mono">Sat 2:00</span></div>
-          <div class="row" style="--i:2"><span class="dot" style="background:#FF6B1A"></span><b>Coffee on Court St</b><span class="t mono">Sat 4:30</span></div>
-        </div></div>
-      </article>
+<section class="story" id="how" aria-label="How it works">
+  <div class="story-pin">
+    <div class="wrap story-grid">
+      <div class="story-copy">
+        <h2 class="reveal">From Your Feed<br>to Your Table.</h2>
+        <ol class="stops">
+          <li class="stop on" data-step="0"><h3>Share The Post</h3><p>Tap share on a TikTok, Reel or Threads post and pick Spotted In. It reads the video, finds the place and pins it on your map.</p><img class="stop-shot" src="/media/screen-map.jpg" alt="" loading="lazy" width="393" height="852"></li>
+          <li class="stop" data-step="1"><h3>Know How To Get There</h3><p>Every spot opens with its nearest station, the walk, the price and what the post said to order.</p><img class="stop-shot" src="/media/screen-place.jpg" alt="" loading="lazy" width="393" height="852"></li>
+          <li class="stop" data-step="2"><h3>Plan The Day</h3><p>Line your spots up like stops on a route, with the time between each one. Then share the list with friends.</p><img class="stop-shot" src="/media/screen-plan.jpg" alt="" loading="lazy" width="393" height="852"></li>
+        </ol>
+      </div>
+      <div class="story-phone" aria-hidden="true"><div class="phone2"><div class="scr2">
+        <img class="sc on" src="/media/screen-map.jpg" alt="" width="393" height="852">
+        <img class="sc" src="/media/screen-place.jpg" alt="" loading="lazy" width="393" height="852">
+        <img class="sc" src="/media/screen-plan.jpg" alt="" loading="lazy" width="393" height="852">
+      </div></div></div>
     </div>
   </div>
 </section>
 
-<section class="wrap sec" id="demo">
-  <div class="sec-head">
-    <h2>See It in Action</h2>
-    <p>Real recordings from the iPhone app.</p>
+<section class="big" aria-label="Cities">
+  <svg class="big-line" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 240 C260 240 300 70 560 70 S900 210 1120 150 1300 60 1460 60" stroke="#1B3DB8" stroke-width="10" fill="none" stroke-linecap="round" pathLength="1" class="scrub"/></svg>
+  <div class="wrap big-in">
+    <p class="big-kicker reveal">Now spotting in</p>
+    <p class="big-num reveal"><span data-count="11">11</span> Cities.</p>
+    <p class="big-sub reveal">Every Line Badge, Every Station.</p>
+    <ul class="city-list reveal">
+      <li><b>New York</b><span>Subway</span></li><li><b>Singapore</b><span>MRT</span></li><li><b>Hong Kong</b><span>MTR</span></li><li><b>Toronto</b><span>TTC</span></li><li><b>London</b><span>The Tube</span></li><li><b>Boston</b><span>The T</span></li><li><b>Washington DC</b><span>Metro</span></li><li><b>SF Bay</b><span>BART &amp; Muni</span></li><li><b>New Jersey</b><span>State Map</span></li><li><b>Hamilton</b><span>GO &amp; HSR</span></li><li><b>Burlington</b><span>GO Transit</span></li>
+    </ul>
   </div>
-  <div class="demos">
-    <article class="dm">
-      <div class="mini"><video src="/media/explore-demo.mp4" poster="/media/explore-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: swiping through saved matcha spots in Explore, skipping some and adding others to the plan"></video></div>
-      <div class="dm-copy">
-        <span class="n mono">Explore</span>
-        <h3>Swipe Through Your Saves</h3>
-        <p>Every spot you’ve saved, as a deck. Skip what you’re not in the mood for and plan the rest.</p>
-      </div>
-    </article>
-    <article class="dm">
-      <div class="mini"><video src="/media/directions-demo.mp4" poster="/media/directions-demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording: a saved shop's page finds what to get from the post and shows the train time"></video></div>
-      <div class="dm-copy">
-        <span class="n mono">Get there</span>
-        <h3>Know What to Order and How to Get There</h3>
-        <p>Open a spot to see what the post said to get, when it closes, and the train or walk from where you are.</p>
-      </div>
-    </article>
+</section>
+
+<section class="friends-band" aria-label="Friends">
+  <div class="wrap fb-in">
+    <h2 class="reveal">Better With Friends.</h2>
+    <p class="reveal">See where your friends go and save their finds. Plan a list together, then head out.</p>
   </div>
 </section>
 
@@ -326,5 +372,36 @@ footer small{font-size:12px;color:var(--ink3)}
     <small class="mono">© Spotted In · Made in Brooklyn</small>
   </div>
 </footer>
+<script>
+// Motion layer. Adds .js so the start frames apply; .ready plays the intro.
+// With reduced motion nothing is hidden and nothing moves with scroll.
+(function(){
+  var R=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(R)return;
+  var d=document.documentElement;d.classList.add('js');
+  // Headline words rise in one by one.
+  var h=document.querySelector('.top h1'),i=0;
+  (function split(n){[].slice.call(n.childNodes).forEach(function(c){if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(t){if(!t)return;if(/^\s+$/.test(t)){f.appendChild(document.createTextNode(t));return}var s=document.createElement('span');s.className='w';s.style.setProperty('--i',i++);s.textContent=t;f.appendChild(s)});n.replaceChild(f,c)}else if(c.nodeType===1){split(c)}})})(h);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('ready')})});
+  // Fade-up reveals; city chips stagger.
+  [].forEach.call(document.querySelectorAll('.city-list li'),function(li,k){li.style.setProperty('--i',k)});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.2,rootMargin:'0px 0px -8% 0px'});
+  [].forEach.call(document.querySelectorAll('.reveal'),function(el){io.observe(el)});
+  // Count up the cities number.
+  var cn=document.querySelector('[data-count]');if(cn){var co=new IntersectionObserver(function(es){if(!es[0].isIntersecting)return;co.disconnect();var to=+cn.dataset.count,t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/1100);cn.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)},{threshold:.6});co.observe(cn)}
+  // Scroll-linked: hero parallax, the story's stops and phone, the city line drawing across.
+  var par=[].slice.call(document.querySelectorAll('[data-speed]')),zoom=document.querySelector('[data-zoom]');
+  var story=document.querySelector('.story'),stops=[].slice.call(document.querySelectorAll('.stop')),shots=[].slice.call(document.querySelectorAll('.sc')),ol=document.querySelector('.stops'),ph=document.querySelector('.phone2');
+  var big=document.querySelector('.big'),line=document.querySelector('.scrub'),cur=-1,tick=false;
+  function frame(){tick=false;var y=scrollY,vh=innerHeight;
+    if(y<vh*1.2){par.forEach(function(el){el.style.transform='translateY('+(y*+el.dataset.speed)+'px)'});if(zoom)zoom.style.transform='translateX(-50%) translateY('+(y*-.06)+'px) scale('+(1+Math.min(y/vh,1)*.06)+')'}
+    if(story&&innerWidth>900){var r=story.getBoundingClientRect(),len=r.height-vh,p=Math.max(0,Math.min(1,-r.top/len));
+      var n=Math.min(stops.length-1,Math.floor(p*stops.length*.999));ol.style.setProperty('--p',Math.min(1,p*1.08));
+      var e=Math.max(0,Math.min(1,(vh-r.top)/vh));ph&&ph.style.setProperty('--e',e.toFixed(3));
+      if(n!==cur){cur=n;stops.forEach(function(s,k){s.classList.toggle('on',k===n);s.classList.toggle('done',k<n)});shots.forEach(function(s,k){s.classList.toggle('on',k===n)})}}
+    if(big&&line){var b=big.getBoundingClientRect(),q=Math.max(0,Math.min(1,(vh-b.top)/(vh+b.height*.6)));line.style.setProperty('--s',q.toFixed(3))}
+  }
+  addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(frame)}},{passive:true});addEventListener('resize',frame);frame();
+})();
+</script>
 </body>
 </html>
