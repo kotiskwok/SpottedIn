@@ -1,4 +1,4 @@
-// Spotted In Plus: the paid tier. Free accounts get PLUS_FREE_AI AI reads a month (10) and can own 3 lists;
+// Spotted In Plus: the paid tier. Free accounts get PLUS_FREE_AI AI reads a month (15) and can own 3 lists;
 // Plus removes both limits. The server decides (api/_plus.js): /api/account { action: 'plus' } says who has Plus, this
 // month's AI reads and whether the limits are on (PLUS_ENFORCE). AI endpoints answer 402 { plus: 'ai' } when the month's
 // reads are used up, and the app opens the paywall.

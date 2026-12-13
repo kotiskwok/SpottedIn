@@ -4,7 +4,7 @@
 //   REVENUECAT_SECRET_KEY  RevenueCat → Project → API keys → Secret API key (sk_…). Without it nobody has Plus.
 //   PLUS_ENFORCE           '1' turns the limits on. Until then everything is counted but nothing is blocked,
 //                          so the app keeps working while the App Store and RevenueCat are being set up.
-//   PLUS_FREE_AI           AI reads a month on the free plan (default 10).
+//   PLUS_FREE_AI           AI reads a month on the free plan (default 15).
 //   PLUS_FAIR_AI           fair-use ceiling a month on Plus (default 500).
 //   PLUS_WEB_LINK          RevenueCat Web Purchase Link for the website (https://pay.rev.cat/…). The app adds the
 //                          person's id to the end. Leave it unset to hide buying on the website.
@@ -13,7 +13,7 @@
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co';
 const ANON = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg';
 const ENTITLEMENT = 'plus';
-const FREE_AI = () => Math.max(0, Number(process.env.PLUS_FREE_AI) || 10);
+const FREE_AI = () => Math.max(0, Number(process.env.PLUS_FREE_AI) || 15);
 const FAIR_AI = () => Math.max(1, Number(process.env.PLUS_FAIR_AI) || 500);
 const FREE_LISTS = 3;
 const enforce = () => process.env.PLUS_ENFORCE === '1';
