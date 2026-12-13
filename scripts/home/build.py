@@ -43,6 +43,7 @@ EN = dict(
         ('Know How To Get There', 'Every spot opens with its nearest station, the walk, the price and what the post said to order.'),
         ('Plan The Day', 'Line your spots up like stops on a route, with the time between each one. Then share the list with friends.')],
     shots=['/media/screen-map.jpg', '/media/screen-place.jpg', '/media/screen-plan.jpg'],
+    clips=['/media/clip-map', '/media/clip-place', '/media/clip-plan'],
     hero_alt='',
     cities_h='Now Spotting In.', cities_s='Each map knows its own trains and stations.',
     cities=[('NYC', 'New York City', 'Subway'), ('LDN', 'London', 'The Tube'), ('HKG', 'Hong Kong', 'MTR'), ('SG', 'Singapore', 'MRT'),
@@ -74,6 +75,7 @@ ZH = dict(EN,
         ('點去一目了然', '每個 spot 一打開就見到最近嘅車站、要行幾耐、價錢 同埋條 post 話要叫咩。'),
         ('排好成日行程', '將啲 spot 好似地鐵站咁排成一條線 每個站之間要幾耐都計埋。再同朋友 share 張 list。')],
     shots=['/media/screen-map-zh.jpg', '/media/screen-place-zh.jpg', '/media/screen-plan-zh.jpg'],
+    clips=['/media/clip-map-zh', '/media/clip-place-zh', '/media/clip-plan-zh'],
     cities_h='而家有得用。', cities_s='每個地圖都識自己城市嘅鐵路同車站。',
     cities=[('NYC', '紐約', '地鐵'), ('LDN', '倫敦', '地鐵'), ('HKG', '香港', '港鐵'), ('SG', '新加坡', 'MRT'),
             ('TO', '多倫多', 'TTC'), ('BOS', '波士頓', 'The T'), ('DC', '華盛頓', 'Metro'), ('SF', '三藩市灣區', 'BART 同 Muni')],
@@ -266,7 +268,7 @@ JS = r'''
     if(y<vh*1.3){var k=Math.min(y/vh,1);map.style.setProperty('--py',(y*.35)+'px');map.style.setProperty('--sc',(1+k*.14).toFixed(4));card.style.translate='0 '+(y*-.12)+'px'}
     if(story&&innerWidth>900){var r=story.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/(r.height-vh))),i=Math.min(stops.length-1,Math.floor(p*stops.length*.999));
       ol.style.setProperty('--p',Math.min(1,p*1.08));ph.style.setProperty('--e',Math.max(0,Math.min(1,(vh-r.top)/vh)).toFixed(3));
-      if(i!==cur){cur=i;stops.forEach(function(s,j){s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});shots.forEach(function(s,j){s.classList.toggle('on',j===i)})}}
+      if(i!==cur){cur=i;stops.forEach(function(s,j){s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});shots.forEach(function(s,j){s.classList.toggle('on',j===i);if(j===i){s.currentTime=0;var pr=s.play();pr&&pr.catch(function(){})}else s.pause()})}}
     if(cta){var b=cta.getBoundingClientRect(),q=Math.max(0,Math.min(1,(vh-b.top)/(vh*.9)));cta.style.setProperty('--s',q.toFixed(3));cta.style.setProperty('--r',((1-q)*-14).toFixed(2));cta.style.setProperty('--k',(.8+q*.2).toFixed(3))}
   }
   addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(frame)}},{passive:true});addEventListener('resize',frame);frame();
@@ -279,7 +281,8 @@ def page(t):
     rows = [('#E8242C', 'Thai Diner', [('J', '#996633'), ('Z', '#996633')], 'Bowery', 1), ('#E8242C', 'Dhamaka', [('F', '#FF6319')], 'Delancey St', 1), ('#F45FA0', 'Coming Soon', [('F', '#FF6319')], 'East Broadway', 0)]
     rowh = ''.join(f'<div class="row" style="--k:{i}"><span class="dot" style="background:{c}"></span><div><b>{n}</b><small>{"".join(f"<span class=bul style=background:{bc}>{b}</span>" for b, bc in bs)} {st}</small></div><span class="tick{"" if ok else " no"}">{CHECK if ok else ""}</span></div>' for i, (c, n, bs, st, ok) in enumerate(rows))
     stops = ''.join(f'<li class="stop{" on" if i == 0 else ""}"><h3>{a}</h3><p>{b}</p><img src="{t["shots"][i]}" alt="" loading="lazy" width="393" height="852"></li>' for i, (a, b) in enumerate(t['st']))
-    shots = ''.join(f'<img class="sc{" on" if i == 0 else ""}" src="{s}" alt="" {"" if i == 0 else "loading=lazy "}width="393" height="852">' for i, s in enumerate(t['shots']))
+    # The phone beside the steps plays a short recording of the app for each step (its first frame is the poster).
+    shots = ''.join(f'<video class="sc{" on" if i == 0 else ""}" muted playsinline loop preload="{"auto" if i == 0 else "none"}" poster="{c}.jpg" width="393" height="852"><source src="{c}.mp4" type="video/mp4"></video>' for i, c in enumerate(t['clips']))
     cities = ''.join(f'<div class="city"><span class="code">{k}</span><div><b>{n}</b><small>{l}</small></div></div>' for k, n, l in t['cities'])
     acts = ''.join(f'<div class="act"><span class="av" style="background:{c}">{a}</span><div class="t"><b>{n}</b> {w}<br><span class="vd"><i style="background:{VCOL[v]}">{VICON[v]}</i>{t["verdicts"][v]}</span></div><span class="metoo">{t["me_too"]}</span></div>' for a, c, n, w, v in t['fr_rows'])
     lines = ''.join(f'<path pathLength="1" d="{d}" stroke="{c}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>' for d, c in [

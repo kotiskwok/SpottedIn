@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spotted In · Store And Social Frames</title>
+<!--
+  Every App Store, Play Store and Instagram image is drawn here from real app screens in marketing/screens/.
+  Open /marketing/frames.html to see them all. /marketing/frames.html?id=store-1&w=1320&h=2868&lang=en shows one
+  frame at that size, which is what scripts/marketing/render.js screenshots. Edit the words in FRAMES below.
+-->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;src:url(/vendor/inter/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;src:url(/vendor/inter/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#E9EAF0}
+body{font-family:Inter,"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased;color:#10183F}
+.gallery{display:flex;flex-wrap:wrap;gap:28px;padding:28px;align-items:flex-start}
+.gallery figure{display:flex;flex-direction:column;gap:8px}
+.gallery figcaption{font:600 13px Inter,sans-serif;color:#4A5275}
+.f{position:relative;overflow:hidden;background:#F7F7F8;flex:none}
+.f.grid{background-image:linear-gradient(rgba(16,24,63,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(16,24,63,.055) 1px,transparent 1px)}
+.f.navy{background-color:#10183F;color:#FFFFFF}
+.f.navy.grid{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}
+.f.blue{background-color:#1B3DB8;color:#FFFFFF}
+.f.blue.grid{background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px)}
+.brand{display:flex;align-items:center}
+.brand b{font-weight:700;letter-spacing:-.02em}
+h1{font-weight:700;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
+.zh h1{letter-spacing:0;line-height:1.18}
+.zh h1,.zh .sub{word-break:keep-all;overflow-wrap:normal}
+.sub{font-weight:500;line-height:1.35;color:#4A5275}
+.navy .sub,.blue .sub{color:rgba(255,255,255,.74)}
+.stops{display:flex;align-items:center}
+.stops i{display:block;border-radius:50%;background:#FFFFFF;flex:none}
+.stops s{display:block;flex:1;text-decoration:none}
+.phone{position:absolute;overflow:hidden;background:#10183F}
+.phone img{display:block;width:100%}
+.sb{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;font-weight:650;color:#10183F}
+.sb .r{display:flex;align-items:center}
+.sb.dark{color:#FFFFFF}
+.pill{display:inline-flex;align-items:center;border-radius:999px;font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// The words for every frame, in English and in Hong Kong Cantonese. Title Case headings; in Cantonese, phrases
+// are split with a space, never a comma.
+const FRAMES = {
+  'store-1': { screen: '1-map', bg: 'navy', brand: true,
+    en: ['Every Spot You Saved, On One Map', 'From TikTok, Instagram, Threads and Google Maps.'],
+    zh: ['你 save 過嘅地方 全部喺一張地圖', 'TikTok Instagram Threads Google Maps 都得'] },
+  'store-2': { screen: '2-place', bg: 'grid',
+    en: ['Know The Nearest Station Before You Go', 'Hours, price, what to order and how long it takes.'],
+    zh: ['未出門 已經知最近邊個站', '幾點開 幾錢 叫咩食 要行幾耐'] },
+  'store-3': { screen: '9-add', bg: 'grid',
+    en: ['Paste A Link. AI Pins The Places.', 'It reads the post, finds every spot and files it by city.'],
+    zh: ['貼條連結 AI 幫你 pin 好晒', '佢會睇晒條 post 搵齊啲地方 按城市分好'] },
+  'store-4': { screen: '4-plan', bg: 'grid',
+    en: ['Plan A Day In One Tap', 'Stops in order, with the walk or ride between each one.'],
+    zh: ['一撳 排好成日行程', '每個站排好次序 點行點搭車都寫埋'] },
+  'store-5': { screen: '5-lists', bg: 'grid',
+    en: ['Trip Lists You Build Together', 'Invite friends, vote on spots and sort out the days.'],
+    zh: ['同朋友一齊砌 trip list', '邀請朋友 一齊投票 一齊排日子'] },
+  'store-6': { screen: '7-friends', bg: 'grid',
+    en: ['See Where Friends Actually Go', 'Loved It, It Was Fine or Skip It, straight from them.'],
+    zh: ['睇吓朋友真係去咗邊', '好鍾意 都OK 定係唔使去 佢哋話你知'] },
+  'store-7': { screen: '8-circle', bg: 'blue', brand: true,
+    en: ['Let Your Circle Pick The Spot', 'Live in NYC, London, Hong Kong, Singapore, Toronto and more.'],
+    zh: ['等你個圈子幫手揀地方', '紐約 倫敦 香港 新加坡 多倫多 仲有更多'] },
+  // Instagram: a single post, a story and a five-slide carousel.
+  'ig-post': { screen: '2-place', bg: 'navy', brand: true,
+    en: ['Stop Losing The Spots You Save', 'Spotted In turns saved posts into a map you’ll actually use.'],
+    zh: ['唔好再唔記得 save 過咩', 'Spotted In 將你 save 咗嘅 post 變成一張用得着嘅地圖'] },
+  'ig-story': { screen: '1-map', bg: 'navy', brand: true, story: true,
+    en: ['Your Saved Spots, Finally On A Map', 'Free on the App Store'],
+    zh: ['你 save 過嘅地方 終於上咗地圖', 'App Store 免費下載'] },
+  'ig-1': { bg: 'navy', cover: true, brand: true,
+    en: ['You Saved 200 Food Spots. You’ve Been To 3.', 'Swipe to fix that.'],
+    zh: ['save 咗 200 間嘢食 只去過 3 間', '掃過去 睇點解決'] },
+  'ig-2': { screen: '9-add', bg: 'grid',
+    en: ['Share It', 'Send a TikTok, Reel or Maps link to Spotted In.'],
+    zh: ['分享', '將 TikTok Reel 或者 Maps 連結 share 去 Spotted In'] },
+  'ig-3': { screen: '2-place', bg: 'grid',
+    en: ['Spot It', 'AI pins every place with the nearest station and hours.'],
+    zh: ['Pin 低', 'AI 幫你 pin 好每個地方 連最近嘅站同營業時間'] },
+  'ig-4': { screen: '4-plan', bg: 'grid',
+    en: ['Go', 'Plan a day, start the route and actually go.'],
+    zh: ['出發', '排好一日行程 撳一下就出發'] },
+  'ig-5': { bg: 'blue', cta: true, brand: true,
+    en: ['Free On iPhone And The Web', 'spottedinapp.com'],
+    zh: ['iPhone 同網頁 免費用', 'spottedinapp.com'] },
+  // Google Play feature graphic (1024 × 500).
+  'feature': { bg: 'navy', feature: true,
+    en: ['Your Saved Spots, On One Map', 'From TikTok, Instagram and Google Maps to your next day out.'],
+    zh: ['你 save 過嘅地方 全部喺一張地圖', '由 TikTok Instagram Google Maps 去到你下一日行程'] },
+};
+
+const MARK = (px, bg) => `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="${bg || '#FFFFFF'}"/><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" stroke="#1B3DB8" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg>`;
+// A plain status bar (time, signal, battery), drawn so the app screens look like they're on a phone.
+const BAR = u => `<div class="sb" style="height:${54 * u}px;padding:0 ${34 * u}px 0 ${44 * u}px;font-size:${17 * u}px"><span>9:41</span><span class="r" style="gap:${6 * u}px">
+  <svg width="${18 * u}" height="${12 * u}" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+  <svg width="${26 * u}" height="${12 * u}" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="19" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.5" height="4" rx=".75" fill="currentColor" opacity=".45"/></svg></span></div>`;
+
+function frame(id, W, H, lang) {
+  const F = FRAMES[id], t = F[lang] || F.en, zh = lang === 'zh';
+  const u = W / 1320;                               // one design unit
+  const dark = F.bg === 'navy' || F.bg === 'blue';
+  const ink = dark ? '#FFFFFF' : '#10183F';
+  const pad = 110 * (W / 1320);
+  const screen = s => `/marketing/screens/${zh ? 'zh-' : ''}${s}.jpg`;
+  const brand = px => `<div class="brand" style="gap:${px * .38}px">${MARK(px, dark ? '#FFFFFF' : '#FFFFFF')}<b style="font-size:${px * .56}px;color:${ink}">Spotted In</b></div>`;
+  const stops = (w, col) => `<div class="stops" style="width:${w}px;gap:0">${[0, 1, 2].map(i => `<i style="width:${26 * u}px;height:${26 * u}px;border:${7 * u}px solid ${col};background:${i === 2 ? '#FFC425' : '#FFFFFF'}"></i>${i < 2 ? `<s style="height:${9 * u}px;background:${col}"></s>` : ''}`).join('')}</div>`;
+  const lineCol = F.bg === 'blue' ? '#FFC425' : '#1B3DB8';
+  const cls = `f grid ${F.bg === 'grid' ? '' : F.bg}${zh ? ' zh' : ''}`;
+  const gridSz = `background-size:${48 * u}px ${48 * u}px`;
+
+  if (F.feature) { // Play feature graphic: words on the left, two phones on the right.
+    const k = H / 500;
+    return `<div class="${cls}" style="width:${W}px;height:${H}px;background-size:${24 * k}px ${24 * k}px">
+      <div style="position:absolute;left:${56 * k}px;top:${64 * k}px;width:${470 * k}px;display:flex;flex-direction:column;gap:${18 * k}px">
+        ${brand(52 * k)}
+        <h1 style="font-size:${(zh ? 40 : 46) * k}px;color:#FFFFFF">${t[0]}</h1>
+        <p class="sub" style="font-size:${18 * k}px">${t[1]}</p>
+        ${stops(200 * k, '#1B3DB8')}
+      </div>
+      ${['1-map', '2-place'].map((s, i) => `<div class="phone" style="left:${(590 + i * 214) * k}px;top:${(i ? 92 : 46) * k}px;width:${196 * k}px;height:${430 * k}px;border-radius:${30 * k}px;border:${5 * k}px solid #2A3463;box-shadow:0 ${20 * k}px ${40 * k}px rgba(0,0,0,.35)"><img src="${screen(s)}" alt="">${BAR(196 * k / 440)}</div>`).join('')}
+    </div>`;
+  }
+  if (F.cover || F.cta) { // Carousel cover and closing slide: big words, no phone.
+    return `<div class="${cls}" style="width:${W}px;height:${H}px;${gridSz}">
+      <div style="position:absolute;left:${pad}px;right:${pad}px;top:${130 * u}px">${brand(96 * u)}</div>
+      <div style="position:absolute;left:${pad}px;right:${pad}px;bottom:${190 * u}px;display:flex;flex-direction:column;gap:${36 * u}px">
+        ${stops(420 * u, lineCol)}
+        <h1 style="font-size:${(F.cta ? 150 : 132) * u * (zh ? .82 : 1)}px;color:${ink}">${t[0]}</h1>
+        ${F.cta ? `<span class="pill" style="align-self:flex-start;height:${110 * u}px;padding:0 ${48 * u}px;background:#FFFFFF;color:#10183F;font-size:${46 * u}px">${t[1]}</span>` : `<p class="sub" style="font-size:${54 * u}px">${t[1]}</p>`}
+      </div></div>`;
+  }
+  // The usual frame: brand, a heading, one line, a short stop line, then the phone rising from the bottom.
+  const top = (F.story ? 250 : 120) * u;
+  const head = `<div class="hd" data-gap="${(F.story ? 110 : 80) * u}" style="position:absolute;left:${pad}px;right:${pad}px;top:${top}px;display:flex;flex-direction:column;gap:${30 * u}px">
+      ${F.brand ? brand(84 * u) : ''}
+      <h1 style="font-size:${(zh ? 104 : 112) * u}px;color:${ink}">${t[0]}</h1>
+      <p class="sub" style="font-size:${46 * u}px">${t[1]}</p>
+    </div>`;
+  // The phone starts just under the words and runs off the bottom edge.
+  const tall = H / W > 1.9, pw = W * (tall ? .84 : F.story ? .78 : .66), ph = pw * 2868 / 1320;
+  const ptop = (tall ? (F.brand ? 800 : 660) : F.story ? 900 : F.brand ? 740 : 520) * u;
+  return `<div class="${cls}" style="width:${W}px;height:${H}px;${gridSz}">
+    ${head}
+    <div class="phone" style="left:${(W - pw) / 2}px;top:${ptop}px;width:${pw}px;height:${ph}px;border-radius:${pw * .11}px;border:${pw * .016}px solid ${dark ? '#2A3463' : '#10183F'};box-shadow:0 ${40 * u}px ${90 * u}px rgba(16,24,63,${dark ? .5 : .22})">
+      <img src="${screen(F.screen)}" alt="">${BAR(pw / 440)}
+    </div></div>`;
+}
+
+const q = new URLSearchParams(location.search), root = document.getElementById('root');
+// Once the words are laid out, the phone moves up to sit just under them, however many lines they take.
+const settle = () => document.querySelectorAll('.f').forEach(f => { const h = f.querySelector('.hd'), ph = f.querySelector('.phone'); if (!h || !ph) return;
+  ph.style.top = (h.offsetTop + h.offsetHeight + +h.dataset.gap) + 'px'; });
+if (q.get('id')) { root.innerHTML = frame(q.get('id'), +q.get('w') || 1320, +q.get('h') || 2868, q.get('lang') || 'en'); document.fonts.ready.then(settle); }
+else { // The gallery: every frame at a small size, in both languages.
+  const sizes = { store: [1320, 2868], 'ig-post': [1080, 1350], 'ig-story': [1080, 1920], ig: [1080, 1350], feature: [1024, 500] };
+  const lang = q.get('lang') || 'en', s = .26;
+  root.innerHTML = `<div class="gallery">${Object.keys(FRAMES).map(id => { const [w, h] = sizes[id.startsWith('store') ? 'store' : id.startsWith('ig-') && /\d$/.test(id) ? 'ig' : id];
+    return `<figure><div style="width:${w * s}px;height:${h * s}px;overflow:hidden"><div style="transform:scale(${s});transform-origin:0 0">${frame(id, w, h, lang)}</div></div><figcaption>${id} · ${w}×${h}</figcaption></figure>`; }).join('')}</div>`;
+  document.fonts.ready.then(settle);
+}
+</script>
+</body>
+</html>

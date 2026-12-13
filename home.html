@@ -218,7 +218,7 @@ html[lang="zh-HK"] .vd{text-transform:none;letter-spacing:0}
 <section class="story" aria-label="How It Works">
   <div class="story-pin"><div class="wrap story-grid">
     <div><h2 class="sec-h reveal">Everything You Need To Go.</h2><ol class="stops"><li class="stop on"><h3>Your Map, Every Spot</h3><p>Everything you saved from your feed, on one map with your city’s lines. Filter by what’s open now.</p><img src="/media/screen-map.jpg" alt="" loading="lazy" width="393" height="852"></li><li class="stop"><h3>Know How To Get There</h3><p>Every spot opens with its nearest station, the walk, the price and what the post said to order.</p><img src="/media/screen-place.jpg" alt="" loading="lazy" width="393" height="852"></li><li class="stop"><h3>Plan The Day</h3><p>Line your spots up like stops on a route, with the time between each one. Then share the list with friends.</p><img src="/media/screen-plan.jpg" alt="" loading="lazy" width="393" height="852"></li></ol></div>
-    <div class="phone-col" aria-hidden="true"><div class="phone"><div class="scr"><img class="sc on" src="/media/screen-map.jpg" alt="" width="393" height="852"><img class="sc" src="/media/screen-place.jpg" alt="" loading=lazy width="393" height="852"><img class="sc" src="/media/screen-plan.jpg" alt="" loading=lazy width="393" height="852"></div></div></div>
+    <div class="phone-col" aria-hidden="true"><div class="phone"><div class="scr"><video class="sc on" muted playsinline loop preload="auto" poster="/media/clip-map.jpg" width="393" height="852"><source src="/media/clip-map.mp4" type="video/mp4"></video><video class="sc" muted playsinline loop preload="none" poster="/media/clip-place.jpg" width="393" height="852"><source src="/media/clip-place.mp4" type="video/mp4"></video><video class="sc" muted playsinline loop preload="none" poster="/media/clip-plan.jpg" width="393" height="852"><source src="/media/clip-plan.mp4" type="video/mp4"></video></div></div></div>
   </div></div>
 </section>
 
@@ -268,7 +268,7 @@ html[lang="zh-HK"] .vd{text-transform:none;letter-spacing:0}
     if(y<vh*1.3){var k=Math.min(y/vh,1);map.style.setProperty('--py',(y*.35)+'px');map.style.setProperty('--sc',(1+k*.14).toFixed(4));card.style.translate='0 '+(y*-.12)+'px'}
     if(story&&innerWidth>900){var r=story.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/(r.height-vh))),i=Math.min(stops.length-1,Math.floor(p*stops.length*.999));
       ol.style.setProperty('--p',Math.min(1,p*1.08));ph.style.setProperty('--e',Math.max(0,Math.min(1,(vh-r.top)/vh)).toFixed(3));
-      if(i!==cur){cur=i;stops.forEach(function(s,j){s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});shots.forEach(function(s,j){s.classList.toggle('on',j===i)})}}
+      if(i!==cur){cur=i;stops.forEach(function(s,j){s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});shots.forEach(function(s,j){s.classList.toggle('on',j===i);if(j===i){s.currentTime=0;var pr=s.play();pr&&pr.catch(function(){})}else s.pause()})}}
     if(cta){var b=cta.getBoundingClientRect(),q=Math.max(0,Math.min(1,(vh-b.top)/(vh*.9)));cta.style.setProperty('--s',q.toFixed(3));cta.style.setProperty('--r',((1-q)*-14).toFixed(2));cta.style.setProperty('--k',(.8+q*.2).toFixed(3))}
   }
   addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(frame)}},{passive:true});addEventListener('resize',frame);frame();

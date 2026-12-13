@@ -218,7 +218,7 @@ html[lang="zh-HK"] .vd{text-transform:none;letter-spacing:0}
 <section class="story" aria-label="點樣用">
   <div class="story-pin"><div class="wrap story-grid">
     <div><h2 class="sec-h reveal">出發前要知嘅 全部都有。</h2><ol class="stops"><li class="stop on"><h3>你個地圖 每個 spot 都喺度</h3><p>你喺 feed save 嘅全部地方 都喺同一個地圖 有埋你個城市嘅路線。仲可以揀住睇而家開緊嘅。</p><img src="/media/screen-map-zh.jpg" alt="" loading="lazy" width="393" height="852"></li><li class="stop"><h3>點去一目了然</h3><p>每個 spot 一打開就見到最近嘅車站、要行幾耐、價錢 同埋條 post 話要叫咩。</p><img src="/media/screen-place-zh.jpg" alt="" loading="lazy" width="393" height="852"></li><li class="stop"><h3>排好成日行程</h3><p>將啲 spot 好似地鐵站咁排成一條線 每個站之間要幾耐都計埋。再同朋友 share 張 list。</p><img src="/media/screen-plan-zh.jpg" alt="" loading="lazy" width="393" height="852"></li></ol></div>
-    <div class="phone-col" aria-hidden="true"><div class="phone"><div class="scr"><img class="sc on" src="/media/screen-map-zh.jpg" alt="" width="393" height="852"><img class="sc" src="/media/screen-place-zh.jpg" alt="" loading=lazy width="393" height="852"><img class="sc" src="/media/screen-plan-zh.jpg" alt="" loading=lazy width="393" height="852"></div></div></div>
+    <div class="phone-col" aria-hidden="true"><div class="phone"><div class="scr"><video class="sc on" muted playsinline loop preload="auto" poster="/media/clip-map-zh.jpg" width="393" height="852"><source src="/media/clip-map-zh.mp4" type="video/mp4"></video><video class="sc" muted playsinline loop preload="none" poster="/media/clip-place-zh.jpg" width="393" height="852"><source src="/media/clip-place-zh.mp4" type="video/mp4"></video><video class="sc" muted playsinline loop preload="none" poster="/media/clip-plan-zh.jpg" width="393" height="852"><source src="/media/clip-plan-zh.mp4" type="video/mp4"></video></div></div></div>
   </div></div>
 </section>
 
@@ -268,7 +268,7 @@ html[lang="zh-HK"] .vd{text-transform:none;letter-spacing:0}
     if(y<vh*1.3){var k=Math.min(y/vh,1);map.style.setProperty('--py',(y*.35)+'px');map.style.setProperty('--sc',(1+k*.14).toFixed(4));card.style.translate='0 '+(y*-.12)+'px'}
     if(story&&innerWidth>900){var r=story.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/(r.height-vh))),i=Math.min(stops.length-1,Math.floor(p*stops.length*.999));
       ol.style.setProperty('--p',Math.min(1,p*1.08));ph.style.setProperty('--e',Math.max(0,Math.min(1,(vh-r.top)/vh)).toFixed(3));
-      if(i!==cur){cur=i;stops.forEach(function(s,j){s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});shots.forEach(function(s,j){s.classList.toggle('on',j===i)})}}
+      if(i!==cur){cur=i;stops.forEach(function(s,j){s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});shots.forEach(function(s,j){s.classList.toggle('on',j===i);if(j===i){s.currentTime=0;var pr=s.play();pr&&pr.catch(function(){})}else s.pause()})}}
     if(cta){var b=cta.getBoundingClientRect(),q=Math.max(0,Math.min(1,(vh-b.top)/(vh*.9)));cta.style.setProperty('--s',q.toFixed(3));cta.style.setProperty('--r',((1-q)*-14).toFixed(2));cta.style.setProperty('--k',(.8+q*.2).toFixed(3))}
   }
   addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(frame)}},{passive:true});addEventListener('resize',frame);frame();

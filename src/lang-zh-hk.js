@@ -323,7 +323,7 @@ I18N.pattern('zh-HK', /^From (?!TikTok$|Instagram$|Threads$|Google Maps$|Safari$
 I18N.add('zh-HK', {
   'Loved It': '好鍾意', 'It Was Fine': '都OK', 'Skip It': '唔使去', 'How Was It?': '覺得點？', 'Friends Say': '朋友點講', 'Me Too': '我都想去',
   'Circles': '圈子', 'New Circle': '新圈子', 'Edit Circle': '改圈子', 'Make Circle': '開圈子', 'Circle Name': '圈子名', 'Badge Letter': '徽章字母', 'Colour': '顏色', 'Who’s In It': '有邊個',
-  'Brunch Crew': 'Brunch 團', 'Pick A Spot For Us': '幫我哋揀個地方', 'Top Pick': '首選', 'Lately': '最近', 'Open': '打開', 'Leave Circle': '退出圈子', 'Delete Circle': '刪除圈子',
+  'Name Your Circle': '幫圈子改個名', 'Pick A Spot For Us': '幫我哋揀個地方', 'Top Pick': '首選', 'Lately': '最近', 'Open': '打開', 'Leave Circle': '退出圈子', 'Delete Circle': '刪除圈子',
   'Circles need one setup step: run supabase/circles.sql once.': '圈子仲差一步設定：喺 Supabase 行一次 supabase/circles.sql。',
   'Nothing in common yet. Once a few of you save the same spots, the best one shows up here.': '暫時未有共同 save 咗嘅地方 你哋幾個 save 咗同一啲 spot 之後 最啱嘅就會喺度出現',
   'Add a friend first, then make a circle with them.': '先加個朋友 再同佢開圈子',

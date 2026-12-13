@@ -269,6 +269,16 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 
 ---
 
+### Store and social images
+- **Where they come from:** `marketing/frames.html` draws every App Store, Play and Instagram image from real app screens in `marketing/screens/` (taken at iPhone 6.9" size with test friends and lists). Open `/marketing/frames.html` (add `?lang=zh` for Cantonese) to see them all; the words for each frame are in `FRAMES` at the top of that file.
+- **Redo them:** serve the repo on port 8101 (`python3 -m http.server 8101`), then `node scripts/marketing/render.js`. It writes:
+  - App Store 6.9" `native/screenshots/` (1320 × 2868) and 6.5" `native/screenshots/6.5/` (1284 × 2778)
+  - Play phone `native/android/play-store/phone/` (1080 × 1920) and the feature graphic `native/android/play-store/feature-graphic-1024x500.png`
+  - Instagram `marketing/instagram/`: `post.jpg` (1080 × 1350), `story.jpg` (1080 × 1920) and `carousel-1.jpg` … `carousel-5.jpg` (1080 × 1350)
+  - each in Cantonese in a `zh-hk/` folder beside it
+- **New app screens:** after a visible change, retake `marketing/screens/*.jpg` at 440 × 956 with device scale 3 and the top inset set to 59px, so nothing sits under the status bar.
+- **Homepage clips:** `media/clip-map`, `clip-place` and `clip-plan` (`.mp4` and a `.jpg` poster, `-zh` for Cantonese) play in the phone beside "Everything You Need To Go". They are recorded from the app at 2× with animations slowed down and sped back up, so they stay smooth.
+
 ## 6. Services and keys
 
 | Service | What it does | Where |

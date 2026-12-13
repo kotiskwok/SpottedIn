@@ -1744,7 +1744,7 @@ function CircleDraftSheet(v) {
     <form onSubmit=${d.save} style=${S('display:flex;flex-direction:column;gap:14px')}>
       <div style=${S('display:flex;align-items:center;gap:12px')}>
         ${CircBul({ color: d.color, fg: d.fg, letter: d.letterShown }, 52)}
-        <input value=${d.name} onInput=${d.onName} aria-label="Circle Name" placeholder="Brunch Crew" style=${S(field + ';flex:1;width:auto;min-width:0')}/>
+        <input value=${d.name} onInput=${d.onName} aria-label="Circle Name" placeholder="Name Your Circle" style=${S(field + ';flex:1;width:auto;min-width:0')}/>
         <input value=${d.letter} onInput=${d.onLetter} aria-label="Badge Letter" placeholder=${d.letterShown} maxlength="1" style=${S(field + ';flex:none;width:52px;text-align:center;padding:0;text-transform:uppercase')}/>
       </div>
       <div role="radiogroup" aria-label="Colour" style=${S('display:flex;gap:8px;flex-wrap:wrap')}>${d.cols.map(c => html`<button type="button" key=${c.c} role="radio" aria-checked=${c.on} aria-label=${c.c} onClick=${c.pick} style=${S(`width:34px;height:34px;border-radius:50%;border:0;background:${c.c};cursor:pointer;box-shadow:${c.on ? '0 0 0 2px #F7F7F8,0 0 0 4px #10183F' : 'none'}`)}></button>`)}</div>
