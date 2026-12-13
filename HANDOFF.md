@@ -214,10 +214,13 @@ From the iPhone Claude app you can still change the code and the website; only t
 - On screens 1280 px and wider, Friends is docked on the far right and always open (`FriendsDrawer(v, true)`, `frDock`, `state.deskWide`); the top bar, place card and map buttons make room for it, and your photo opens Your Account. Narrower computers keep Friends behind your photo.
 - `state.desk` follows `DESK_MQ` (min-width 1024px and min-height 620px) through a matchMedia listener; maps are resized when it flips.
 
-### Website (spottedinapp.com, design L4 with boarding passes)
-- `home.html` is the intro page: "Your saved posts, turned into plans." with three list boarding passes, From Your Feed To Your Table (Share It / Spot It / Go), Now Spotting In (six cities, "More cities on the way."), and a navy "Your next plan is already saved." block. App Store button: apps.apple.com/app/id6828702049; Open The Web App goes to `/app`. Works on phones.
-- `middleware.ts` (Vercel Routing Middleware, `@vercel/functions`) shows `home.html` at "/" only on spottedinapp.com and www; every other host (nyc-lovat.vercel.app, previews) serves the app at "/". Links with `?join=`, `?friend=` or `?add=` go to the app. `vercel.json` rewrites `/app` to `index.html` on every host. `home.html` also forwards sign-in confirmation links (tokens in the #hash) to `/app`.
-- Design canvas: "Spotted In · Website" (L1–L6, web app D1–D3).
+### Website (spottedinapp.com, Island Line)
+`home.html` (English, at `/`) and `home-zh.html` (Cantonese, at `/zh`) are written by `scripts/home/build.py` from one
+template: edit the strings or template there and run `python3 scripts/home/build.py`, then commit both pages. The hero is
+the Island Line map (`scripts/home/map.html`) under a glass card; lines draw in, pins drop, the map zooms as you scroll.
+"How it works" cards animate in, then a pinned phone shows real app screens (`media/screen-*.jpg`, `-zh` for Cantonese)
+as you scroll past three stops. Then city tiles, a friends feed with verdicts, and a navy closing card. Everything is
+still with reduced motion. The 中文 / English switch is in the nav and footer.
 
 ### Duplicates and photos
 - Duplicate spots (same `gid`, or the same name within ~150 m on the same map) fold into one automatically (`dedupeSpots` / `foldDupes`): the most complete copy stays and fills gaps from the other; plans are repointed.
