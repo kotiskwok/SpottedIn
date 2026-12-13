@@ -72,7 +72,7 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 > • + button or the bottom bar: paste a TikTok, Instagram, Threads or Google Maps link; AI fills in the spot.
 > • Share extension: in Safari or TikTok tap Share → Spotted In; the link is filled in next time the app opens.
 > • Plans: the day's route and shared trip lists (private and invite-only).
-> • Friends (profile photo, top right): friends, Circles and their verdicts. Reviews and verdicts are visible only to friends or people who saved the same place; each review has Report and Block.
+> • Friends (profile photo, top right): friends, Circles and their verdicts. Verdicts are visible only to friends. Reviews are visible to people who saved the same place, and each review has Report and Block.
 > • AI: the first time an AI feature is used, the app asks permission before sending anything to Anthropic (Claude) or OpenAI; this is also described in the Privacy Policy.
 > • Account deletion: tap the profile photo → Your Account → Delete My Account (tap twice to confirm).
 > Location is used only while the app is open.
