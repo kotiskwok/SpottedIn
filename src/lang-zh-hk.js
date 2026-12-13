@@ -313,3 +313,8 @@ I18N.add('zh-HK', {
 I18N.pattern('zh-HK', /^(\d+) Earned$/i, m => `拎咗 ${m[1]} 個`);
 I18N.add('zh-HK', { 'Anytime': '隨時' });
 I18N.pattern('zh-HK', /^In (\d+) Days?$/i, m => `${m[1]} 日後`);
+I18N.pattern('zh-HK', /^Done (\d.*)$/i, m => `${m[1]} 收工`);
+I18N.pattern('zh-HK', /^Home (\d.*)$/i, m => `${m[1]} 返到屋企`);
+I18N.pattern('zh-HK', /^(\d+) Min Walk$/i, m => `行 ${m[1]} 分鐘`);
+I18N.pattern('zh-HK', /^(\d+) Stops? · All Walk$/i, m => `${m[1]} 個站 · 全程行路`);
+I18N.pattern('zh-HK', /^(\d+) Stops? · (\d+) Rides?$/i, m => `${m[1]} 個站 · 搭 ${m[2]} 程車`);

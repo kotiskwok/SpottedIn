@@ -133,6 +133,14 @@
     {
       "source": "/m/:slug",
       "destination": "/map.html"
+    },
+    {
+      "source": "/zh",
+      "destination": "/home-zh.html"
+    },
+    {
+      "source": "/zh/",
+      "destination": "/home-zh.html"
     }
   ]
 }
