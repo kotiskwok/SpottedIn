@@ -1,6 +1,6 @@
 {
-  "appId": "com.kotiskwok.nyclist.next",
-  "appName": "Spotted In Next",
+  "appId": "com.kotiskwok.nyclist",
+  "appName": "Spotted In",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

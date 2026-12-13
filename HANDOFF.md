@@ -241,12 +241,26 @@ From the iPhone Claude app you can still change the code and the website; only t
 
 ## 5. Look and brand
 
-- **Colours:** the palette follows the Zohran Mamdani NYC mayoral campaign's colours. Blue `#1B3DB8`, navy `#10183F`, yellow `#FFC425`, orange `#FF6B1A`, red-orange shadow `#E5402B`, cream `#FFF3DF`, plus red `#E8242C`, pink `#F45FA0`, green `#1F9D6B`, purple `#7A4FD6` for categories and states. New designs stick to blue, orange, yellow, navy and cream.
-- **Type:** **Archivo** (variable; weight 900 and width 72% for the SPOTTED wordmark). Headings are bold italic with a thin second word. Small data labels use **JetBrains Mono**.
-- **Liquid glass:** floating controls, cards, sheets and the tab bar are frosted glass (`GL`, `GL2`, `GLX`, `TILE`, `ROW` in `view.js`) over the map or a cream backdrop with colour glows (`--bgfx`). Plain `background:#fff` in a style turns frosted; write `#FFFFFF` for solid white.
-- **Round buttons (flat solid):** main actions (Get There arrow, deck Plan, tab-bar +, Start Route) are solid orange with a white icon and one small shadow. Secondary round actions are a soft tint of their colour with a deeper icon (`tintOf` / `inkOf` in `view.js`, brighter in dark mode). Skip is a soft red tint.
-- **Light and dark mode:** views are written in light colours; in dark mode `S()` in `view.js` swaps navy text, white/cream glass, navy fills and shadows for dark versions (`darkVal`) and keeps text on coloured fills. `index.html` holds the dark `--bgfx`. Apple Maps and the iPhone status bar follow. For new styles, keep using `#10183F` text, `#fff`/`#FFFFFF` fills and `rgba(16,24,63,…)` tints and they flip automatically. Preference is saved per device in `localStorage['nycList.theme']`.
-- **Logo:** **SPOTTED** in chunky yellow with a stacked red-orange shadow, the **O drawn as a yellow map pin** with a blue dot, over a **navy "in" pill** with a red you-are-here dot. Used for the app icon (source `native/design/app-icon.html`), the sign-in screen (`Logo()`, `Wordmark()`, `InPill()` in `view.js`) and the iPhone launch screen.
+Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are a small glass capsule at the top
+(Map · Explore · Plans · Friends); sheets and lists sit on a light grid. Mockups: `design/` on the
+`claude/design-round-3` branch.
+
+- **Colours:** blue `#1B3DB8` (the one action colour: buttons, active tabs, routes), navy `#10183F` (text,
+  station signs), yellow `#FFC425` (small brand touches only), surface `#F7F7F8`, white cards. Red `#E8242C` for
+  alerts. The old cream `#FFF3DF` and its colour glows are gone.
+- **Type:** **Inter** (variable, in `vendor/inter/`), weights 600 to 700, no italics, no condensed widths, no
+  monospace. Numbers use tabular figures. Labels are Title Case; small labels are not letter-spaced or ALL CAPS
+  (`island()` in `view.js` enforces this; acronyms such as NYC, MTA and BART stay in capitals).
+- **Grid:** the signature detail is a faint 24px street grid (`GRID` in `view.js`) behind sheets, Lists, Friends,
+  sign-in and the website's light pages.
+- **Surfaces:** sheets are solid `#F7F7F8` with the grid, a left-aligned title and a plain blue Done. Rows and
+  tiles are white with a 1px hairline (`TILE`, `ROW`). Glass is kept for controls that float over the map.
+- **Light and dark mode:** views are written in light colours; in dark mode `S()` swaps them through `darkVal`
+  and keeps text on coloured fills. Set an explicit text colour on white cards placed inside coloured areas.
+- **Logo:** **S Line**: the S of Spotted drawn as a blue route, from a yellow stop (top) to a white stop
+  (bottom), both ringed in navy, on white. `Mark(px)` in `view.js`; app icons in `icons/`, iPhone
+  `AppIcon`/`Splash`, Android `mipmap-*`/`drawable*/splash.png` and `native/android/play-store/icon-512.png`.
+  Next to it, "Spotted In" in Inter 700.
 - **Source badge colours:** TikTok navy, Instagram `#D9367F`, Threads `#2B2B2B`, Google Maps green, Website blue, Added By Name grey.
 - **Line badges:** each city's official line colours (NYC subway bullets, MTR, MRT, TTC, MBTA; MN/LI/AM for Metro-North, LIRR and Amtrak).
 

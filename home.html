@@ -13,23 +13,20 @@
 <meta name="apple-itunes-app" content="app-id=6828702049">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
 <script>
 // Invite, friend and share links point at this domain; send them on to the web app.
 (function(){var q=location.search,h=location.hash;if(/[?&](join|friend|add|url|code|text)=/.test(q)||/access_token=|error_description=|type=(signup|recovery|magiclink)/.test(h))location.replace('/app'+q+h);})();
 </script>
 <style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* Landing page. Same palette and type as the app (src/view.js, index.html), drawn flat:
    hairline borders, small radii, no blur, no glow backdrops. */
-:root{--navy:#10183F;--blue:#1B3DB8;--orange:#FF6B1A;--yellow:#FFC425;--pink:#F45FA0;--cream:#FFF3DF;--paper:#FFFBF3;--ink2:#3C4466;--ink3:#5A6283;--line:rgba(16,24,63,.14);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--cream);color:var(--navy);font-family:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+:root{--navy:#10183F;--blue:#1B3DB8;--orange:#FF6B1A;--yellow:#FFC425;--pink:#F45FA0;--cream:#F7F7F8;--paper:#FFFFFF;--ink2:#3C4466;--ink3:#5A6283;--line:rgba(16,24,63,.14);--mono:Inter,system-ui,sans-serif;background:linear-gradient(rgba(16,24,63,.045) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(16,24,63,.045) 1px,transparent 1px) 0 0/24px 24px,#F7F7F8;color:var(--navy);font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--blue)}a:hover{color:var(--navy)}
 a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 40px}
-.mono{font-family:var(--mono)}
+.mono{font-variant-numeric:tabular-nums}
 .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}
 .nav nav{display:flex;align-items:center;gap:28px;font-size:15px;font-weight:600}
 .nav nav a{color:var(--navy);text-decoration:none}
@@ -49,9 +46,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .top .map{position:absolute;inset:0;width:100%;height:100%}
 .top .nav{position:relative;border-bottom:1px solid rgba(255,255,255,.1)}
 .top .nav nav a{color:#D8DCEF}.top .nav nav a:hover{color:#fff}
-.top .nav a[aria-label] > span > span:last-child{background:#FFC425!important;color:#10183F!important}
 .btn-yellow,.nav nav a.btn-yellow{background:var(--yellow);color:var(--navy)}.btn-yellow:hover,.nav nav a.btn-yellow:hover{background:#FFD45C;color:var(--navy)}
-.btn-orange{background:var(--orange);color:var(--navy)}.btn-orange:hover{background:#FF8440;color:var(--navy)}
+.btn-orange{background:var(--yellow);color:var(--navy)}.btn-orange:hover{background:#FFD45C;color:var(--navy)}
 .btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}.btn-ghost:hover{border-color:#fff;color:#fff}
 .top .hero{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;padding-top:68px}
 .tag{font-size:13px;color:#C9CFEA;border:1px solid rgba(255,255,255,.2);background:rgba(16,24,63,.6);border-radius:999px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
@@ -64,7 +60,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:300px;height:620px;border-radius:46px;background:#060B26;padding:10px;border:1px solid rgba(255,255,255,.16)}
 .scr{width:100%;height:100%;border-radius:37px;overflow:hidden;background:#F1EFEA;position:relative;color:var(--navy)}
 .scr>svg{position:absolute;inset:0}
-.demo-vid{display:block;width:100%;height:100%;object-fit:cover;background:#FFF3DF}
+.demo-vid{display:block;width:100%;height:100%;object-fit:cover;background:#F7F7F8}
 .head{position:absolute;top:40px;left:12px;right:12px;background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px}
 .head b{font-size:34px;font-weight:300;line-height:1}
 .head .h1{display:block;font-weight:800;font-size:14px}.head .h2{display:block;font-size:10px;color:var(--ink3)}
@@ -81,15 +77,15 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 .card{position:absolute;right:0;top:40px;width:290px;background:#fff;color:var(--navy);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
 .top .pass{position:absolute;right:30px;top:250px;width:250px;background:var(--pink);color:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
 .ptop{display:flex;justify-content:space-between;font-size:11px}
-.top .pass .code{font-size:42px;font-weight:900;letter-spacing:.02em;line-height:.95}
+.top .pass .code{font-size:42px;font-weight:700;letter-spacing:.02em;line-height:.95}
 .pwho{display:flex;justify-content:space-between;align-items:center}
 .top .pass .name{font-weight:800;font-size:16px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:0}
 .kv dt{color:var(--ink3)}.kv dd{margin:0;font-weight:600}
-.line{display:inline-flex;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-right:3px;font-family:Archivo,sans-serif;vertical-align:middle}
+.line{display:inline-flex;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-right:3px;font-family:Inter,sans-serif;vertical-align:middle}
 .av{display:flex}.av span{width:24px;height:24px;border-radius:50%;border:2px solid var(--pink);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-left:-6px;color:#fff}.av span:first-child{margin-left:0}
 .strip{position:relative;background:var(--navy);border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:center;gap:12px 30px;flex-wrap:wrap;padding:20px;font-size:14px;color:#B9C0DE}
-.strip b{color:#fff;font-family:Archivo,sans-serif;font-weight:800;margin-right:6px}
+.strip b{color:#fff;font-family:Inter,sans-serif;font-weight:800;margin-right:6px}
 .strip .lbl{color:var(--yellow)}
 @media (max-width:980px){.post,.l1,.l2,.card,.top .pass{display:none}}
 @media (max-width:640px){.top .hero{padding-top:44px}.stage{height:440px}.strip{justify-content:flex-start}}
@@ -113,7 +109,7 @@ h2{margin:0;font-size:clamp(32px,3.8vw,46px);line-height:1.05;letter-spacing:-.0
 .app b{width:44px;height:44px;border-radius:11px;background:#DAD7D0}
 .app.me b{background:var(--navy);display:flex;align-items:center;justify-content:center;outline:2px solid var(--orange);outline-offset:2px}
 .app.me{color:var(--navy);font-weight:700}
-.json{font-family:var(--mono);font-size:12.5px;line-height:1.75;background:var(--navy);color:#C9D2F5;border-radius:10px;padding:14px 16px;margin:0;white-space:pre;overflow:auto}
+.json{font-variant-numeric:tabular-nums;font-size:12.5px;line-height:1.75;background:var(--navy);color:#C9D2F5;border-radius:10px;padding:14px 16px;margin:0;white-space:pre;overflow:auto}
 .json .k{color:#FFC425}.json .s{color:#FFFFFF}.json .c{color:#7E88B5}
 .rows{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
 .row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
@@ -200,7 +196,7 @@ footer small{font-size:12px;color:var(--ink3)}
     <g fill="#10183F" stroke="#fff" stroke-width="3" opacity=".9"><circle cx="330" cy="560" r="7"/><circle cx="300" cy="300" r="7"/><circle cx="1100" cy="470" r="7"/><circle cx="640" cy="610" r="7"/></g>
   </svg>
   <header class="wrap nav">
-<a href="/" aria-label="Spotted In home" style="text-decoration: none"><span style="display: inline-flex; align-items: flex-end; gap: 7px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 34px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="19" height="30" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(20 20)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 4px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 2px 8px 3px 5px; font-weight: 900; font-stretch: 90%; font-size: 14px; line-height: 1"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 4px; height: 4px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span></a>
+<a href="/" aria-label="Spotted In home" style="text-decoration: none"><span style="display:inline-flex;align-items:center;gap:10px"><svg class="si-mark" width="34" height="34" viewBox="0 0 100 100" aria-hidden="true" style="flex:none;display:block"><rect width="100" height="100" rx="23" fill="#FFFFFF"/><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" stroke="#1B3DB8" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg><span style="font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:24px;letter-spacing:-.03em;color:#FFFFFF;white-space:nowrap">Spotted In</span></span></a>
 <nav aria-label="Main"><a class="navlink" href="#how">How it works</a><a class="navlink" href="#cities">Cities</a><a class="btn btn-sm btn-yellow" href="/app">Open the app</a></nav>
   </header>
   <section class="wrap hero">
@@ -325,7 +321,7 @@ footer small{font-size:12px;color:var(--ink3)}
 </main>
 <footer>
   <div class="wrap">
-    <span style="display: inline-flex; align-items: flex-end; gap: 5px"><span role="img" aria-label="Spotted" style="display: inline-flex; align-items: flex-end; color: #FFC425; font-weight: 900; font-stretch: 72%; font-size: 24px; line-height: 0.86; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 1px 1px 0 #E5402B, 2px 2px 0 #E5402B, 3px 3px 0 #E5402B, 4px 4px 0 #E5402B"><span aria-hidden="true">SP</span><svg width="13" height="21" viewBox="0 0 100 150" aria-hidden="true" style="overflow: visible; flex: none; margin: 0 2px"><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#E5402B" transform="translate(29 29)"></path><path d="M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z" fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg><span aria-hidden="true">TTED</span></span><span style="display: inline-flex; align-items: center; gap: 3px; background: #10183F; color: #FFC425; border-radius: 999px; padding: 1px 6px 2px 4px; font-weight: 900; font-stretch: 90%; font-size: 10px; line-height: 1"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: rgba(229,64,43,0.35); display: flex; align-items: center; justify-content: center"><span style="width: 3px; height: 3px; border-radius: 50%; background: #E5402B; border: 2px solid #FFFFFF; box-sizing: border-box"></span></span>in</span></span>
+    <span style="display:inline-flex;align-items:center;gap:10px"><svg class="si-mark" width="26" height="26" viewBox="0 0 100 100" aria-hidden="true" style="flex:none;display:block"><rect width="100" height="100" rx="23" fill="#FFFFFF"/><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" stroke="#1B3DB8" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg><span style="font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:18px;letter-spacing:-.03em;color:#FFFFFF;white-space:nowrap">Spotted In</span></span>
     <nav aria-label="Footer"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/support.html">Support</a><a href="/app">Web app</a></nav>
     <small class="mono">© Spotted In · Made in Brooklyn</small>
   </div>

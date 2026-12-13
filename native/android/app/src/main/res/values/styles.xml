@@ -17,7 +17,7 @@
     </style>
 
 
-    <!-- Launch screen: the Spotted In logo on blue. Android 12 and newer show the icon; older phones show @drawable/splash. -->
+    <!-- Launch screen: the Spotted In logo on white. Android 12 and newer show the icon; older phones show @drawable/splash. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>

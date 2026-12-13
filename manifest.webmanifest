@@ -1,6 +1,6 @@
 {
-  "name": "Spotted In Next",
-  "short_name": "SI Next",
+  "name": "Spotted In",
+  "short_name": "Spotted In",
   "description": "Save the restaurants, cafes and cute shops you spot online, on a map of NYC.",
   "start_url": "/app",
   "scope": "/",
