@@ -272,7 +272,7 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 ### Store and social images
 - **Where they come from:** `marketing/frames.html` draws every App Store, Play and Instagram image from real app screens in `marketing/screens/` (taken at iPhone 6.9" size with test friends and lists). Open `/marketing/frames.html` (add `?lang=zh` for Cantonese) to see them all; the words for each frame are in `FRAMES` at the top of that file.
 - **Redo them:** serve the repo on port 8101 (`python3 -m http.server 8101`), then `node scripts/marketing/render.js`. It writes:
-  - App Store 6.9" `native/screenshots/` (1320 × 2868) and 6.5" `native/screenshots/6.5/` (1284 × 2778)
+  - App Store 6.9" `native/screenshots/` (1320 × 2868), 6.5" `6.5/` (1284 × 2778), 6.3" `6.3/` (1206 × 2622) and 6.1" `6.1/` (1179 × 2556)
   - Play phone `native/android/play-store/phone/` (1080 × 1920) and the feature graphic `native/android/play-store/feature-graphic-1024x500.png`
   - Instagram `marketing/instagram/`: `post.jpg` (1080 × 1350), `story.jpg` (1080 × 1920) and `carousel-1.jpg` … `carousel-5.jpg` (1080 × 1350)
   - each in Cantonese in a `zh-hk/` folder beside it

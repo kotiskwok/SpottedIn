@@ -45,7 +45,7 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 **Privacy Policy URL:** https://nyc-lovat.vercel.app/privacy.html
 **Copyright:** `2026 Kotis Kwok`
 
-**Screenshots:** iPhone 6.9" Display → `screenshots/1-map.jpg` … `7-circles.jpg` (1320 × 2868). iPhone 6.5" Display → `screenshots/6.5/` (1284 × 2778). The Chinese (Hong Kong) listing uses the same names in `zh-hk/` inside each folder. They are drawn from real app screens by `marketing/frames.html`; to redo them, see "Store and social images" in `HANDOFF.md`.
+**Screenshots:** iPhone 6.9" Display → `screenshots/1-map.jpg` … `7-circles.jpg` (1320 × 2868). iPhone 6.5" Display → `screenshots/6.5/` (1284 × 2778). iPhone 6.3" / 6.1" Display → `screenshots/6.3/` (1206 × 2622) or `screenshots/6.1/` (1179 × 2556). The Chinese (Hong Kong) listing uses the same names in `zh-hk/` inside each folder. They are drawn from real app screens by `marketing/frames.html`; to redo them, see "Store and social images" in `HANDOFF.md`.
 
 ## Version 1.2.0 (build 42)
 **What's New**
