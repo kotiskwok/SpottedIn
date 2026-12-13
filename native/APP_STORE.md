@@ -47,6 +47,36 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 
 **Screenshots:** iPhone 6.9" Display → `screenshots/1-map.jpg` … `7-circles.jpg` (1320 × 2868). iPhone 6.5" Display → `screenshots/6.5/` (1284 × 2778). The Chinese (Hong Kong) listing uses the same names in `zh-hk/` inside each folder. They are drawn from real app screens by `marketing/frames.html`; to redo them, see "Store and social images" in `HANDOFF.md`.
 
+## Version 1.2.0 (build 42)
+**What's New**
+> A whole new look. The map now fills the screen, with Map, Explore, Plans and Friends at the top and one bar at the bottom for searching or pasting a link.
+>
+> • Place cards lead with the nearest station, and Get There now compares the subway, walking and driving.
+> • Plans puts your day on a route strip above Start Route, and your shared lists live there too.
+> • Circles: small friend groups that can pick a spot together.
+> • After you visit a spot, say Loved It, It Was Fine or Skip It, and see what friends thought on every place card.
+> • Free accounts now get 15 AI reads a month.
+
+**What's New (Chinese, Hong Kong)**
+> 全新設計 地圖而家成個 mon 都係 上面有地圖 搜尋 行程 朋友 下面一條 bar 可以搜尋或者貼連結
+>
+> • 每個地方一打開就見到最近嘅站 點去仲可以比較搭車 行路同揸車
+> • 行程將成日嘅站排成一條路線 shared list 都喺度
+> • 圈子：同幾個朋友開個小圈子 一齊揀去邊
+> • 去完之後可以話好鍾意 都OK 或者唔使去 仲見到朋友點講
+> • 免費帳戶而家每月有 15 次 AI 讀取
+
+**Review notes for 1.2.0** (replace the Notes above):
+> Spotted In is a personal map of places to try, saved from social media posts. Sign in with the demo account above.
+> • Map: tap a pin for the place card (nearest station, hours, What To Order, Get There with subway, walking and driving).
+> • + button or the bottom bar: paste a TikTok, Instagram, Threads or Google Maps link; AI fills in the spot.
+> • Share extension: in Safari or TikTok tap Share → Spotted In; the link is filled in next time the app opens.
+> • Plans: the day's route and shared trip lists (private and invite-only).
+> • Friends (profile photo, top right): friends, Circles and their verdicts. Reviews and verdicts are visible only to friends or people who saved the same place; each review has Report and Block.
+> • AI: the first time an AI feature is used, the app asks permission before sending anything to Anthropic (Claude) or OpenAI; this is also described in the Privacy Policy.
+> • Account deletion: tap the profile photo → Your Account → Delete My Account (tap twice to confirm).
+> Location is used only while the app is open.
+
 ## App Privacy (Data types)
 Tracking: **No**.
 
