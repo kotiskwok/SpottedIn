@@ -38,7 +38,7 @@ const I18N = (() => {
   const isWord = c => !!c && /[A-Za-z0-9]/.test(c);
   const look = s => {
     const n = norm(s); if (!n || !/[A-Za-z]/.test(n)) return null;
-    const hit = exact.get(n) ?? (n === n.toUpperCase() ? lower.get(n.toLowerCase()) : undefined); // ALL CAPS labels match their Title Case copy
+    const hit = exact.get(n) ?? lower.get(n.toLowerCase()); // Labels match their copy in any case (ALL CAPS, Title Case)
     if (hit != null) return hit;
     for (const [re, fn] of pats) { const m = n.match(re); if (m) return fn(m); }
     // A sentence built from pieces ("Saved to " + city + "."): swap the known pieces in place.

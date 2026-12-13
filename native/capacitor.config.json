@@ -4,7 +4,7 @@
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#F2F2F7",
+    "backgroundColor": "#F7F7F8",
     "scheme": "Spotted In"
   },
   "plugins": {
@@ -28,6 +28,6 @@
     }
   },
   "android": {
-    "backgroundColor": "#F2F2F7"
+    "backgroundColor": "#F7F7F8"
   }
 }

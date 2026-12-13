@@ -304,3 +304,10 @@ I18N.add('zh-HK', {
   P(/^(\d+) more shared posts? to review$/, m => `仲有 ${m[1]} 個分享咗嘅 post 要睇`);
   P(/^These go on your (.+) map (.+)$/, m => `會放喺你嘅${T(m[1])}地圖 ${m[2]}`);
 }
+
+// Swiss pass: labels that changed from ALL CAPS or lost a glyph.
+I18N.add('zh-HK', {
+  'Deck': '卡', 'Left To Skip · Right To Plan': '左掃跳過 · 右掃加入行程', 'Hold the grip and drag Spotted In up into Favorites.': '㩒住拉柄，將 Spotted In 拉上「常用項目」。',
+  'Pick A City': '揀城市', 'Badges': '徽章', 'Voted': '投咗票', 'Pin Dropped': '已經落 pin', 'Live': '公開緊', 'Travel': '交通', 'When': '幾時', 'In Plan': '喺行程', 'Tap Edit, then': '㩒「編輯」，再揀',
+});
+I18N.pattern('zh-HK', /^(\d+) Earned$/i, m => `拎咗 ${m[1]} 個`);

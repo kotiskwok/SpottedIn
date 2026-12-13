@@ -428,7 +428,7 @@ Object.assign(Component.prototype, {
       let next = null; if (pm.list && n) { const st = [...tr.data.stops].sort((a, b) => (a.day || 99) - (b.day || 99))[0], pl = this.stopPlace(st);
         next = { name: pl.name, sub: [st.day ? 'DAY ' + st.day : '', dayTag(tr.data.start, st.day), (pl.area || '').toUpperCase()].filter(Boolean).join(' · '), img: placeImg(pl) }; }
       return { id: tr.id, wbg: w.bg, wfg: w.fg, spots: pm.list ? n : null, days: d, range: dateRange(tr.data.start, d), cd: countdown(tr.data.start, d), next,
-        ppl: ppl.map((a, i) => ({ key: i, initial: (a.n || '?')[0].toUpperCase(), bg: [C.blue, C.orange, C.purple][i] })), tagMono: tags.map(g => g.t.toUpperCase()).join(' · '),
+        ppl: ppl.map((a, i) => ({ key: i, initial: (a.n || '?')[0].toUpperCase(), bg: [C.blue, C.orange, C.purple][i] })), tagMono: tags.map(g => g.t).join(' · '),
         name: tr.name, who: who(tr), meta: (pm.list ? n + (n === 1 ? ' Spot' : ' Spots') : 'View-Only Map') + (d ? ' · ' + d + (d === 1 ? ' Day' : ' Days') : '') + (firstDate ? ' · From ' + firstDate : ''),
         tags, img: tr.data.photo || null, initial: tr.name.replace(/^the\s+/i, '')[0] || '★', bg: own ? C.yellow : C.pink, fg: own ? C.navy : '#fff', onClick: () => this.openTrip(tr.id),
         code: listCode(tr.name), bars: barcode(tr.id), solid: w.solid,
@@ -446,7 +446,7 @@ Object.assign(Component.prototype, {
     this._walletIds = cards.map(c => c.id);
     if (this._walletFront !== (cards[0] && cards[0].id)) { this._walletFront = cards[0] && cards[0].id; setTimeout(() => this.watchPresence && this.watchPresence(), 0); }
     const peekHere = !s.tripId && this._presKey === 'peek:' + this._walletFront ? (s.tripHere || []).filter((x, i, a) => a.indexOf(x) === i) : [];
-    if (cards[0]) cards[0].hereLabel = peekHere.length ? (peekHere.length > 1 ? peekHere[0] + ' + ' + (peekHere.length - 1) + ' Are Here' : peekHere[0] + ' Is Here · Editing').toUpperCase() : '';
+    if (cards[0]) cards[0].hereLabel = peekHere.length ? (peekHere.length > 1 ? peekHere[0] + ' + ' + (peekHere.length - 1) + ' Are Here' : peekHere[0] + ' Is Here · Editing') : '';
     // The live line: the latest spot a friend added to any of your lists in the last 3 days.
     let activity = null;
     s.trips.forEach(tr => { if (!this.tripPerm(tr).list) return; tr.data.stops.forEach(st => { if (st.by === me || !st.at || Date.now() - st.at > 3 * 864e5) return;

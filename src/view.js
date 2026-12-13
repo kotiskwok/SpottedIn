@@ -1,6 +1,13 @@
 // View: a faithful translation of the prototype's template into React (via htm).
 // In Cantonese, I18N.h swaps each English string for its zh-HK copy as the view draws (src/i18n.js).
-const html = htm.bind(window.I18N && I18N.lang !== 'en' ? I18N.h : React.createElement);
+// Island Line copy rule: labels are Title Case, never ALL CAPS. Data-built labels ("14 SPOTS · SUBWAY") are recased here
+// as they draw, keeping transit and place acronyms; short single words (line badges, stamps) are left alone.
+const KEEP_CAPS = new Set(['NYC', 'BART', 'MUNI', 'MTA', 'TTC', 'MRT', 'LRT', 'MTR', 'DC', 'SF', 'GO', 'PATH', 'NJ', 'AM', 'PM', 'UK', 'TFL', 'DLR', 'AI', 'IG', 'TV', 'BBQ', 'US', 'HK', 'WMATA', 'MBTA', 'SEPTA', 'LIRR', 'NJT', 'HSR', 'SIR', 'LA', 'UP', 'TTS', 'QR', 'ID', 'OK']);
+const _recase = s => typeof s !== 'string' || /[a-z]/.test(s) || !/[A-Z]{2}/.test(s) || !(/[\s·]/.test(s) || s.replace(/[^A-Z]/g, '').length > 4) ? s
+  : s.replace(/[A-Z][A-Z'’]*/g, w => KEEP_CAPS.has(w) ? w : w[0] + w.slice(1).toLowerCase());
+const _kids = c => typeof c === 'string' ? _recase(c) : Array.isArray(c) ? c.map(_kids) : c;
+const _make = window.I18N && I18N.lang !== 'en' ? I18N.h : React.createElement;
+const html = htm.bind((type, props, ...kids) => type === 'text' || type === 'tspan' ? _make(type, props, ...kids) : _make(type, props, ...kids.map(_kids)));
 
 const _css = new Map(); // S() cache (cleared when the theme changes)
 // Light / dark appearance. THEME.pref is 'system', 'light' or 'dark' (saved on this device); THEME.dark is what's showing.
@@ -10,7 +17,7 @@ const THEME = { pref: (() => { try { return localStorage.getItem('nycList.theme'
 const _mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const applyTheme = () => { THEME.dark = THEME.pref === 'dark' || (THEME.pref === 'system' && !!(_mq && _mq.matches));
   document.documentElement.setAttribute('data-theme', THEME.dark ? 'dark' : 'light');
-  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', THEME.dark ? '#0B0E1A' : '#F2F2F7');
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', THEME.dark ? '#0B0E1A' : '#F7F7F8');
   try { window.NYCNative && NYCNative.statusBar && NYCNative.statusBar(THEME.dark); } catch (e) {} _css.clear(); };
 applyTheme();
 const _themeSubs = new Set();
@@ -20,7 +27,7 @@ window.setThemePref = pref => { THEME.pref = pref; try { localStorage.setItem('n
 if (_mq) { const onSys = () => { if (THEME.pref === 'system') { applyTheme(); _themeSubs.forEach(f => f()); } };
   _mq.addEventListener ? _mq.addEventListener('change', onSys) : _mq.addListener && _mq.addListener(onSys); }
 const DK_TEXT = { '#10183f': '#EEF0FA', '#4a5275': '#A3A9C6', '#3c4466': '#C9CDE2', '#6a7090': '#9CA2C0', '#8a8fa8': '#8E94B2', '#1b3db8': '#8FA6FF' };
-const DK_FILL = { '#ffffff': '#1C2033', '#fff3df': '#0B0E1A', '#f2f2f7': '#0B0E1A', '#10183f': '#2E3C96', '#ffe2df': 'rgba(232,36,44,.2)', '#f2efe9': '#1A1F3A' };
+const DK_FILL = { '#ffffff': '#1C2033', '#fff3df': '#0B0E1A', '#f7f7f8': '#0B0E1A', '#10183f': '#2E3C96', '#ffe2df': 'rgba(232,36,44,.2)', '#f2efe9': '#1A1F3A' };
 const rgbaRe = /rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g;
 const darkVal = (k, v) => {
   if (typeof v !== 'string') return v;
@@ -50,8 +57,10 @@ const island = o => {
   if (o.fontStretch) delete o.fontStretch;
   if (o.fontFamily && /mono/i.test(o.fontFamily)) { o.fontFamily = 'inherit'; o.fontVariantNumeric = 'tabular-nums'; }
   if (o.letterSpacing && /^-[\d.]+px$/.test(o.letterSpacing) && parseFloat(o.letterSpacing) < -1.2) o.letterSpacing = '-.03em';
+  // Swiss pass: no tracked-out small labels. Positive tracking goes back to the face's own spacing.
+  if (o.letterSpacing && /^[\d.]+(px|em)$/.test(o.letterSpacing) && parseFloat(o.letterSpacing) > (/em$/.test(o.letterSpacing) ? .02 : .3)) o.letterSpacing = '0';
   for (const k of ['background', 'backgroundColor', 'backgroundImage', 'borderColor', 'boxShadow', 'color']) if (typeof o[k] === 'string')
-    o[k] = o[k].replace(/#FFF3DF\b/gi, '#F2F2F7').replace(/rgba\(\s*255\s*,\s*243\s*,\s*223\s*,/g, 'rgba(242,242,247,');
+    o[k] = o[k].replace(/#FFF3DF\b/gi, '#F7F7F8').replace(/rgba\(\s*255\s*,\s*243\s*,\s*223\s*,/g, 'rgba(247,247,248,');
 };
 // Inline CSS strings -> React style objects (cached).
 const S = str => {
@@ -78,12 +87,14 @@ const B = n => `calc(var(--sb) + ${n}px)`;
 
 // Glass: frosted panels over the map. GL for floating controls, GL2 for cards and sheets.
 const GL = 'background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);border:.5px solid rgba(255,255,255,.75);box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),0 8px 24px rgba(16,24,63,.12),0 1px 3px rgba(16,24,63,.06)';
-const GL2 = 'background:rgba(246,246,250,.88);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);border:.5px solid rgba(255,255,255,.85);box-shadow:0 -6px 30px rgba(16,24,63,.14),inset 0 .5px 0 #fff';
+// Swiss pass: sheets sit on a 1px hairline grid (24px), the one texture in the app, like the street grid under a transit map.
+const GRID = 'background-image:linear-gradient(rgba(16,24,63,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(16,24,63,.045) 1px,transparent 1px);background-size:24px 24px';
+const GL2 = 'background:#F7F7F8;'+GRID+';border:0;border-top:1px solid rgba(16,24,63,.1);box-shadow:0 -10px 30px rgba(16,24,63,.10)';
 // Tab bar: the clear deep glass from the design's Round 2, and its light glass + button.
 const GLX = 'background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(20px) saturate(200%);backdrop-filter:blur(20px) saturate(200%);border:.5px solid rgba(255,255,255,.6);box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 10px 28px rgba(16,24,63,.16)';
 const GLX_LIGHT = 'background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.7));-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1.5px 0 #fff,0 18px 40px rgba(16,24,63,.25)';
-const TILE = 'background:rgba(255,255,255,.92);border:0;box-shadow:0 1px 2px rgba(16,24,63,.06)';
-const ROW = 'background:rgba(255,255,255,.94);border:0;box-shadow:0 1px 2px rgba(16,24,63,.06)';
+const TILE = 'background:#FFFFFF;border:1px solid rgba(16,24,63,.08);box-shadow:none';
+const ROW = 'background:#FFFFFF;border:1px solid rgba(16,24,63,.08);box-shadow:none';
 // A category's line icon (see CAT_ICON in logic.js), or its emoji when it has none.
 const icoCol = c => THEME.dark && typeof c === 'string' && DK_TEXT[c.toLowerCase()] ? DK_TEXT[c.toLowerCase()] : c;
 const CatIcon = (em, px, col0) => { const col = icoCol(col0); return CAT_ICON[em]
@@ -100,6 +111,11 @@ const inkOf = c => { const k = String(c || '').toLowerCase();
 const tintOf = c => /^#[0-9a-f]{6}$/i.test(c || '') ? (THEME.dark && lum(c) < .35 ? 'rgba(255,255,255,.1)' : c + (THEME.dark ? '38' : '1F')) : 'rgba(16,24,63,.08)';
 const THUMB_UP = 'M7 11v9H4v-9z M7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 6.5a2 2 0 0 1-2 1.7H7', THUMB_DOWN = 'M7 13V4H4v9z M7 13l4 8a2 2 0 0 0 2-2v-4h5.5a2 2 0 0 0 2-2.3l-1.2-6.5a2 2 0 0 0-2-1.7H7', NOTE_I = 'M5 4h14v12H9l-4 4z';
 const BACK = 'M15 5l-7 7 7 7', ARROW_NE = 'M7 17L17 7M9 7h8v8';
+// Drawn icons in place of text glyphs (✕ ✓ ★ 📅 🚶 ≡).
+const X_D = 'M6 6l12 12M18 6L6 18', CHECK_D = 'M5 12.5l4.5 4.5L19 7', CAL_D = 'M4.5 6.5h15v13h-15z M4.5 10.5h15 M8.5 4v4 M15.5 4v4',
+  WALK_D = 'M13 3.6a1.6 1.6 0 1 0 .01 0 M9.5 21l2.2-6.5 2.8 2.8V21 M8.5 12.5l1.5-4.5 4 1 2 3 M11.7 14.5L10 9', DOWN_D = 'M12 5v14M6.5 13.5L12 19l5.5-5.5',
+  HOME_D = 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-5h4v5', GRIP_D = 'M5 8h14M5 12h14M5 16h14', BAGEL_D = 'M12 4.5a7.5 5.5 0 1 0 .01 0 M12 8.5a3 2 0 1 0 .01 0', CITY_D = 'M4 20V9l5-3v14 M9 20V4h6v16 M15 20v-9l5 2v7 M3 20h18', CAR_D = 'M5 16.5V12l2-5h10l2 5v4.5 M5 12h14 M4 16.5h16 M7.5 19v-2.5 M16.5 19v-2.5';
+const XI = (px, col) => html`<span aria-hidden="true" style=${S('display:flex;align-items:center;justify-content:center')}>${Ico(X_D, px || 15, col, 2.4)}</span>`;
 const MONO = 'font-family:var(--mono)';
 const Grab = () => html`<div aria-hidden="true" style=${S('align-self:center;width:40px;height:5px;border-radius:3px;background:rgba(16,24,63,.2);flex:none')}></div>`;
 
@@ -195,7 +211,7 @@ function MapScreen(v) {
     <div role="dialog" aria-label="Map Layers" class="lg" style=${S(`position:absolute;right:76px;bottom:${B(v.nearest ? 232 : 150)};z-index:700;width:236px;${GL};border-radius:26px;padding:8px;display:flex;flex-direction:column;gap:4px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px')}>
         <span style=${S('font-weight:900;font-style:italic;font-size:17px')}>Map Layers</span>
-        <button onClick=${v.closeLayers} aria-label="Close" style=${S('width:30px;height:30px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>✕</button>
+        <button onClick=${v.closeLayers} aria-label="Close" style=${S('width:30px;height:30px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button>
       </div>
       ${v.layerRows.map(r => html`
       <button key=${r.key} onClick=${r.onClick} role="switch" aria-checked=${r.on} style=${S(`display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border-radius:18px;border:0;background:${r.on ? 'rgba(255,255,255,.85)' : 'transparent'};color:#10183F;text-align:left;cursor:pointer;box-shadow:${r.on ? '0 4px 12px rgba(16,24,63,.1)' : 'none'}`)}>
@@ -218,7 +234,7 @@ function MapScreen(v) {
     ${v.locFailOpen && html`
     <div class="lg" style=${S(`position:absolute;left:8px;right:8px;bottom:${B(108)};z-index:960;${GL2};border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:10px`)}>
       <div style=${S('display:flex;justify-content:space-between;align-items:flex-start;gap:10px')}><div style=${S('font-weight:900;font-style:italic;font-size:20px;color:#1B3DB8;line-height:1.1')}>Can't Find You Yet</div>
-        <button onClick=${v.closeLocFail} aria-label="Close" style=${S('flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>✕</button></div>
+        <button onClick=${v.closeLocFail} aria-label="Close" style=${S('flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button></div>
       <div style=${S('font-size:13px;line-height:1.4;color:#3C4466')}>${v.locFailMsg}</div>
       <div style=${S('display:grid;grid-template-columns:1fr 1fr;gap:8px')}>
         <button onClick=${v.locateMe} style=${S('height:42px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-weight:800;font-size:13px;cursor:pointer')}>Try Again</button>
@@ -248,7 +264,7 @@ function DeckStamp(p, kind) {
   <span aria-hidden="true" style=${S(`position:absolute;top:50%;${plan ? 'left:34px' : 'right:34px'};transform:translateY(-50%) translateX(${(plan ? -1 : 1) * 24 * (1 - p)}px);opacity:${p};display:flex;flex-direction:column;align-items:${plan ? 'flex-start' : 'flex-end'};gap:6px;color:#fff;pointer-events:none`)}>
     ${Ico(icon, 40, '#fff', 3)}
     <span style=${S('font-size:30px;font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1')}>${plan ? 'Plan' : 'Skip'}</span>
-    <span style=${S(`${MONO};font-size:10px;font-weight:800;letter-spacing:1.6px;opacity:.9`)}>${armed ? 'LET GO ✓' : plan ? 'ADD TO TODAY' : 'NOT TODAY'}</span>
+    <span style=${S(`${MONO};font-size:10px;font-weight:800;letter-spacing:1.6px;opacity:.9`)}>${armed ? 'Let Go' : plan ? 'Add To Today' : 'Not Today'}</span>
   </span>`;
 }
 
@@ -267,7 +283,7 @@ function DeckCard(c, i, v) {
       ${Photo(c.img, c.bold + ' ' + c.light)}
       ${front && html`
       <span class="lg" style=${S(`position:absolute;left:10px;top:10px;${GLX};height:26px;padding:0 9px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;color:#10183F;background:rgba(255,255,255,.55)`)}>${c.idx} / ${v.deckTotal}</span>
-      ${(c.inPlan || c.visited) && html`<span style=${S(`position:absolute;right:10px;top:10px;height:26px;padding:0 9px;border-radius:999px;display:flex;align-items:center;gap:4px;${MONO};font-size:10.5px;font-weight:700;background:rgba(255,255,255,.85);color:${c.inPlan ? '#1B3DB8' : '#1F9D6B'}`)}>${c.inPlan ? 'IN PLAN ✓' : 'BEEN HERE ✓'}</span>`}
+      ${(c.inPlan || c.visited) && html`<span style=${S(`position:absolute;right:10px;top:10px;height:26px;padding:0 9px;border-radius:999px;display:flex;align-items:center;gap:4px;${MONO};font-size:10.5px;font-weight:700;background:rgba(255,255,255,.85);color:${c.inPlan ? '#1B3DB8' : '#1F9D6B'}`)}>${c.inPlan ? 'In Plan' : 'Been Here'}</span>`}
       ${DeckStamp(Math.max(0, Math.min(1, (dx - 20) / 70)) + (v.deckFly === 'right' ? 1 : 0), 'plan')}
       ${DeckStamp(Math.max(0, Math.min(1, (-dx - 20) / 70)) + (v.deckFly === 'left' ? 1 : 0), 'skip')}`}
     </div>
@@ -302,7 +318,7 @@ function FeedCard(f, i, v) {
   const fly = front && v.deckFly ? (v.deckFly === 'right' ? 'translateX(130%) rotate(22deg)' : 'translateX(-130%) rotate(-22deg)') : '';
   const tf = front ? (fly || `translateX(${dx}px) rotate(${dx / 16}deg)`) : i === 1 ? 'rotate(3deg) translateY(10px) scale(.96)' : 'rotate(-3deg) translateY(18px) scale(.92)';
   const still = front && dx !== 0 && !v.deckFly, g = v.deckGrab;
-  const meta = [f.tag, f.away].filter(Boolean).join(' · ').toUpperCase();
+  const meta = [f.tag, f.away].filter(Boolean).join(' · ');
   return html`
   <div key=${f.id} onPointerDown=${front ? g.onDown : null} onPointerMove=${front ? g.onMove : null} onPointerUp=${front ? () => v.deckUp(f.id) : null} onPointerCancel=${front ? g.onCancel : null}
     aria-hidden=${front ? null : 'true'}
@@ -313,7 +329,7 @@ function FeedCard(f, i, v) {
       ${Photo(f.img, front ? f.bold + ' ' + f.light : '')}
       ${front && html`
       <span style=${S(`position:absolute;left:10px;top:10px;height:26px;padding:0 10px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;color:#10183F;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${f.idx}</span>
-      ${(f.inPlan || f.visited) && html`<span style=${S(`position:absolute;right:10px;top:10px;height:26px;padding:0 10px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;background:rgba(255,255,255,.88);color:${f.inPlan ? '#1B3DB8' : '#1F9D6B'}`)}>${f.inPlan ? 'IN PLAN ✓' : 'BEEN HERE ✓'}</span>`}
+      ${(f.inPlan || f.visited) && html`<span style=${S(`position:absolute;right:10px;top:10px;height:26px;padding:0 10px;border-radius:999px;display:flex;align-items:center;${MONO};font-size:10.5px;font-weight:700;background:rgba(255,255,255,.88);color:${f.inPlan ? '#1B3DB8' : '#1F9D6B'}`)}>${f.inPlan ? 'In Plan' : 'Been Here'}</span>`}
       ${DeckStamp(Math.max(0, Math.min(1, (dx - 20) / 70)) + (v.deckFly === 'right' ? 1 : 0), 'plan')}
       ${DeckStamp(Math.max(0, Math.min(1, (-dx - 20) / 70)) + (v.deckFly === 'left' ? 1 : 0), 'skip')}`}
     </div>
@@ -322,7 +338,7 @@ function FeedCard(f, i, v) {
         <div style=${S('font-size:22px;letter-spacing:-.7px;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><span style=${S('font-weight:900;font-style:italic')}>${f.bold}</span> <span style=${S('font-weight:200')}>${f.light}</span></div>
         <div style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:#4A5275;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${meta}</div>
         ${(f.why || f.hours) && html`<div style=${S('font-size:12.5px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (f.why ? FD('#7A4FD6', '#D9C8FF') : f.hoursCol))}>${f.why || f.hours}</div>`}
-        ${(f.ev || f.friend || f.dish) && html`<div style=${S(`font-size:12.5px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${f.ev ? '#E5402B' : f.friend ? '#1B3DB8' : '#10183F'}`)}>${f.ev ? '📅 ' + f.ev.name + ' · ' + f.ev.rel : f.friend ? '★ ' + f.friend.score + ' From ' + f.friend.who : '⭐ ' + f.dish}</div>`}
+        ${(f.ev || f.friend || f.dish) && html`<div style=${S(`font-size:12.5px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${f.ev ? '#E5402B' : f.friend ? '#1B3DB8' : '#10183F'}`)}>${f.ev ? f.ev.name + ' · ' + f.ev.rel : f.friend ? f.friend.score + ' From ' + f.friend.who : f.dish}</div>`}
       </div>
       ${front && html`
       <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckSkip} aria-label="Skip" style=${S(`width:46px;height:46px;flex:none;border-radius:50%;border:0;background:${FD('rgba(232,36,44,.12)', 'rgba(232,36,44,.18)')};color:${FD('#D21F27', '#FF8A8F')};display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M6 6l12 12M18 6L6 18', 18, 'currentColor', 2.8)}</button>
@@ -341,8 +357,8 @@ function FeedStrip(v) {
   return html`
   <div style=${S(`flex:none;display:flex;flex-direction:column;gap:8px;visibility:${v.hasSel ? 'hidden' : 'visible'}`)}>
     <div style=${S('display:flex;justify-content:space-between;gap:8px;padding:0 4px')}>
-      ${mono('ALL ' + v.feedItems.length + ' · TAP ONE TO JUMP', '#6A7090')}
-      ${mono('← SKIP · PLAN →', '#6A7090')}
+      ${mono('All ' + v.feedItems.length + ' · Tap One To Jump', '#6A7090')}
+      ${mono('Left To Skip · Right To Plan', '#6A7090')}
     </div>
     <div class="noscroll" style=${S('display:flex;gap:7px;overflow-x:auto;padding:5px;margin:-5px')}>
       ${items.map((f, i) => html`
@@ -369,7 +385,7 @@ function FeedScreen(v, endCard, pill) {
       <label style=${S(`flex:none;height:50px;border-radius:999px;${FEED_GL};display:flex;align-items:center;gap:10px;padding:0 5px 0 16px;box-sizing:border-box`)}>
         ${Ico(SPARK, 18, FD('#7A4FD6', '#C9B6FF'), 2)}
         <input value=${v.exQuery} onInput=${v.onExQuery} onKeyDown=${e => { if (e.key === 'Enter' && v.showVibe) v.runVibe(); }} placeholder="Ask Spotted Anything…" aria-label="Search Or Describe A Vibe" enterkeyhint="search" style=${S(`flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:${FEED_INK};outline:none`)}/>
-        ${v.exQuery && html`<button onClick=${v.clearExQuery} aria-label="Clear Search" style=${S('width:30px;height:30px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>✕</button>`}
+        ${v.exQuery && html`<button onClick=${v.clearExQuery} aria-label="Clear Search" style=${S('width:30px;height:30px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button>`}
         <button onClick=${v.openFeedSearch} aria-label=${'Filters' + (v.feedFilterN ? ', ' + v.feedFilterN + ' On' : '')} style=${S(`position:relative;width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:${FD('#1B3DB8', '#FFC425')};display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>
           ${Ico(SLIDERS, 18, 'currentColor', 2.2)}
           ${v.feedFilterN > 0 && html`<span style=${S(`position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#FF6B1A;color:#FFFFFF;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid ${FEED_BG()}`)}>${v.feedFilterN}</span>`}
@@ -377,12 +393,12 @@ function FeedScreen(v, endCard, pill) {
       </label>
       ${(v.showVibe || v.vibeBusy) && html`
       <button onClick=${v.runVibe} disabled=${v.vibeBusy} class=${v.vibeBusy ? 'ai-busy' : ''} style=${S('flex:none;align-self:flex-start;max-width:100%;height:36px;padding:0 15px;border-radius:999px;border:0;background:linear-gradient(120deg,#1B3DB8,#7A4FD6);color:#FFFFFF;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:7px;margin-top:-4px')}>
-        <span aria-hidden="true">✨</span><span style=${S('white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.vibeBusy ? 'Reading Your Spots…' : 'Vibe Search: “' + v.vibeQ + '”'}</span>
+        ${Ico(SPARK, 15, '#1B3DB8', 1.8)}<span style=${S('white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.vibeBusy ? 'Reading Your Spots…' : 'Vibe Search: “' + v.vibeQ + '”'}</span>
       </button>`}
       ${v.vibeMsg && html`<div style=${S(`flex:none;padding:0 4px;font-size:13px;font-weight:700;color:${FD('#D21F27', '#FF8A8F')}`)}>${Lines(v.vibeMsg)}</div>`}
       <div style=${S('flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 4px;margin-top:-4px')}>
         <span style=${S(`min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:${v.vibeOn ? FD('#7A4FD6', '#C9B6FF') : '#4A5275'}`)}>${v.feedCount}</span>
-        ${v.vibeOn ? link('BACK TO KEYWORDS', v.clearVibe) : v.exCount > 0 && link('SEE ALL', v.showResults)}
+        ${v.vibeOn ? link('Back To Keywords', v.clearVibe) : v.exCount > 0 && link('See All', v.showResults)}
       </div>
       <div style=${S('position:relative;flex:1;min-height:0')}>
         ${cards.map((f, i) => FeedCard(f, i, v)).reverse()}
@@ -403,11 +419,11 @@ function FeedSearch(v, mono) {
     <div class="lg noscroll" style=${S(`position:absolute;left:12px;right:12px;top:${T(52)};max-height:calc(100% - ${T(52)} - ${B(110)});overflow-y:auto;${GL};border-radius:30px;padding:14px;display:flex;flex-direction:column;gap:12px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0')}>
         <div style=${S('font-size:24px;letter-spacing:-.7px')}><span style=${S('font-weight:900;font-style:italic')}>Filter</span> <span style=${S('font-weight:200')}>Your Spots</span></div>
-        <button onClick=${v.closeExFilters} aria-label="Close Filters" style=${S('width:36px;height:36px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.08);color:#10183F;font-weight:800;cursor:pointer')}>✕</button>
+        <button onClick=${v.closeExFilters} aria-label="Close Filters" style=${S('width:36px;height:36px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.08);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button>
       </div>
-      ${[['WHEN', v.feedWhenChips, null], ['CATEGORY', v.feedCatChips, v.clearCatsLabel && v.clearCats]].map(([t, chips, clr]) => chips.length > 0 && html`
+      ${[['When', v.feedWhenChips, null], ['Category', v.feedCatChips, v.clearCatsLabel && v.clearCats]].map(([t, chips, clr]) => chips.length > 0 && html`
       <div key=${t} style=${S('display:flex;flex-direction:column;gap:7px')}>
-        <div style=${S('display:flex;justify-content:space-between')}>${mono(t)}${clr && html`<button onClick=${clr} style=${S(`border:0;background:none;padding:0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;color:#1B3DB8`)}>CLEAR</button>`}</div>
+        <div style=${S('display:flex;justify-content:space-between')}>${mono(t)}${clr && html`<button onClick=${clr} style=${S(`border:0;background:none;padding:0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;color:#1B3DB8`)}>Clear</button>`}</div>
         <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
           ${chips.map(c => html`<button key=${c.key} onClick=${c.onClick} aria-pressed=${c.on} style=${S(`height:36px;padding:0 13px;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:7px;border:${c.on ? '0' : '1px solid rgba(16,24,63,.12)'};background:${c.on ? '#10183F' : 'rgba(255,255,255,.6)'};color:${c.on ? '#FFFFFF' : '#10183F'}`)}>
             ${c.col ? html`<span style=${S(`width:9px;height:9px;flex:none;border-radius:50%;background:${c.col}`)}></span>` : ''}${c.label}${c.n != null && html`<span style=${S(`${MONO};font-size:10px;font-weight:700;opacity:.65`)}>${c.n}</span>`}</button>`)}
@@ -415,17 +431,17 @@ function FeedSearch(v, mono) {
       </div>`)}
       ${v.exShowPrice && html`
       <div style=${S('display:flex;flex-direction:column;gap:7px')}>
-        <div style=${S('display:flex;justify-content:space-between')}>${mono('PRICE · RESTAURANTS')}${v.clearPricesLabel && html`<button onClick=${v.clearPrices} style=${S(`border:0;background:none;padding:0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;color:#1B3DB8`)}>CLEAR</button>`}</div>
+        <div style=${S('display:flex;justify-content:space-between')}>${mono('Price · Restaurants')}${v.clearPricesLabel && html`<button onClick=${v.clearPrices} style=${S(`border:0;background:none;padding:0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;color:#1B3DB8`)}>Clear</button>`}</div>
         <div style=${S('display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.06)')}>
           ${v.exPriceChips.map((p, i) => html`<button key=${i} onClick=${p.onClick} aria-pressed=${p.on} style=${S(`height:38px;border-radius:999px;border:0;cursor:pointer;font-weight:800;font-size:14px;background:${p.on ? '#10183F' : 'transparent'};color:${p.on ? '#FFC425' : '#10183F'}`)}>${p.label}</button>`)}
         </div>
       </div>`}
       ${v.exBoroughs.length > 0 && html`
       <div style=${S('display:flex;flex-direction:column;gap:7px')}>
-        <div style=${S('display:flex;justify-content:space-between')}>${mono('NEIGHBORHOODS')}${v.clearAreasLabel && html`<button onClick=${v.clearAreas} style=${S(`border:0;background:none;padding:0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;color:#1B3DB8`)}>CLEAR</button>`}</div>
+        <div style=${S('display:flex;justify-content:space-between')}>${mono('Neighborhoods')}${v.clearAreasLabel && html`<button onClick=${v.clearAreas} style=${S(`border:0;background:none;padding:0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;color:#1B3DB8`)}>Clear</button>`}</div>
         ${v.exBoroughs.map((b, i) => html`
         <div key=${i} style=${S('display:flex;flex-wrap:wrap;gap:6px;align-items:center')}>
-          ${html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:#E8242C;margin-right:2px`)}>${b.name.toUpperCase()}</span>`}
+          ${html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:#E8242C;margin-right:2px`)}>${b.name}</span>`}
           ${b.areas.map((a, j) => html`<button key=${j} onClick=${a.onClick} aria-pressed=${a.on} style=${S(`height:32px;padding:0 11px;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:700;opacity:${a.op};border:${a.on ? '0' : '1px solid rgba(16,24,63,.12)'};background:${a.on ? '#1B3DB8' : 'rgba(255,255,255,.6)'};color:${a.on ? '#FFFFFF' : '#10183F'}`)}>${a.name}</button>`)}
         </div>`)}
       </div>`}
@@ -453,7 +469,7 @@ function ExploreScreen(v) {
     <div style=${S(`position:absolute;inset:0;display:${v.exResDisplay};flex-direction:column`)}>
       <div class="lg" style=${S(`flex:none;margin:${T(52)} 16px 0;${GL};border-radius:28px;padding:12px;display:flex;flex-direction:column;gap:10px;z-index:5`)}>
         <div style=${S('display:flex;justify-content:space-between;gap:8px')}>
-          <button onClick=${v.backToPick} style=${S('border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:13px;height:34px;padding:0 14px;border-radius:999px;cursor:pointer')}>← Deck</button>
+          <button onClick=${v.backToPick} style=${S('border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:13px;height:34px;padding:0 14px;border-radius:999px;cursor:pointer')}>${Ico(BACK, 14)}Deck</button>
           <button onClick=${v.addAllToPlan} style=${S('border:0;background:#10183F;color:#FFC425;font-weight:800;font-size:13px;height:34px;padding:0 14px;border-radius:999px;cursor:pointer')}>+ Add All To Plan</button>
         </div>
         <div style=${S('padding:0 4px')}>
@@ -505,7 +521,7 @@ function PlanScreen(v) {
   const startLbl = (v.planStartChips.find(c => c.bg !== '#fff') || {}).label || 'Start';
   const small = (label, on, d, op, extra) => html`<button onClick=${on} aria-label=${label} style=${S(`width:32px;height:30px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:${op == null ? 1 : op};${extra || ''}`)}>${Ico(d, 14, 'currentColor', 2.6)}</button>`;
   const legLine = (bullets, walk, txt, open) => html`<button onClick=${open} disabled=${!open} style=${S(`align-self:flex-start;border:0;background:none;padding:0;display:flex;align-items:center;gap:6px;color:#1B3DB8;cursor:${open ? 'pointer' : 'default'};min-height:22px`)}>
-    ${walk ? html`<span aria-hidden="true" style=${S('font-size:13px')}>🚶</span>` : html`<span style=${S('display:flex;gap:3px')}>${bullets.map(Bul)}</span>`}${mono(txt + (open ? ' · MAPS ↗' : ''), '#1B3DB8', 'font-size:9.5px')}</button>`;
+    ${walk ? Ico(WALK_D, 14, '#1B3DB8') : html`<span style=${S('display:flex;gap:3px')}>${bullets.map(Bul)}</span>`}${mono(txt + (open ? ' · Maps' : ''), '#1B3DB8', 'font-size:9.5px')}</button>`;
   const card = (key, body, extra) => html`<div key=${key} class="lg" style=${S(`${GL};flex:none;width:252px;scroll-snap-align:center;border-radius:26px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;${extra || ''}`)}>${body}</div>`;
   return html`
   <div data-screen-label="Plan" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.planDisplay}`)}>
@@ -514,12 +530,12 @@ function PlanScreen(v) {
       <div class="lg" style=${S(`${GL};min-height:56px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 20px`)}>
         ${v.planHas ? html`<span style=${S('display:flex;align-items:baseline;white-space:nowrap')}>${v.planHr > 0 && html`<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planHr}</span><span style=${S('font-size:13px;font-weight:300;margin:0 5px 0 2px')}>hr</span>`}<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planMin}</span><span style=${S('font-size:13px;font-weight:300;margin-left:2px')}>min</span></span>
           <span aria-hidden="true" style=${S('width:1px;height:26px;background:rgba(16,24,63,.15);flex:none')}></span>
-          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(`${v.planStopsN} ${v.planStopsN === 1 ? 'STOP' : 'STOPS'} · ${v.planRide > 0 ? v.planRide + ' RIDE' : 'ALL WALK'}`, '#10183F', 'font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}${mono(`${v.planEndLabel === 'Back Home' ? 'HOME' : 'DONE'} ${v.endClock}`, '#4A5275', 'font-size:9.5px;white-space:nowrap')}</span>`
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(`${v.planStopsN} ${v.planStopsN === 1 ? 'Stop' : 'Stops'} · ${v.planRide > 0 ? v.planRide + ' Ride' : 'All Walk'}`, '#10183F', 'font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}${mono(`${v.planEndLabel === 'Back Home' ? 'Home' : 'Done'} ${v.endClock}`, '#4A5275', 'font-size:9.5px;white-space:nowrap')}</span>`
         : html`<span style=${S('flex:1;font-size:21px;font-weight:900;font-style:italic;letter-spacing:-.5px;white-space:nowrap')}>Plan <span style=${S('font-weight:200;font-style:normal')}>A Day</span></span>`}
         <button onClick=${v.togglePlanStart} aria-expanded=${v.planStartOpen} aria-label=${'Start From: ' + startLbl} style=${S('flex:none;height:40px;max-width:130px;padding:0 12px 0 14px;border-radius:999px;border:0;background:#10183F;color:#FFC425;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px')}>${startLbl.replace(/ \(Set It\)$/, '')}${Ico('M6 9l6 6 6-6', 13, 'currentColor', 2.8)}</button>
       </div>
       ${v.planStartOpen && html`<div class="lg" style=${S(`${GL};border-radius:24px;padding:12px;display:flex;flex-direction:column;gap:10px`)}>
-        ${mono('START FROM')}
+        ${mono('Start From')}
         <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.7)')}>
           ${v.planStartChips.map((c, i) => html`<button key=${i} onClick=${c.onClick} aria-pressed=${c.bg !== '#fff'} style=${S(`height:34px;padding:0 6px;border-radius:999px;border:0;background:${c.bg !== '#fff' ? '#10183F' : 'transparent'};color:${c.bg !== '#fff' ? '#FFC425' : '#10183F'};font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${c.label}</button>`)}
         </div>
@@ -546,13 +562,13 @@ function PlanScreen(v) {
             <div style=${S('font-size:13px;color:#4A5275;line-height:1.4')}>Tap + to add spots, or “+ Plan” on any place.</div>
             <button onClick=${v.openPicker} style=${S('align-self:flex-start;height:40px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer')}>+ Add Spots</button>`, 'width:calc(100% - 0px)') : html`
           ${v.planRows.map((p, i) => card(p.id, html`
-            ${p.hasLeg && legLine(p.legBullets, p.legWalk, p.legText.replace(/^(Subway|Walk|Drive) · ~/, '').replace(/ · .*$/, '').toUpperCase() + (p.legWalk ? ' WALK' : ''), p.legOpen)}
+            ${p.hasLeg && legLine(p.legBullets, p.legWalk, p.legText.replace(/^(Subway|Walk|Drive) · ~/, '').replace(/ · .*$/, '') + (p.legWalk ? ' Walk' : ''), p.legOpen)}
             <button onClick=${p.onClick} style=${S('border:0;background:none;padding:0;display:flex;align-items:center;gap:10px;text-align:left;color:#10183F;cursor:pointer;min-width:0')}>
               <span style=${S('position:relative;flex:none')}><span style=${S(`position:relative;overflow:hidden;width:46px;height:46px;border-radius:14px;background:${p.catBg};color:${p.catFg};display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 1px rgba(255,255,255,.35)`)}>${CatIcon(p.catEmoji, 20, p.catFg)}${Photo(p.img)}</span><span style=${S(`position:absolute;top:-5px;left:-5px;width:21px;height:21px;border-radius:50%;background:#10183F;color:#FFC425;border:2px solid #FFFFFF;${MONO};font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center`)}>${p.num}</span></span>
               <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(p.time, i === 0 ? inkOf('#FF6B1A') : '#4A5275', 'font-size:10px')}<span style=${S('font-size:16px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</span></span>
             </button>
             <div style=${S('display:flex;align-items:center;gap:6px;min-width:0')}>
-              ${mono(p.area.toUpperCase(), '#4A5275', 'font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1')}
+              ${mono(p.area, '#4A5275', 'font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1')}
               <button onClick=${p.cycleStay} aria-label=${'Stay ' + p.stayLbl.toLowerCase() + ', tap to change'} style=${S(`flex:none;height:26px;padding:0 9px;border-radius:999px;border:0;background:rgba(255,196,37,.55);color:#10183F;${MONO};font-size:9.5px;font-weight:700;cursor:pointer`)}>${p.stayLbl}</button>
             </div>
             <div style=${S('display:flex;gap:6px;align-items:center')}>
@@ -561,10 +577,10 @@ function PlanScreen(v) {
               ${small('Remove ' + p.name, p.remove, 'M6 6l12 12M18 6L6 18', 1, 'background:#FFE2DF;color:#E8242C')}
             </div>`))}
           ${card('end', html`
-            ${v.planBack && legLine(v.planBack.bullets, v.planBack.walk, v.planBack.min.toUpperCase() + (v.planBack.walk ? ' WALK' : ''), null)}
+            ${v.planBack && legLine(v.planBack.bullets, v.planBack.walk, v.planBack.min + (v.planBack.walk ? ' Walk' : ''), null)}
             ${mono(v.endClock, '#4A5275', 'font-size:10px')}
             <div style=${S('font-size:16px;font-weight:900')}>${v.planEndLabel}</div>
-            ${mono('TIMES ARE ESTIMATES · TAP A LEG FOR LIVE TIMES', '#6A7090', 'font-size:9px;letter-spacing:.4px;line-height:1.5')}
+            ${mono('Times Are Estimates · Tap A Leg For Live Times', '#6A7090', 'font-size:9px;letter-spacing:.4px;line-height:1.5')}
             <button onClick=${v.clearPlan} style=${S('align-self:flex-start;height:32px;padding:0 14px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12.5px;cursor:pointer')}>Clear Plan</button>`, 'width:180px;justify-content:center')}`}
         </div>`
       : html`
@@ -675,26 +691,26 @@ function PlaceCard(v) {
         ${!sel.ownPhoto && html`<span style=${S('font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)')}>Photo From Google Maps</span>`}
         <span style=${S('flex:1')}></span>
         <label class=${sel.photoBusy ? 'ai-busy lg' : 'lg'} style=${S(`position:relative;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;${GL};color:#10183F;font-size:12px;font-weight:800;cursor:pointer`)}>${sel.photoBusy ? 'Saving…' : sel.ownPhoto ? 'Change Photo' : 'Use My Photo'}<input type="file" accept="image/*" onChange=${sel.onPhoto} disabled=${sel.photoBusy} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
-        ${sel.ownPhoto && !sel.photoBusy && html`<button class="lg" onClick=${sel.removePhoto} aria-label="Remove Photo" style=${S(`width:32px;height:32px;border-radius:50%;${GL};color:#E8242C;font-weight:800;font-size:13px;cursor:pointer`)}>✕</button>`}
+        ${sel.ownPhoto && !sel.photoBusy && html`<button class="lg" onClick=${sel.removePhoto} aria-label="Remove Photo" style=${S(`width:32px;height:32px;border-radius:50%;${GL};color:#E8242C;font-weight:800;font-size:13px;cursor:pointer`)}>${XI()}</button>`}
       </div>
     </div>`}
     <div style=${S('display:flex;flex-direction:column;gap:10px')}>
       <div style=${S('display:flex;align-items:center;gap:8px;min-width:0')}>
         <span style=${S(`flex:none;display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:999px;background:${sel.catBg};color:${sel.catFg};font-size:12px;font-weight:800`)}>${sel.catName}</span>
         <span style=${S('flex:1;min-width:0;font-size:12px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.area}${sel.srcBadge ? ' · ' + sel.srcBadge : ''}</span>
-        ${!onMap && html`<button onClick=${v.closeSel} aria-label="Close" style=${S('flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.6);color:#10183F;font-weight:800;font-size:14px;cursor:pointer')}>✕</button>`}
+        ${!onMap && html`<button onClick=${v.closeSel} aria-label="Close" style=${S('flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.6);color:#10183F;font-weight:800;font-size:14px;cursor:pointer')}>${XI()}</button>`}
       </div>
       <h1 style=${S('margin:0;font-size:32px;line-height:1.08;font-weight:700;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere')}>${sel.name}</h1>
       ${sel.hours && html`<div style=${S(`display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:${sel.hoursCol}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${sel.hoursCol};box-shadow:0 0 0 3px ${sel.hoursCol}33`)}></span>${sel.hours}</div>`}
       ${sel.friend && html`<div style=${S('display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(16,24,63,.06)')}>
-        <span style=${S('flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:#FFC425;color:#10183F;font-size:12px;font-weight:700')}>★ ${sel.friend.score}</span>
+        <span style=${S('flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:#FFC425;color:#10183F;font-size:12px;font-weight:700')}>${Ico(STAR, 12, '#10183F', 2)}${sel.friend.score}</span>
         <span style=${S('min-width:0;font-size:14px;color:#3C4466;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><b style=${S('font-weight:700;color:#10183F')}>Friends Say</b> · ${sel.friend.who}</span>
       </div>`}
       ${sel.ev && html`<div style=${S(`align-self:flex-start;max-width:100%;display:flex;align-items:center;gap:9px;padding:7px 12px 7px 9px;border-radius:16px;background:${sel.ev.over ? 'rgba(16,24,63,.07)' : tintOf('#FF6B1A')};color:#10183F`)}>
-        <span aria-hidden="true" style=${S('font-size:20px;line-height:1')}>📅</span>
+        ${Ico(CAL_D, 20, '#FFC425')}
         <span style=${S('min-width:0;display:flex;flex-direction:column;gap:1px')}>
           <span style=${S('font-size:14px;font-weight:900;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.ev.name}</span>
-          <span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.6px;color:${sel.ev.over ? '#4A5275' : inkOf('#FF6B1A')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${(sel.ev.when + ' · ' + sel.ev.rel).toUpperCase()}</span>
+          <span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.6px;color:${sel.ev.over ? '#4A5275' : inkOf('#FF6B1A')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${sel.ev.when + ' · ' + sel.ev.rel}</span>
         </span>
       </div>`}
     </div>
@@ -714,11 +730,11 @@ function PlaceCard(v) {
     <div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 2px')}>
       <span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>${'What To ' + sel.orderWord}</span>
       <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
-        ${sel.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 13px;border-radius:999px;background:rgba(255,196,37,.3);border:1px solid rgba(229,64,43,.18);color:#10183F;font-size:13.5px;font-weight:800;line-height:1.2')}>${i === 0 ? html`<span aria-hidden="true">⭐</span>` : ''}${d}</span>`)}
+        ${sel.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 13px;border-radius:999px;background:rgba(255,196,37,.3);border:1px solid rgba(229,64,43,.18);color:#10183F;font-size:13.5px;font-weight:800;line-height:1.2')}>${i === 0 ? Ico(STAR, 14, '#E5402B', 2) : ''}${d}</span>`)}
       </div>
     </div>` : !sel.orderNone && html`
     <button onClick=${v.findOrderSel} disabled=${sel.orderBusy} class=${sel.orderBusy ? 'lg ai-busy' : 'lg'} style=${S(`${GL};align-self:flex-start;height:38px;padding:0 15px 0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;color:#7A4FD6;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer`)}>
-      <span aria-hidden="true">✨</span>${sel.orderBusy ? 'Looking…' : 'Find What To ' + sel.orderWord}
+      ${Ico(SPARK, 15, '#E5402B', 1.8)}${sel.orderBusy ? 'Looking…' : 'Find What To ' + sel.orderWord}
     </button>`}
     <div style=${S('display:flex;gap:4px')}>
       ${sel.hasUrl && bubble(v.openSource, String(sel.openLabel || 'Open').replace(/^Open\s+/, ''), ARROW_NE, sel.srcBg && sel.srcBg !== '#fff' ? sel.srcBg : '#10183F')}
@@ -761,7 +777,7 @@ function Nudge(n) {
           ${n.img ? html`<img src=${n.img} alt="" style=${S('width:100%;height:100%;object-fit:cover')} onError=${e => { e.target.style.display = 'none'; }}/>` : n.em}
         </button>
         <button onClick=${n.onShow} style=${S('flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:#10183F;font-family:inherit;display:flex;flex-direction:column;gap:2px')}>
-          <span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:#FF6B1A`)}>PSST · ${n.min} MIN AWAY</span>
+          <span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:#FF6B1A`)}>Psst · ${n.min} MIN AWAY</span>
           <span style=${S('font-size:17px;font-weight:900;font-style:italic;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${n.name}</span>
           <span style=${S('font-size:12.5px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${n.line}</span>
         </button>
@@ -837,7 +853,7 @@ function ReviewSheet(v) {
   <div onClick=${r.close} style=${S('position:absolute;inset:0;z-index:1100;background:rgba(16,24,63,.32);display:flex;flex-direction:column;justify-content:flex-end')}>
     <div role="dialog" aria-modal="true" aria-label=${'Review ' + r.name} class="lg noscroll" onClick=${e => e.stopPropagation()} style=${S(`${GL2};border-bottom:0;border-radius:34px 34px 0 0;padding:18px 18px ${B(26)};display:flex;flex-direction:column;gap:14px;max-height:calc(100% - var(--st) - 40px);overflow-y:auto`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
-        <span style=${S('min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${r.mine ? 'EDIT YOUR REVIEW' : 'YOUR REVIEW'}</span><span style=${S('font-size:24px;font-weight:900;font-style:italic;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span></span>
+        <span style=${S('min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${r.mine ? 'Edit Your Review' : 'Your Review'}</span><span style=${S('font-size:24px;font-weight:900;font-style:italic;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span></span>
         <button onClick=${r.close} style=${S('flex:none;height:38px;padding:0 16px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer')}>Cancel</button>
       </div>
       <div role="radiogroup" aria-label="Your Rating" style=${S('display:flex;justify-content:center;gap:6px')}>
@@ -845,7 +861,7 @@ function ReviewSheet(v) {
       </div>
       <label for="rev-body" style=${S('position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)')}>Your Comment</label>
       <textarea id="rev-body" value=${r.body} onInput=${r.onBody} rows="4" maxlength="1000" placeholder="What did you order? Was it worth the line? Tips for the next person…" style=${S('border-radius:18px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:12px 14px;font-family:inherit;font-size:15px;line-height:1.45;color:#10183F;resize:none;outline:none')}></textarea>
-      ${img ? html`<div style=${S('position:relative;border-radius:18px;overflow:hidden')}><img src=${img} alt="Your Photo" style=${S('width:100%;max-height:220px;object-fit:cover;display:block')}/><button onClick=${r.removePhoto} aria-label="Remove Photo" style=${S('position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(16,24,63,.6);color:#FFFFFF;font-weight:800;cursor:pointer')}>✕</button></div>`
+      ${img ? html`<div style=${S('position:relative;border-radius:18px;overflow:hidden')}><img src=${img} alt="Your Photo" style=${S('width:100%;max-height:220px;object-fit:cover;display:block')}/><button onClick=${r.removePhoto} aria-label="Remove Photo" style=${S('position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(16,24,63,.6);color:#FFFFFF;font-weight:800;cursor:pointer')}>${XI()}</button></div>`
         : html`<label style=${S(`position:relative;height:52px;border-radius:18px;border:1.5px dashed rgba(16,24,63,.25);display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:800;color:${inkOf('#F45FA0')};cursor:pointer`)}>${Ico('M4 8h3l2-3h6l2 3h3v11H4z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 18, 'currentColor', 2.2)}Add A Photo<input type="file" accept="image/*" onChange=${r.onPhoto} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>`}
       ${r.msg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C')}>${r.msg}</div>`}
       <button onClick=${r.save} disabled=${r.busy} class=${r.busy ? 'ai-busy' : ''} style=${S('height:54px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:900;font-style:italic;cursor:pointer;box-shadow:0 4px 10px rgba(255,107,26,.3)')}>${r.busy ? 'Posting…' : r.mine ? 'Update Review' : 'Post Review'}</button>
@@ -898,7 +914,7 @@ function RouteSheet(v) {
             : html`<div style=${S('font-size:15px;font-weight:800;margin-top:2px')}>Pick Where You're Starting</div>`}
         </div>
         <span style=${S(`width:38px;height:38px;flex:none;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center`)}>${Ico('M6 15l6-6 6 6', 18, 'currentColor', 2.6)}</span>
-        <button onClick=${e => { e.stopPropagation(); v.closeRoute(); }} aria-label="Close" style=${S('flex:none;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>✕</button>
+        <button onClick=${e => { e.stopPropagation(); v.closeRoute(); }} aria-label="Close" style=${S('flex:none;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>${XI()}</button>
       </div>
     </div>
   </div>`;
@@ -908,7 +924,7 @@ function RouteSheet(v) {
     <div ref=${dragHandle(v.routeCollapse, null)} style=${S('flex:none;padding:4px 18px 10px;display:flex;flex-direction:column;gap:10px')}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
         <div style=${S('min-width:0')}><div style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;color:#1B3DB8;line-height:1')}>Get There</div><div style=${S('font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>To ${v.routeDest}</div></div>
-        <button onClick=${v.closeRoute} aria-label="Close" style=${S('flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>✕</button>
+        <button onClick=${v.closeRoute} aria-label="Close" style=${S('flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>${XI()}</button>
       </div>
       <div style=${S('display:flex;gap:6px;flex-wrap:wrap')}>
         ${v.originChips.map((c, i) => html`
@@ -994,9 +1010,9 @@ const Sheet = (title, close, body, closeLabel, z) => html`
   <div onClick=${close} style=${S(`position:absolute;inset:0;z-index:${z || 1050};background:rgba(16,24,63,.26);display:flex;flex-direction:column;justify-content:flex-end`)}>
     <div class="lg" onClick=${e => e.stopPropagation()} style=${S(`max-height:86%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
       ${Grab()}
-      <div style=${S('flex:none;padding:10px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px')}>
-        <div style=${S('min-width:0;font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;line-height:1.05;color:#1B3DB8')}>${title}</div>
-        <button onClick=${close} style=${S('flex:none;height:38px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>${closeLabel || 'Done'}</button>
+      <div style=${S('flex:none;margin:6px 18px 14px;padding-bottom:12px;border-bottom:1px solid rgba(16,24,63,.12);display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
+        <div style=${S('min-width:0;font-weight:700;font-size:28px;line-height:1.05;letter-spacing:-.025em;color:#10183F')}>${title}</div>
+        <button onClick=${close} style=${S('flex:none;height:44px;padding:0 2px 0 12px;margin-bottom:-10px;border:0;background:none;color:#1B3DB8;font-weight:650;font-size:16px;cursor:pointer')}>${closeLabel || 'Done'}</button>
       </div>
       <div class="noscroll" style=${S(`flex:1;min-height:0;overflow-y:auto;padding:0 16px ${B(30)};display:flex;flex-direction:column;gap:12px`)}>${body}</div>
     </div>
@@ -1034,7 +1050,7 @@ function ListsScreen(v) {
       <div role="tablist" aria-label="Filter Lists" style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.07)')}>
         ${v.listTabs.map(t => html`<button key=${t.key} role="tab" aria-selected=${t.on} onClick=${t.onClick} style=${S(`height:36px;border:0;border-radius:999px;font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap;background:${t.on ? '#FFFFFF' : 'transparent'};box-shadow:${t.on ? '0 4px 10px rgba(16,24,63,.1)' : 'none'};font-weight:${t.on ? 800 : 700};color:${t.on ? '#10183F' : '#4A5275'}`)}>${t.label}</button>`)}
       </div>`}
-      ${v.walletDragging && html`<div style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#FF6B1A;padding:0 4px`)}>DRAG TO REORDER · LET GO TO DROP</div>`}
+      ${v.walletDragging && html`<div style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#FF6B1A;padding:0 4px`)}>Drag To Reorder · Let Go To Drop</div>`}
       ${v.listsLocal && Msg('Sign In To Use Lists', 'Lists live in your account so you can share them with friends.')}
       ${v.listsMissing && Msg('One Quick Setup Step', 'Lists need their database tables. Run supabase/lists.sql once in Supabase → SQL Editor, then come back.', 'Check Again', v.retryLists)}
       ${v.listsLoading && html`<div role="status" style=${S('text-align:center;font-weight:700;color:#4A5275;padding:20px')}>Loading Your Lists…</div>`}
@@ -1049,11 +1065,11 @@ function ListsScreen(v) {
           ${c.img && html`<span aria-hidden="true" style=${S('position:absolute;inset:0;opacity:.35')}>${Photo(c.img)}</span>`}
           <span style=${S('position:relative;font-size:13px;font-weight:800;letter-spacing:2px')}>${c.code}</span>
           ${html`<span style=${S('position:relative;flex:1;min-width:0;display:flex')}>${wName(c.name, 14)}</span>`}
-          <span style=${S(`position:relative;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;opacity:.9;white-space:nowrap`)}>${[c.d1 ? (c.d1.split(', ')[1] || c.d1).toUpperCase() : '', c.cd && c.cd.top === 'IN' ? c.cd.big.toUpperCase() : c.cd ? c.cd.big.toUpperCase() : c.spots != null ? c.spots + (c.spots === 1 ? ' SPOT' : ' SPOTS') : 'MAP ONLY'].filter(Boolean).join(' · ')}</span>
+          <span style=${S(`position:relative;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;opacity:.9;white-space:nowrap`)}>${[c.d1 ? (c.d1.split(', ')[1] || c.d1) : '', c.cd && c.cd.top === 'In' ? c.cd.big : c.cd ? c.cd.big : c.spots != null ? c.spots + (c.spots === 1 ? ' Spot' : ' Spots') : 'Map Only'].filter(Boolean).join(' · ')}</span>
         </button>`;
           const big = t => html`<span style=${S('font-size:22px;font-weight:200;letter-spacing:-.8px;line-height:1;white-space:nowrap')}>${t}</span>`;
           const lab = t => html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1px;color:#4A5275;white-space:nowrap`)}>${t}</span>`;
-          const md = x => x ? (x.split(', ')[1] || x) : '', wd = x => x ? x.split(', ')[0].toUpperCase() : '';
+          const md = x => x ? (x.split(', ')[1] || x) : '', wd = x => x ? x.split(', ')[0] : '';
           const stat = (l, val, first) => html`<span style=${S(`display:flex;flex-direction:column;gap:1px;padding:0 12px;min-width:0;${first ? '' : 'border-left:1px solid rgba(16,24,63,.12)'}`)}>${lab(l)}<span style=${S('font-size:16px;font-weight:200;white-space:nowrap')}>${val}</span></span>`;
           return html`
         <div key=${c.id} role="button" tabindex="0" onClick=${c.onClick} onPointerDown=${c.onDown} onContextMenu=${e => e.preventDefault()} onKeyDown=${e => { if (e.key === 'Enter') c.onClick(); }} aria-label=${'Open ' + c.name + '. Hold To Reorder.'} class=${c.dragging ? '' : 'press'} style=${S(`position:relative;border-radius:24px;overflow:hidden;background:#FFFFFF;color:#10183F;cursor:${c.lifted ? 'grabbing' : 'pointer'};box-shadow:0 -6px 18px rgba(16,24,63,.14),0 20px 40px rgba(16,24,63,.2)${lift};${motion}`)}>
@@ -1067,20 +1083,20 @@ function ListsScreen(v) {
             </div>
             <div style=${S('position:absolute;left:16px;right:16px;bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
               <span style=${S('min-width:0;display:flex;font-size:23px;letter-spacing:-.8px;line-height:1.05')}>${wName(c.name, 23)}</span>
-              ${c.cd && html`<span style=${S(`flex:none;height:26px;padding:0 10px;border-radius:999px;background:#FFC425;color:#10183F;${MONO};font-size:10px;font-weight:700;display:flex;align-items:center;white-space:nowrap`)}>${(c.cd.top === 'IN' ? 'IN ' + c.cd.big : c.cd.big).toUpperCase()}</span>`}
+              ${c.cd && html`<span style=${S(`flex:none;height:26px;padding:0 10px;border-radius:999px;background:#FFC425;color:#10183F;${MONO};font-size:10px;font-weight:700;display:flex;align-items:center;white-space:nowrap`)}>${c.cd.top === 'IN' ? 'In ' + c.cd.big : c.cd.big}</span>`}
             </div>
           </div>
           <div style=${S('padding:10px 16px 9px;display:flex;flex-direction:column;gap:9px')}>
             ${c.d1 ? html`
             <div style=${S('display:flex;align-items:center;gap:10px')}>
-              <span style=${S('display:flex;flex-direction:column;gap:2px')}>${lab((c.dN ? 'ARRIVE · ' : 'ON · ') + wd(c.d1))}${big(md(c.d1))}</span>
+              <span style=${S('display:flex;flex-direction:column;gap:2px')}>${lab((c.dN ? 'Arrive · ' : 'On · ') + wd(c.d1))}${big(md(c.d1))}</span>
               ${c.dN && html`
               <svg width="64" height="18" viewBox="0 0 64 18" fill="none" aria-hidden="true" style=${S('flex:1;min-width:24px')}><path d="M4 9h52" stroke="#1B3DB8" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"></path><path d="M54 3l6 6-6 6" stroke="#1B3DB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="4" cy="9" r="3" fill="#FF6B1A"></circle></svg>
-              <span style=${S('display:flex;flex-direction:column;gap:2px;align-items:flex-end')}>${lab('DEPART · ' + wd(c.dN))}${big(md(c.dN))}</span>`}
+              <span style=${S('display:flex;flex-direction:column;gap:2px;align-items:flex-end')}>${lab('Depart · ' + wd(c.dN))}${big(md(c.dN))}</span>`}
             </div>` : html`
-            <div style=${S('display:flex;flex-direction:column;gap:2px')}>${lab('WHEN')}${big('Anytime')}</div>`}
+            <div style=${S('display:flex;flex-direction:column;gap:2px')}>${lab('When')}${big('Anytime')}</div>`}
             <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;background:rgba(16,24,63,.05);padding:6px 0')}>
-              ${stat('SPOTS', c.spots != null ? c.spots : '—', true)}${stat('DAYS', c.days || '—')}${stat('TRAVEL', c.travel ? (c.travel >= 60 ? Math.floor(c.travel / 60) + 'h ' + (c.travel % 60) + 'm' : c.travel + 'm') : '—')}
+              ${stat('Spots', c.spots != null ? c.spots : '—', true)}${stat('Days', c.days || '—')}${stat('Travel', c.travel ? (c.travel >= 60 ? Math.floor(c.travel / 60) + 'h ' + (c.travel % 60) + 'm' : c.travel + 'm') : '—')}
             </div>
           </div>
           <div aria-hidden="true" style=${S('position:relative;height:0;border-top:2px dashed rgba(16,24,63,.2);margin:0 18px')}>
@@ -1089,7 +1105,7 @@ function ListsScreen(v) {
           </div>
           <div style=${S('padding:9px 16px 10px;display:flex;align-items:center;gap:10px')}>
             ${wPeople(c.ppl, '#10183F')}
-            <span style=${S(`flex:1;min-width:0;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${c.hereLabel ? '#1F9D6B' : '#4A5275'}`)}>${c.hereLabel || c.tagMono || (c.who || '').toUpperCase()}</span>
+            <span style=${S(`flex:1;min-width:0;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${c.hereLabel ? '#1F9D6B' : '#4A5275'}`)}>${c.hereLabel || c.tagMono || (c.who || '')}</span>
             ${c.qr ? html`<button onClick=${c.openQr} onPointerDown=${e => e.stopPropagation()} onKeyDown=${e => e.stopPropagation()} aria-label=${'Show The QR Code To Share ' + c.name} style=${S('flex:none;width:52px;height:52px;margin:-8px 0;padding:2px;border:1.5px solid rgba(16,24,63,.14);border-radius:10px;background:#FFFFFF;cursor:pointer;display:flex')}>${QR(c.qr, 46)}</button>`
               : html`<svg width="70" height="28" viewBox="0 0 74 30" role="img" aria-label=${'List Code ' + c.code} style=${S('flex:none;color:#10183F')}><g fill="currentColor">${c.bars.map((b, k) => html`<rect key=${k} x=${b.x} y="0" width=${b.w} height="30"></rect>`)}</g></svg>`}
           </div>
@@ -1103,7 +1119,7 @@ function ListsScreen(v) {
       </button>` : v.listCards[0] && v.listCards[0].next && html`
       <button class="lg" onClick=${v.listCards[0].onClick} style=${S(`${GL};border-radius:20px;padding:7px 12px 7px 7px;display:flex;align-items:center;gap:10px;color:#10183F;text-align:left;cursor:pointer;margin-top:4px;font-family:inherit`)}>
         <span style=${S('position:relative;overflow:hidden;width:38px;height:38px;flex:none;border-radius:12px;background:linear-gradient(140deg,#FFE38F,#FFC425)')}>${Photo(v.listCards[0].next.img)}</span>
-        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;color:#4A5275`)}>UP NEXT · ${v.listCards[0].next.sub}</span><span style=${S('font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.listCards[0].next.name}</span></span>
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;color:#4A5275`)}>Up Next · ${v.listCards[0].next.sub}</span><span style=${S('font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.listCards[0].next.name}</span></span>
         ${Ico(ARROW_NE, 16, '#1B3DB8', 2.4)}
       </button>`}
     </div>` : mapOn ? html`
@@ -1149,20 +1165,20 @@ function ListsScreen(v) {
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
               <span style=${S(`font-size:20px;font-weight:900;font-style:italic;letter-spacing:-.5px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:200;font-style:normal')}>${sec.tag}</span></span>
               <span style=${S('display:flex;gap:10px;align-items:baseline;flex:none')}>
-                ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>ROUTE ↗</button>`}
+                ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>Route</button>`}
                 <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${sec.count}</span>
               </span>
             </div>
             ${sec.rows.map(r => html`
             <div key=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
-              ${r.leg && html`<span style=${S(`display:flex;align-items:center;gap:5px;padding-left:14px;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:${r.leg.walk ? '#1F9D6B' : '#4A5275'}`)}>↓ ${r.leg.min} MIN${r.leg.walk ? ' WALK' : ''}${r.leg.bullets.map((b, i) => html`<span key=${i} style=${S(`width:16px;height:16px;border-radius:50%;background:${b.bg};color:${b.fg};font-family:inherit;font-size:9px;display:inline-flex;align-items:center;justify-content:center`)}>${b.t}</span>`)}</span>`}
+              ${r.leg && html`<span style=${S(`display:flex;align-items:center;gap:5px;padding-left:14px;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:${r.leg.walk ? '#1F9D6B' : '#4A5275'}`)}>${Ico(DOWN_D, 12)}${r.leg.min} Min${r.leg.walk ? ' Walk' : ''}${r.leg.bullets.map((b, i) => html`<span key=${i} style=${S(`width:16px;height:16px;border-radius:50%;background:${b.bg};color:${b.fg};font-family:inherit;font-size:9px;display:inline-flex;align-items:center;justify-content:center`)}>${b.t}</span>`)}</span>`}
               <button class="lg" onClick=${r.onClick} style=${S(`${GL};border-radius:22px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer;width:100%;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F' : ''}`)}>
                 <span style=${S(`position:relative;overflow:hidden;width:44px;height:44px;flex:none;border-radius:15px;background:${r.badge};color:${r.badgeFg};font-size:19px;font-weight:300;display:flex;align-items:center;justify-content:center`)}>${r.num || CatIcon(r.catEmoji, 18, r.badgeFg)}${Photo(r.img)}</span>
                 <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
                   <span style=${S('font-size:15.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span>
                   <span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.6px;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase`)}>${r.sub}${r.hasBy ? ' · ' + r.by : ''}</span>
                 </span>
-                ${(r.yesN > 0 || r.noN > 0 || r.notesN > 0) && html`<span style=${S(`flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;${MONO};font-size:10px;font-weight:700;letter-spacing:.6px`)}>${r.yesN > 0 && html`<span style=${S('color:#1F9D6B')}>${r.yesN} IN</span>`}${r.noN > 0 && html`<span style=${S('color:#E8242C')}>${r.noN} SKIP</span>`}${r.notesN > 0 && html`<span style=${S('color:#7A4FD6')}>${r.notesN} ${r.notesN === 1 ? 'NOTE' : 'NOTES'}</span>`}</span>`}
+                ${(r.yesN > 0 || r.noN > 0 || r.notesN > 0) && html`<span style=${S(`flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;${MONO};font-size:10px;font-weight:700;letter-spacing:.6px`)}>${r.yesN > 0 && html`<span style=${S('color:#1F9D6B')}>${r.yesN} IN</span>`}${r.noN > 0 && html`<span style=${S('color:#E8242C')}>${r.noN} SKIP</span>`}${r.notesN > 0 && html`<span style=${S('color:#7A4FD6')}>${r.notesN} ${r.notesN === 1 ? 'Note' : 'Notes'}</span>`}</span>`}
               </button>
             </div>`)}
             ${sec.canAdd && html`<button onClick=${sec.onAdd} style=${S('height:50px;width:100%;border-radius:20px;border:1.5px dashed rgba(16,24,63,.25);background:transparent;color:#4A5275;font-family:inherit;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer')}>${Ico('M12 5v14M5 12h14', 15, 'currentColor', 2.6)}${sec.addLabel}</button>`}
@@ -1190,7 +1206,7 @@ function TripSelCard(v) {
         <span style=${S('font-size:13px;font-weight:700;color:#4A5275')}>${p.area}</span>
         ${p.hasPrice && html`<span style=${S('font-size:12px;font-weight:900;color:#1F9D6B;background:#E3F5EA;padding:4px 8px;border-radius:999px')}>${p.price}</span>`}
       </div>
-      <button onClick=${p.close} aria-label="Close" style=${S('flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>✕</button>
+      <button onClick=${p.close} aria-label="Close" style=${S('flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>${XI()}</button>
     </div>
     <div style=${S('font-weight:900;font-style:italic;font-stretch:100%;font-size:30px;line-height:1;letter-spacing:-.02em')}>${p.name}</div>
     <div style=${S('font-size:12px;font-weight:800;color:#F45FA0;margin-top:-4px')}>${p.by}</div>
@@ -1233,7 +1249,7 @@ function TripSelCard(v) {
     ${p.canAdd && html`<button onClick=${p.onAdd} style=${S(`height:42px;border-radius:16px;border:0;background:${p.addBg};color:${p.addFg};font-weight:900;font-stretch:100%;font-style:italic;font-size:17px;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,63,.2),inset 0 1px 0 rgba(255,255,255,.4)`)}>${p.addLabel}</button>`}
     <div style=${S(`display:grid;grid-template-columns:${p.hasUrl ? '1fr 1fr 1fr' : '1fr 1fr'};gap:8px`)}>
       ${p.hasUrl && html`<button onClick=${p.openSource} style=${S(`${PEN};border:0;background:${p.srcBg};color:#fff;font-size:12.5px`)}>${p.openLabel}</button>`}
-      <button onClick=${p.openDirs} style=${S(`${PEN};border:2px solid #1B3DB8;background:#fff;color:#1B3DB8;font-size:12.5px`)}>Google Maps ↗</button>
+      <button onClick=${p.openDirs} style=${S(`${PEN};border:2px solid #1B3DB8;background:#fff;color:#1B3DB8;font-size:12.5px`)}>Google Maps</button>
       <button onClick=${p.onSave} style=${S(`${PEN};border:2px solid #1F9D6B;background:${p.saveBg};color:${p.saveFg};font-size:12.5px`)}>${p.saveLabel}</button>
     </div>
     ${p.canRemove && html`<div style=${S('display:flex;justify-content:center')}><button onClick=${p.onRemove} style=${S('border:0;background:none;color:#E8242C;font-weight:700;font-size:13px;cursor:pointer;padding:6px')}>${p.delLabel}</button></div>`}
@@ -1505,16 +1521,16 @@ function FriendSpotSheet(p, x) {
           ${x.img && html`<span style=${S('position:absolute;left:12px;bottom:10px;font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)')}>Photo From Google Maps</span>`}
         </div>
         <div style=${S('padding:0 6px;display:flex;flex-direction:column;gap:8px')}>
-          ${fpMono([x.area, x.catName].filter(Boolean).join(' · ').toUpperCase())}
+          ${fpMono([x.area, x.catName].filter(Boolean).join(' · '))}
           <h2 style=${S('margin:0;font-size:38px;line-height:.95;font-weight:900;letter-spacing:-1.4px;color:#FFFFFF;overflow-wrap:anywhere')}>${split ? html`${words.slice(0, -1).join(' ')} <span style=${S('font-weight:300')}>${words[words.length - 1]}</span>` : x.name}</h2>
           <span style=${S('display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:' + (x.been ? '#52C496' : '#FFC425'))}><span style=${S('width:8px;height:8px;border-radius:50%;background:currentColor')}></span>${x.been ? p.name + ' Has Been Here' : p.name + ' Wants To Go'}${x.added ? html`<span style=${S(`${MONO};font-size:10px;letter-spacing:1px;color:${FP_DIM};font-weight:700`)}>· ADDED ${x.added.toUpperCase()} AGO</span>` : ''}</span>
         </div>
         <div style=${S('margin:0 6px;padding:12px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)')}>
-          ${cell(x.station ? html`<span style=${S('display:flex;align-items:center;gap:6px;min-width:0')}><span style=${S('display:flex;gap:2px;flex:none')}>${x.station.routes.slice(0, 3).map(Bul)}</span>${num(x.station.walk.replace(' Min', '').replace(' Hr', 'h'))}</span>` : num('—'), x.station ? ('MIN WALK · ' + x.station.name).toUpperCase() : 'NEAREST STATION', 'padding-left:0')}
-          ${cell(num(x.price || '—'), 'PRICE', 'border-left:1px solid rgba(255,255,255,.12)')}
+          ${cell(x.station ? html`<span style=${S('display:flex;align-items:center;gap:6px;min-width:0')}><span style=${S('display:flex;gap:2px;flex:none')}>${x.station.routes.slice(0, 3).map(Bul)}</span>${num(x.station.walk.replace(' Min', '').replace(' Hr', 'h'))}</span>` : num('—'), x.station ? ('Min Walk · ' + x.station.name) : 'Nearest Station', 'padding-left:0')}
+          ${cell(num(x.price || '—'), 'Price', 'border-left:1px solid rgba(255,255,255,.12)')}
         </div>
-        ${x.note && html`<div style=${S('margin:0 6px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:6px')}>${fpMono(p.name.toUpperCase() + '’S NOTE', '#FFC425')}<span style=${S('font-size:14px;line-height:1.45;font-weight:600;color:#FFFFFF')}>${x.note}</span></div>`}
-        ${x.order.length > 0 && html`<div style=${S('margin:0 6px;display:flex;flex-direction:column;gap:8px')}>${fpMono('WHAT TO GET')}<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${x.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border-radius:999px;background:rgba(255,196,37,.16);border:1px solid rgba(255,196,37,.4);color:#FFFFFF;font-size:13.5px;font-weight:800')}>${i === 0 && html`<span style=${S('color:#FFC425')}>★</span>`}${d}</span>`)}</div></div>`}
+        ${x.note && html`<div style=${S('margin:0 6px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:6px')}>${fpMono(p.name + '’s Note', '#FFC425')}<span style=${S('font-size:14px;line-height:1.45;font-weight:600;color:#FFFFFF')}>${x.note}</span></div>`}
+        ${x.order.length > 0 && html`<div style=${S('margin:0 6px;display:flex;flex-direction:column;gap:8px')}>${fpMono('What To Get')}<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${x.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border-radius:999px;background:rgba(255,196,37,.16);border:1px solid rgba(255,196,37,.4);color:#FFFFFF;font-size:13.5px;font-weight:800')}>${i === 0 && Ico(STAR, 14, '#FFC425', 2)}${d}</span>`)}</div></div>`}
         <div style=${S('margin:0 6px;display:flex;flex-direction:column;gap:8px')}>
           ${x.viewMine ? act('View On My Map', 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', x.viewMine, true, true) : x.mine ? act('On Your Map', 'M5 12l5 5 9-10', () => {}, false, true) : act('Save To My Map', 'M12 5v14M5 12h14', x.save, true, true)}
           <div style=${S('display:flex;gap:8px')}>
@@ -1596,7 +1612,7 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
 const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry', 'budget', 'matcha', 'bean'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
 const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
-  <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('BADGES')}${fpjMono(p.badges.length + ' EARNED')}</div>
+  <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('Badges')}${fpjMono(p.badges.length + ' Earned')}</div>
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
     <svg viewBox="0 0 120 90" width="112" height="84" role="img" aria-label=${b.label} style=${S('filter:drop-shadow(0 4px 6px rgba(16,24,63,.18));overflow:visible')}>${fbPin(b)}</svg>
     <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
@@ -1613,7 +1629,7 @@ const fphGlass = (p, pickMix, tot, dark) => { const fg = dark ? '#FFFFFF' : '#10
       background:${dark ? 'linear-gradient(140deg,rgba(30,42,107,.78),rgba(16,24,63,.9) 70%)' : 'linear-gradient(140deg,rgba(232,236,252,.5),rgba(232,236,252,.22))'};
       border:1px solid rgba(250,250,255,${dark ? '.28' : '.75'});box-shadow:0 18px 36px rgba(16,24,63,.22),inset 0 1px 0 rgba(250,250,255,${dark ? '.45' : '.95'}),inset 0 -1px 0 rgba(250,250,255,.12),inset 1px 0 0 rgba(250,250,255,.18)`)}>
       <span aria-hidden="true" style=${S(`position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(250,250,255,${dark ? '.2' : '.55'}) 0%,rgba(250,250,255,.05) 34%,transparent 48%,transparent 78%,rgba(250,250,255,${dark ? '.08' : '.25'}) 100%)`)}></span>
-      <div style=${S('position:relative;display:flex;align-items:center;gap:10px')}>${Avatar(p.src, p.initial, 44, p.bg, 'border:2px solid rgba(250,250,255,.9)')}<span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.8px;color:${fg};${dark ? 'opacity:.75' : ''}`)}>SPOTTED IN</span></div>
+      <div style=${S('position:relative;display:flex;align-items:center;gap:10px')}>${Avatar(p.src, p.initial, 44, p.bg, 'border:2px solid rgba(250,250,255,.9)')}<span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.8px;color:${fg};${dark ? 'opacity:.75' : ''}`)}>Spotted In</span></div>
       <div style=${S('position:relative;display:flex;flex-direction:column;gap:3px')}><h2 style=${S(`margin:0;font-size:28px;line-height:1;letter-spacing:-.8px;font-weight:900;color:${fg}`)}>${p.name}</h2><span style=${S(`font-size:12.5px;font-weight:700;color:${fg};${sub}`)}>${p.handle}${p.handle && p.since ? ' · ' : ''}${p.since && 'Friends Since ' + p.since}</span></div>
       ${fphCardStats(p, fg, '#FF6B1A')}
     </div></div>
@@ -1668,10 +1684,10 @@ function FriendProfile(v) {
 function UsernameCard(u, bare) {
   if (!u || !u.ready) return null;
   if (!u.editing) return html`<div style=${S(`${ROW};border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px`)}>
-    <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${frMono('YOUR USERNAME')}<span style=${S('font-size:17px;font-weight:900;font-style:italic;color:#10183F;overflow:hidden;text-overflow:ellipsis')}>@${u.name}</span></span>
+    <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${frMono('Your Username')}<span style=${S('font-size:17px;font-weight:900;font-style:italic;color:#10183F;overflow:hidden;text-overflow:ellipsis')}>@${u.name}</span></span>
     <button onClick=${u.edit} style=${S('height:34px;padding:0 14px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer')}>Change</button></div>`;
   return html`<form onSubmit=${u.save} style=${S(`${ROW};border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px`)}>
-    <label for="fr-user" style=${S(bare ? 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)' : '')}>${frMono(u.has ? 'CHANGE YOUR USERNAME' : 'PICK A USERNAME')}</label>
+    <label for="fr-user" style=${S(bare ? 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)' : '')}>${frMono(u.has ? 'Change Your Username' : 'Pick A Username')}</label>
     <div style=${S('display:flex;gap:8px;align-items:center')}>
       <span style=${S('flex:1;min-width:0;height:44px;border-radius:14px;background:#fff;border:1.5px solid rgba(16,24,63,.12);display:flex;align-items:center;padding:0 12px;gap:2px')}>
         <span aria-hidden="true" style=${S('font-size:16px;font-weight:800;color:#4A5275')}>@</span>
@@ -1689,7 +1705,7 @@ function UsernameGate(v) {
   return html`<div role="dialog" aria-modal="true" aria-label="Pick A Username" style=${S('position:absolute;inset:0;z-index:1150;background:rgba(16,24,63,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px')}>
     <div class="lg" style=${S(`${GL2};width:100%;max-width:360px;border-radius:32px;padding:22px 18px 18px;display:flex;flex-direction:column;gap:14px`)}>
       <div style=${S('display:flex;flex-direction:column;gap:6px;padding:0 4px')}>
-        ${frMono('NEW · FRIENDS')}
+        ${frMono('New · Friends')}
         ${frH('Pick A', 'Username', 30)}
         <div style=${S('font-size:14px;font-weight:600;line-height:1.45;color:#3C4466')}>Friends can find you by it.<br/>You can change it any time in Your Account.</div>
       </div>
@@ -1722,9 +1738,9 @@ function FriendAddSheet(v) {
         <button onClick=${a.copy} style=${S('height:42px;padding:0 16px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>Copy</button>
       </div>
     </div>
-    ${a.incoming.length > 0 && html`${frMono('REQUESTS · ' + a.incoming.length)}${a.incoming.map(r => who(r, 'Wants to be friends · ' + r.when, html`<span style=${S('display:flex;gap:6px')}>${btn('Accept', r.accept, '#FF6B1A', '#fff')}${btn('Decline', r.decline, 'rgba(16,24,63,.07)', '#10183F')}</span>`))}`}
-    ${a.outgoing.length > 0 && html`${frMono('WAITING FOR A YES · ' + a.outgoing.length)}${a.outgoing.map(r => who(r, 'Sent ' + r.when, btn('Cancel', r.cancel, 'rgba(16,24,63,.07)', '#10183F')))}`}
-    ${a.friends.length > 0 && html`${frMono('YOUR FRIENDS · ' + a.friends.length)}${a.friends.map(f => who(f, f.confirm ? 'Remove ' + f.name + '? They aren’t told.' : '', f.confirm
+    ${a.incoming.length > 0 && html`${frMono('Requests · ' + a.incoming.length)}${a.incoming.map(r => who(r, 'Wants to be friends · ' + r.when, html`<span style=${S('display:flex;gap:6px')}>${btn('Accept', r.accept, '#FF6B1A', '#fff')}${btn('Decline', r.decline, 'rgba(16,24,63,.07)', '#10183F')}</span>`))}`}
+    ${a.outgoing.length > 0 && html`${frMono('Waiting For A Yes · ' + a.outgoing.length)}${a.outgoing.map(r => who(r, 'Sent ' + r.when, btn('Cancel', r.cancel, 'rgba(16,24,63,.07)', '#10183F')))}`}
+    ${a.friends.length > 0 && html`${frMono('Your Friends · ' + a.friends.length)}${a.friends.map(f => who(f, f.confirm ? 'Remove ' + f.name + '? They aren’t told.' : '', f.confirm
         ? html`<span style=${S('display:flex;gap:6px')}>${btn('Remove', f.sure, '#E8242C', '#fff')}${btn('Keep', f.notSure, 'rgba(16,24,63,.07)', '#10183F')}</span>`
         : btn('Remove', f.remove, 'rgba(232,36,44,.1)', '#C21D24')))}`}`, 'Done', 1070);
 }
@@ -1732,19 +1748,19 @@ function FriendAddSheet(v) {
 function FriendSeeSheet(v) {
   const e = v.frSee;
   return Sheet('What Friends See', e.close, html`
-    ${frMono('WHEN YOU ADD OR VISIT A SPOT')}
+    ${frMono('When You Add Or Visit A Spot')}
     <div role="radiogroup" aria-label="What friends see" style=${S('display:flex;flex-direction:column;gap:8px')}>
       ${e.modes.map(m => html`<button key=${m.key} role="radio" aria-checked=${m.on} onClick=${m.pick} style=${S(`display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:18px;border:0;font-family:inherit;cursor:pointer;text-align:left;color:#10183F;${m.on ? 'background:#FFFFFF;box-shadow:0 0 0 2px #FF6B1A' : 'background:rgba(255,255,255,.55)'}`)}>
         <span aria-hidden="true" style=${S(`width:20px;height:20px;flex:none;border-radius:50%;box-sizing:border-box;border:${m.on ? '6px solid #FF6B1A' : '2px solid rgba(16,24,63,.3)'};background:#fff`)}></span>
         <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15px;font-weight:900')}>${m.label}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>${m.sub}</span></span></button>`)}
     </div>
-    ${frMono('LISTS FRIENDS CAN OPEN')}
+    ${frMono('Lists Friends Can Open')}
     ${e.noLists ? html`<div style=${S('font-size:13px;font-weight:600;color:#4A5275')}>Make a list on the Lists tab, then share it with friends here.</div>` : html`
     <div style=${S(`${ROW};border-radius:20px;padding:4px 14px`)}>
       ${e.lists.map(l => html`<button key=${l.key} role="switch" aria-checked=${l.on} onClick=${l.toggle} style=${S('width:100%;display:flex;align-items:center;gap:12px;min-height:50px;border:0;background:none;padding:0;color:#10183F;font-family:inherit;cursor:pointer;text-align:left')}><span aria-hidden="true" style=${S(`width:12px;height:12px;flex:none;border-radius:4px;background:${l.col}`)}></span><span style=${S('flex:1;min-width:0;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${l.name}</span>${frSw(l.on)}</button>`)}
     </div>`}
-    ${frMono('ONE SPOT AT A TIME')}
-    <div style=${S(`${ROW};border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:12px`)}>${Ico(LOCK_I, 20, '#4A5275')}<div style=${S('flex:1;font-size:13px;font-weight:600;line-height:1.4;color:#10183F')}>Any spot can stay just yours.<br/>Edit → <b>Keep This One From Friends</b>.${e.kept ? html`<br/><span style=${S('color:#4A5275')}>${e.kept} kept so far.</span>` : ''}</div></div>
+    ${frMono('One Spot At A Time')}
+    <div style=${S(`${ROW};border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:12px`)}>${Ico(LOCK_I, 20, '#4A5275')}<div style=${S('flex:1;font-size:13px;font-weight:600;line-height:1.4;color:#10183F')}>Any spot can stay just yours.<br/>Tap Edit, then <b>Keep This One From Friends</b>.${e.kept ? html`<br/><span style=${S('color:#4A5275')}>${e.kept} kept so far.</span>` : ''}</div></div>
     <div style=${S('font-size:12px;font-weight:600;line-height:1.45;color:#4A5275')}>Friends never see your home, notes or plans.</div>`, 'Done', 1070);
 }
 
@@ -1796,7 +1812,7 @@ function AddSheet(v) {
   const found = v.aiMulti && html`
     <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
       <h2 style=${S('margin:0;font-size:18px;font-weight:900;font-style:italic')}>Found ${v.aiCount} Places</h2>
-      <span style=${S(`font-family:var(--mono);font-size:10.5px;font-weight:700;color:${v.aiConfHigh ? '#1F9D6B' : '#B4570B'}`)}>${v.aiConfHigh ? 'HIGH CONFIDENCE' : 'CHECK THE DETAILS'}</span>
+      <span style=${S(`font-family:var(--mono);font-size:10.5px;font-weight:700;color:${v.aiConfHigh ? '#1F9D6B' : '#B4570B'}`)}>${v.aiConfHigh ? 'High Confidence' : 'Check The Details'}</span>
     </div>
     <ul style=${S('list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px')}>
       ${v.aiRows.map((r, i) => html`
@@ -1822,7 +1838,7 @@ function AddSheet(v) {
   const linkBlock = html`
     ${shareRow}
     <div style=${col6}>
-      <label for="f-url" style=${lab}>LINK</label>
+      <label for="f-url" style=${lab}>Link</label>
       <div class="fld" style=${S('display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 14px;border-radius:16px;background:rgba(255,255,255,.75);border:1.5px solid rgba(16,24,63,.12)')}>
         <input id="f-url" value=${f.url} onChange=${v.onUrl} placeholder="TikTok, IG, Threads Or Maps Link" style=${S('flex:1;min-width:0;border:none;background:transparent;font-family:var(--mono);font-size:13px;font-weight:500;color:#10183F;outline:none')} />
         ${v.hasSrcBadge ? html`<span style=${S(`flex:none;height:28px;padding:0 10px;border-radius:10px;background:${v.srcBadgeBg};color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;display:flex;align-items:center`)}>${v.srcShort}</span>`
@@ -1834,7 +1850,7 @@ function AddSheet(v) {
     ${v.aiCityAsk && html`
     <div role="alert" class="lg" style=${S(`${GL};border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px`)}>
       <div style=${S('display:flex;align-items:center;gap:12px')}>
-        <span aria-hidden="true" style=${S('width:44px;height:44px;flex:none;border-radius:14px;background:#FFC425;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)')}><span class="emo">${v.aiCityAsk.emoji}</span></span>
+        <span aria-hidden="true" style=${S('width:44px;height:44px;flex:none;border-radius:14px;background:#FFC425;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)')}><span style=${S('font-size:13px;font-weight:700;color:#10183F')}>${cityCode(v.aiCityAsk)}</span></span>
         <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:16px;font-weight:900;font-style:italic;line-height:1.15')}>${v.aiCityAsk.title}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.3')}>${v.aiCityAsk.sub}</span></span>
       </div>
       <div style=${S('display:grid;grid-template-columns:1fr 1.4fr;gap:8px')}>
@@ -1848,19 +1864,19 @@ function AddSheet(v) {
 
   const videoBlock = html`
     <div style=${col6}>
-      <span style=${lab}>VIDEO</span>
+      <span style=${lab}>Video</span>
       <label for="f-video" style=${S('min-height:120px;border-radius:20px;border:1.5px dashed rgba(16,24,63,.3);background:rgba(255,255,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#10183F;padding:16px;text-align:center')}>
         <span style=${S('width:44px;height:44px;border-radius:14px;background:#10183F;color:#FFC425;display:flex;align-items:center;justify-content:center')}>${Ico('M4 6h12v12H4z M16 10l4-2v8l-4-2', 22)}</span>
         <span style=${S('font-size:15px;font-weight:900;font-style:italic')}>Pick A Video From Your Phone</span>
-        <span style=${S('font-family:var(--mono);font-size:10.5px;font-weight:700;color:#3A4470')}>AUDIO + 3 FRAMES · UP TO 10 MIN</span>
+        <span style=${S('font-family:var(--mono);font-size:10.5px;font-weight:700;color:#3A4470')}>Audio + 3 Frames · Up To 10 Min</span>
       </label>
       <input id="f-video" type="file" accept="video/*" onChange=${v.onVideo} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')} />
     </div>
-    ${v.aiBusy && busyCard('AUDIO · ON-SCREEN TEXT')}
+    ${v.aiBusy && busyCard('Audio · On-Screen Text')}
     ${v.aiCityAsk && html`
     <div role="alert" class="lg" style=${S(`${GL};border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px`)}>
       <div style=${S('display:flex;align-items:center;gap:12px')}>
-        <span aria-hidden="true" style=${S('width:44px;height:44px;flex:none;border-radius:14px;background:#FFC425;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)')}><span class="emo">${v.aiCityAsk.emoji}</span></span>
+        <span aria-hidden="true" style=${S('width:44px;height:44px;flex:none;border-radius:14px;background:#FFC425;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)')}><span style=${S('font-size:13px;font-weight:700;color:#10183F')}>${cityCode(v.aiCityAsk)}</span></span>
         <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:16px;font-weight:900;font-style:italic;line-height:1.15')}>${v.aiCityAsk.title}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.3')}>${v.aiCityAsk.sub}</span></span>
       </div>
       <div style=${S('display:grid;grid-template-columns:1fr 1.4fr;gap:8px')}>
@@ -1874,9 +1890,9 @@ function AddSheet(v) {
 
   const nameField = html`
     <div style=${col6}>
-      <label for="f-name" style=${lab}>PLACE NAME</label>
+      <label for="f-name" style=${lab}>Place Name</label>
       <input id="f-name" value=${f.name} onChange=${v.onName} autocomplete="off" placeholder="Start Typing, E.g. Devoción" style=${S(`height:52px;${inp};font-size:16px;font-weight:600`)} />
-      ${v.suggBusy && html`<div role="status" style=${S('font-family:var(--mono);font-size:11px;font-weight:700;color:#3A4470')}>LOOKING IT UP…</div>`}
+      ${v.suggBusy && html`<div role="status" style=${S('font-family:var(--mono);font-size:11px;font-weight:700;color:#3A4470')}>Looking It Up…</div>`}
       ${v.hasSugg && html`
       <div style=${S(`display:flex;flex-direction:column;border-radius:18px;overflow:hidden;${ROW}`)}>
         <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:9px 14px 6px')}>
@@ -1888,7 +1904,7 @@ function AddSheet(v) {
           <span style=${S(`width:32px;height:32px;border-radius:11px;background:${r.bg};flex:none;display:flex;align-items:center;justify-content:center`)}>${CatIcon(r.emoji, 16, r.bg === '#FFC425' ? '#10183F' : '#fff')}</span>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-weight:800;font-size:14px')}>${r.name}</span><span style=${S('font-family:var(--mono);font-size:10.5px;color:#3A4470')}>${r.sub}</span></span>
         </button>`)}
-        ${v.suggGoogle && html`<div style=${S('padding:6px 14px 8px;border-top:1px solid rgba(16,24,63,.07);font-family:var(--mono);font-size:10px;font-weight:700;color:#5A6080;text-align:right')}>SUGGESTIONS FROM GOOGLE</div>`}
+        ${v.suggGoogle && html`<div style=${S('padding:6px 14px 8px;border-top:1px solid rgba(16,24,63,.07);font-family:var(--mono);font-size:10px;font-weight:700;color:#5A6080;text-align:right')}>Suggestions From Google</div>`}
       </div>`}
       ${v.webShow && html`<button onClick=${v.webFind} style=${S(`${darkCard};flex-direction:row;align-items:center;padding:10px 12px;border:none;cursor:pointer;text-align:left`)}>${sparkle}<span style=${S('font-size:14px;font-weight:900;font-style:italic')}>${plain(v.webLabel)}</span></button>`}
       ${v.webBusy && html`<div role="status" style=${S(darkCard)}><div style=${S('display:flex;align-items:center;gap:10px')}>${sparkle}<span style=${S('font-size:15px;font-weight:900;font-style:italic')}>Searching The Web</span></div><div class="ai-bar" style=${S('height:6px;border-radius:3px;background:rgba(255,255,255,.15)')}></div></div>`}
@@ -1899,7 +1915,7 @@ function AddSheet(v) {
     <h2 style=${S('margin:6px 0 0;font-size:18px;font-weight:900;font-style:italic')}>${f.id ? 'Details' : mode === 'name' ? 'The Rest' : 'Details'}</h2>
     ${mode !== 'name' && nameField}
     <div style=${col6}>
-      <label for="f-look" style=${lab}>LOCATION</label>
+      <label for="f-look" style=${lab}>Location</label>
       <div style=${S('display:flex;gap:8px')}>
         <input id="f-look" value=${v.lookQ} onChange=${v.onLookQ} onKeyDown=${v.onLookKey} placeholder="Search An Address Or Place" style=${S(`flex:1;min-width:0;height:52px;${inp}`)} />
         <button onClick=${v.runLookup} style=${S('flex:none;height:52px;padding:0 16px;border-radius:16px;border:0;background:#1B3DB8;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>${v.lookBtn}</button>
@@ -1914,7 +1930,7 @@ function AddSheet(v) {
       </div>`}
       ${v.hasPin && html`
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1F9D6B;color:#fff;border-radius:18px;padding:12px 14px')}>
-        <div style=${S('display:flex;flex-direction:column;gap:2px;min-width:0')}><span style=${S('font-weight:800;font-size:15px')}>Pin Dropped ✓</span><span style=${S('font-family:var(--mono);font-size:11px;font-weight:500')}>${v.pinLine}</span></div>
+        <div style=${S('display:flex;flex-direction:column;gap:2px;min-width:0')}><span style=${S('font-weight:800;font-size:15px')}>Pin Dropped</span><span style=${S('font-family:var(--mono);font-size:11px;font-weight:500')}>${v.pinLine}</span></div>
         <button onClick=${v.startPlacing} style=${S('flex:none;height:36px;padding:0 14px;border:0;border-radius:999px;background:#FFFFFF;color:#1F9D6B;font-weight:800;font-size:13px;cursor:pointer')}>Move Pin</button>
       </div>`}
       ${v.noPin && html`
@@ -1922,7 +1938,7 @@ function AddSheet(v) {
         ${hint('Or just pick a neighborhood below and I’ll place it there.')}`}
     </div>
     <div style=${col6}>
-      <span style=${lab}>CATEGORY</span>
+      <span style=${lab}>Category</span>
       <div style=${S('display:flex;flex-wrap:wrap;gap:8px')}>
         ${v.formCats.map((c, i) => html`
         <button key=${i} onClick=${c.onClick} style=${S(`display:flex;align-items:center;gap:7px;height:38px;padding:0 13px;border-radius:999px;${c.bg === '#fff' ? ROW : `border:none;background:${c.bg};box-shadow:0 6px 16px rgba(16,24,63,.18)`};color:${c.fg};font-weight:${c.bg === '#fff' ? 700 : 800};font-size:13px;cursor:pointer`)}><span style=${S(`width:9px;height:9px;border-radius:50%;background:${c.dot}`)}></span>${c.name}</button>`)}
@@ -1931,11 +1947,11 @@ function AddSheet(v) {
       ${f.newCatOpen && html`
       <div style=${S(`border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px;${ROW}`)}>
         <input id="f-newcat" value=${f.newCatName} onChange=${v.onNewCatName} placeholder="E.g. Matcha Spots" aria-label="New category name" style=${S(`height:46px;${inp}`)} />
-        <span style=${lab}>ICON</span>
+        <span style=${lab}>Icon</span>
         <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
           ${v.emojiChoices.map((m, i) => html`<button key=${i} onClick=${m.onClick} aria-label=${'Icon ' + m.e} aria-pressed=${m.ring === '#10183F'} style=${S(`width:40px;height:40px;border-radius:12px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;${m.ring === '#10183F' ? 'border:none;background:#10183F;color:#FFC425' : 'border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.6);color:#10183F'}`)}>${CatIcon(m.e, 19, 'currentColor')}</button>`)}
         </div>
-        <span style=${lab}>PIN COLOR</span>
+        <span style=${lab}>Pin Color</span>
         <div style=${S('display:flex;gap:10px;align-items:center')}>
           ${v.swatches.map((w, i) => html`<button key=${i} onClick=${w.onClick} aria-label=${'Color ' + (i + 1)} style=${S(`width:30px;height:30px;border-radius:50%;background:${w.color};border:3px solid ${w.ring === '#fff' ? '#FFFFFF' : w.ring};cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(16,24,63,.2)`)}></button>`)}
         </div>
@@ -1944,7 +1960,7 @@ function AddSheet(v) {
     </div>
     ${v.showPrice && html`
     <div style=${col6}>
-      <span style=${lab}>PRICE RANGE</span>
+      <span style=${lab}>Price Range</span>
       <div style=${S('display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px')}>
         ${v.priceChips.map((p, i) => html`
         <button key=${i} onClick=${p.onClick} style=${S(`height:46px;border-radius:14px;${p.bg === '#fff' ? ROW : `border:none;background:${p.bg}`};color:${p.fg};font-family:var(--mono);font-weight:700;font-size:15px;cursor:pointer`)}>${p.label}</button>`)}
@@ -1952,23 +1968,23 @@ function AddSheet(v) {
       ${hint(v.priceHint)}
     </div>`}
     <div style=${col6}>
-      <label for="f-area" style=${lab}>NEIGHBORHOOD</label>
+      <label for="f-area" style=${lab}>Neighborhood</label>
       <select id="f-area" value=${f.area} onChange=${v.onArea} style=${S(`height:52px;${inp};padding:0 12px;font-weight:600`)}>
         <option value="auto">Auto-Detect From Pin</option>
         ${v.areaGroups.map(g => html`<optgroup key=${g.b} label=${g.b}>${g.areas.map(a => html`<option key=${a.name} value=${a.name}>${a.name}</option>`)}</optgroup>`)}
       </select>
     </div>
     <div style=${col6}>
-      <label for="f-addr" style=${lab}>ADDRESS OR CROSS STREETS</label>
+      <label for="f-addr" style=${lab}>Address Or Cross Streets</label>
       <input id="f-addr" value=${f.address} onChange=${v.onAddress} placeholder="Optional — Helps Google Maps Find It" style=${S(`height:52px;${inp}`)} />
     </div>
     <div style=${col6}>
-      <label for="f-note" style=${lab}>NOTES</label>
+      <label for="f-note" style=${lab}>Notes</label>
       <textarea id="f-note" value=${f.note} onChange=${v.onNote} placeholder="What To Order, When To Go…" rows="3" style=${S(`${inp};padding:12px 14px;resize:none;line-height:1.45`)}></textarea>
       ${hint('Each sentence shows on its own line.')}
     </div>
     <div style=${col6}>
-      <label for="f-evn" style=${lab}>EVENT</label>
+      <label for="f-evn" style=${lab}>Event</label>
       <input id="f-evn" value=${f.evN || ''} onChange=${v.onEvN} placeholder="Pop-Up, Market, Supper Club…" style=${S(`height:52px;${inp}`)} />
       ${(f.evN || '').trim() && html`
       <div style=${S('display:grid;grid-template-columns:1fr 1fr;gap:8px')}>
@@ -1979,13 +1995,13 @@ function AddSheet(v) {
       ${hint('Only for something with a date. It drops off your map once it’s over.')}
     </div>
     <div style=${col6}>
-      <label for="f-order" style=${lab}>WHAT TO ORDER</label>
+      <label for="f-order" style=${lab}>What To Order</label>
       <input id="f-order" value=${f.order || ''} onChange=${v.onOrderField} placeholder="Vodka Pizza, Tiramisu" style=${S(`height:52px;${inp}`)} />
       ${hint('Separate them with commas. The first one gets a star.')}
     </div>
     ${v.showReserveField && html`
     <div style=${col6}>
-      <label for="f-reserve" style=${lab}>BOOKING LINK</label>
+      <label for="f-reserve" style=${lab}>Booking Link</label>
       <input id="f-reserve" type="url" inputmode="url" value=${f.reserve || ""} onChange=${v.onReserveField} placeholder="Resy, OpenTable, Tock Or Their Website" style=${S(`height:52px;${inp}`)} />
       ${hint('Optional. The place card’s Reserve button opens it.')}
     </div>`}
@@ -2039,7 +2055,7 @@ function AddSheet(v) {
 const AC_LINE = ['#FF6B1A', '#FFC425', '#1F9D6B', '#F45FA0'];
 const acField = 'width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:16px;font-weight:700;color:#10183F;outline:none';
 const acBtn = (bg, fg) => `height:40px;padding:0 16px;border-radius:999px;border:0;background:${bg};color:${fg};font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap`;
-const acSec = (n, t) => html`<div style=${S(`${MONO};display:flex;align-items:center;gap:8px;padding:0 4px;font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}><span style=${S('color:#FF6B1A')}>${n}</span><span style=${S('flex:none;width:14px;height:1.5px;background:rgba(16,24,63,.2)')}></span>${t}</div>`;
+const acSec = (n, t) => html`<div style=${S('margin-top:8px;padding:10px 4px 0;border-top:1px solid rgba(16,24,63,.12);font-size:13px;font-weight:650;color:#10183F')}>${t}</div>`;
 const acGroup = (...kids) => html`<div style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.09);border-radius:18px;overflow:hidden;display:flex;flex-direction:column')}>${kids}</div>`;
 const acHair = () => html`<div aria-hidden="true" style=${S('height:1px;margin-left:14px;background:rgba(16,24,63,.08)')}></div>`;
 // One row: a label, a value in mono, and an action ("Change", a chevron, or whatever is passed).
@@ -2069,7 +2085,6 @@ function AccountSheet(v) {
         ${Grab()}
         <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
         <div style=${S('display:flex;flex-direction:column;gap:4px')}>
-          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>SPOTTED IN · ACCOUNT</span>
           <h2 style=${S('margin:0;font-size:26px;line-height:1;letter-spacing:-.6px;font-weight:900;color:#10183F')}>Your Account</h2>
         </div>
         <button onClick=${v.closeAcct} aria-label="Close Your Account" style=${S(acBtn('#10183F', '#FFFFFF') + ';height:44px;display:flex;align-items:center;gap:6px')}>${Ico('M6 6l12 12 M18 6L6 18', 15, '#FFFFFF', 2.6)}Done</button>
@@ -2085,13 +2100,13 @@ function AccountSheet(v) {
           </div>
         </div>
         <div style=${S('display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding-top:12px;border-top:1.5px dashed rgba(255,255,255,.22)')}>
-          <span style=${S('display:flex;flex-direction:column;gap:3px;min-width:0')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>SIGNED IN AS</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${a.email || v.syncEmail}</span></span>
-          ${a.since && html`<span style=${S('display:flex;flex-direction:column;gap:3px;text-align:right')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>MEMBER SINCE</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF')}>${a.since}</span></span>`}
+          <span style=${S('display:flex;flex-direction:column;gap:3px;min-width:0')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>Signed In As</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${a.email || v.syncEmail}</span></span>
+          ${a.since && html`<span style=${S('display:flex;flex-direction:column;gap:3px;text-align:right')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;letter-spacing:1.1px;color:rgba(255,255,255,.55)`)}>Member Since</span><span style=${S('font-size:13.5px;font-weight:700;color:#FFFFFF')}>${a.since}</span></span>`}
         </div>
         <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;bottom:0;height:6px;display:flex')}>${AC_LINE.map(c => html`<span key=${c} style=${S(`flex:1;background:${c}`)}></span>`)}</div>
       </section>
 
-      ${acSec('01', 'PROFILE')}
+      ${acSec('01', 'Profile')}
       ${acGroup(
         html`<div style=${S('min-height:60px;padding:8px 14px;display:flex;align-items:center;gap:12px')}>
           <span style=${S('flex:1;font-size:15px;font-weight:800;color:#10183F')}>Photo</span>
@@ -2106,7 +2121,7 @@ function AccountSheet(v) {
         acHair(),
         acRow('Name', a.name || 'Not set', acAct('Change', ed === 'name'), a.open && a.open('name'), { open: ed === 'name', expand: true }),
         ed === 'name' && acEditor(html`<form onSubmit=${a.saveName} style=${S('display:flex;flex-direction:column;gap:8px')}>
-          ${acLab('ac-name', 'NAME FRIENDS SEE')}
+          ${acLab('ac-name', 'Name Friends See')}
           <div style=${S('display:flex;gap:8px')}>
             <input id="ac-name" value=${a.nameDraft} onInput=${a.onName} autocomplete="name" maxlength="40" placeholder="Your name" style=${S(acField + ';flex:1;min-width:0')}/>
             <button type="submit" disabled=${a.nameBusy} class=${a.nameBusy ? 'ai-busy' : ''} style=${S(acBtn('#FF6B1A', '#FFFFFF') + ';height:46px')}>${a.nameBusy ? 'Saving…' : 'Save'}</button>
@@ -2116,7 +2131,7 @@ function AccountSheet(v) {
         u && u.ready && acHair(),
         u && u.ready && acRow('Username', uname || 'Pick one', acAct(u.has ? 'Change' : 'Pick', ed === 'username'), a.open && a.open('username'), { open: ed === 'username', expand: true }),
         u && u.ready && ed === 'username' && acEditor(html`<form onSubmit=${u.save} style=${S('display:flex;flex-direction:column;gap:8px')}>
-          ${acLab('ac-user', u.has ? 'NEW USERNAME' : 'PICK A USERNAME')}
+          ${acLab('ac-user', u.has ? 'New Username' : 'Pick A Username')}
           <div style=${S('display:flex;gap:8px')}>
             <span style=${S(acField + ';flex:1;min-width:0;display:flex;align-items:center;gap:2px')}>
               <span aria-hidden="true" style=${S(`${MONO};font-size:15px;font-weight:700;color:#4A5275`)}>@</span>
@@ -2130,17 +2145,17 @@ function AccountSheet(v) {
         acRow('Email', a.email || v.syncEmail, Ico(LOCK_I, 15, '#8A8FA8'))
       )}
 
-      ${acSec('02', 'SECURITY')}
+      ${acSec('02', 'Security')}
       ${acGroup(
         acRow('Password', a.pwRecover ? 'Set a new one' : '••••••••', acAct('Change', ed === 'password'), a.open && a.open('password'), { open: ed === 'password', expand: true }),
         ed === 'password' && acEditor(html`<form onSubmit=${a.savePw} style=${S('display:flex;flex-direction:column;gap:10px')}>
           <input type="email" autocomplete="username" value=${a.email} readonly aria-hidden="true" tabindex="-1" style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/>
           ${!a.pwRecover && html`<div style=${S('display:flex;flex-direction:column;gap:6px')}>
-            ${acLab('ac-pw-cur', 'CURRENT PASSWORD')}
+            ${acLab('ac-pw-cur', 'Current Password')}
             <input id="ac-pw-cur" type=${a.pwShow ? 'text' : 'password'} value=${a.pwCur} onInput=${a.onPwCur} autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" style=${S(acField)}/>
           </div>`}
           <div style=${S('display:flex;flex-direction:column;gap:6px')}>
-            ${acLab('ac-pw-new', 'NEW PASSWORD')}
+            ${acLab('ac-pw-new', 'New Password')}
             <span style=${S('position:relative;display:flex')}>
               <input id="ac-pw-new" type=${a.pwShow ? 'text' : 'password'} value=${a.pwNew} onInput=${a.onPwNew} autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="At least 6 characters" style=${S(acField + ';padding-right:48px')}/>
               <button type="button" onClick=${a.togglePw} aria-label=${a.pwShow ? 'Hide Passwords' : 'Show Passwords'} aria-pressed=${a.pwShow} style=${S('position:absolute;right:5px;top:5px;width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:#4A5275;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${eye(a.pwShow)}</button>
@@ -2160,7 +2175,7 @@ function AccountSheet(v) {
         </form>`)
       )}
 
-      ${plus && acSec('03', 'PLAN')}
+      ${plus && acSec('03', 'Plan')}
       ${plus && acGroup(html`<button onClick=${plus.open} style=${S('min-height:60px;width:100%;box-sizing:border-box;padding:8px 14px;display:flex;align-items:center;gap:12px;border:0;background:transparent;font-family:inherit;text-align:left;color:#10183F;cursor:pointer')}>
         <span style=${S('width:32px;height:32px;flex:none;border-radius:9px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center')}>${Ico('M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.4 9.3l6-.7z', 17, '#10183F', 2.2)}</span>
         <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
@@ -2168,7 +2183,7 @@ function AccountSheet(v) {
           <span style=${S(`${MONO};font-size:11.5px;font-weight:600;color:#4A5275`)}>${plus.sub}</span>
         </span>${acChev()}</button>`)}
 
-      ${acSec(plus ? '04' : '03', 'APP')}
+      ${acSec(plus ? '04' : '03', 'App')}
       ${acGroup(
         html`<div style=${S('padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px')}>
           <span style=${S('font-size:15px;font-weight:800;color:#10183F')}>Appearance</span>
@@ -2194,14 +2209,14 @@ function AccountSheet(v) {
         acRow('How To Use Spotted In', '', acChev(), v.openTour)
       )}
 
-      ${p.signedIn && acSec(plus ? '05' : '04', 'PUBLIC MAP')}
+      ${p.signedIn && acSec(plus ? '05' : '04', 'Public Map')}
       ${p.signedIn && acGroup(html`<div style=${S('padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px')}>
         <div style=${S('display:flex;align-items:center;gap:12px')}>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
             <span style=${S('font-size:15px;font-weight:800;color:#10183F')}>My Public Map</span>
             <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>${p.on ? 'Anyone with the link can see it. Never your home, notes or lists.' : 'A link anyone can open, no app needed.'}</span>
           </span>
-          <span style=${S(`${MONO};flex:none;font-size:10.5px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:6px;background:${p.on ? 'rgba(31,157,107,.14)' : 'rgba(16,24,63,.07)'};color:${p.on ? '#16805A' : '#4A5275'}`)}>${p.on ? 'LIVE' : 'OFF'}</span>
+          <span style=${S(`${MONO};flex:none;font-size:10.5px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:6px;background:${p.on ? 'rgba(31,157,107,.14)' : 'rgba(16,24,63,.07)'};color:${p.on ? '#16805A' : '#4A5275'}`)}>${p.on ? 'Live' : 'Off'}</span>
         </div>
         ${p.missing ? html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${Lines('This needs one setup step. Run supabase/public.sql once in Supabase.')}</span>
           <button onClick=${p.retry} style=${S(acBtn('#10183F', '#FFFFFF') + ';align-self:flex-start')}>Check again</button>`
@@ -2218,7 +2233,7 @@ function AccountSheet(v) {
         : html`<button onClick=${p.turnOn} disabled=${p.busy} class=${p.busy ? 'ai-busy' : ''} style=${S(acBtn('#10183F', '#FFFFFF') + ';height:42px')}>${p.busy ? 'Making it…' : 'Make my map public'}</button>`}
       </div>`)}
 
-      ${acSec(plus ? (p.signedIn ? '06' : '05') : (p.signedIn ? '05' : '04'), 'SYNC & SIGN OUT')}
+      ${acSec(plus ? (p.signedIn ? '06' : '05') : (p.signedIn ? '05' : '04'), 'Sync & Sign Out')}
       ${acGroup(
         acRow('Sync', html`<span style=${S('display:inline-flex;align-items:center;gap:6px')}><span style=${S(`width:7px;height:7px;border-radius:50%;background:${v.syncDot}`)}></span>${v.syncLabel}</span>`, acAct('Sync now'), v.syncNow),
         acHair(),
@@ -2236,16 +2251,18 @@ function AccountSheet(v) {
 
 // Welcome pages after a first sign-in, styled like a subway ride: a station sign per stop, route bullets for progress.
 // A Coming Soon city's card on its map: what works there yet, and the vote to open it.
+// Swiss pass: a city is named by its short code in a tile, not by an emoji.
+const cityCode = c => c.short || ((typeof CITIES !== 'undefined' && (CITIES[c.id] || Object.values(CITIES).find(x => x.emoji === c.emoji))) || {}).short || (c.name || '').split(/[\s,]+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
 function SoonCard(c, flat) {
   return html`
   <div class="lg" role="note" style=${S(`${flat ? 'background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95)' : GL};pointer-events:auto;border-radius:26px;padding:12px;display:flex;align-items:center;gap:12px;color:#10183F`)}>
-    <span class="emo" aria-hidden="true" style=${S('width:46px;height:46px;flex:none;border-radius:16px;background:#FFF3DF;display:flex;align-items:center;justify-content:center;font-size:24px')}>${c.emoji}</span>
+    <span aria-hidden="true" style=${S('width:46px;height:46px;flex:none;border-radius:12px;background:#10183F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums')}>${cityCode(c)}</span>
     <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
       <span style=${S('font-size:15px;font-weight:900;font-style:italic;letter-spacing:-.2px;line-height:1.15')}>${c.title}</span>
       <span style=${S('font-size:11.5px;font-weight:600;color:#4A5275;line-height:1.3')}>${Lines(c.sub)}</span>
     </span>
     ${c.vote && html`<button onClick=${c.vote} aria-pressed=${c.voted} style=${S(`flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:74px;height:52px;padding:0 10px;border-radius:18px;border:0;cursor:pointer;font-family:inherit;${c.voted ? 'background:#10183F;color:#FFC425' : 'background:#FFC425;color:#10183F;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)'}`)}>
-      <span style=${S('font-size:12.5px;font-weight:900;white-space:nowrap')}>${c.voted ? '✓ ' : ''}${c.btn}</span>
+      <span style=${S('font-size:12.5px;font-weight:900;white-space:nowrap')}>${c.btn}</span>
       ${c.count > 0 && html`<span style=${S(`${MONO};font-size:9.5px;font-weight:700;opacity:.8`)}>${c.count} WANT IT</span>`}
     </button>`}
   </div>`;
@@ -2257,12 +2274,12 @@ function CityPicker(v) {
   const rowBtn = c => html`
       <div key=${c.id} style=${S(`display:flex;align-items:center;gap:8px;padding:6px;border-radius:24px;color:${c.on ? '#fff' : '#10183F'};border:${c.on ? '0' : '1px solid rgba(255,255,255,.95)'};background:${c.on ? '#10183F' : c.soon ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.7)'};${c.on ? 'box-shadow:0 10px 24px rgba(16,24,63,.25)' : 'box-shadow:inset 0 2px 1px #fff'}`)}>
         <button onClick=${c.onClick} aria-pressed=${c.on} style=${S('flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:4px 6px 4px 4px;border:0;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer')}>
-          <span class="emo" aria-hidden="true" style=${S(`width:46px;height:46px;flex:none;border-radius:16px;background:${c.on ? 'rgba(255,255,255,.14)' : c.soon ? 'rgba(16,24,63,.05)' : '#FFF3DF'};display:flex;align-items:center;justify-content:center;font-size:24px;${c.soon && !c.on ? 'filter:saturate(.7)' : ''}`)}>${c.emoji}</span>
+          <span aria-hidden="true" style=${S(`width:46px;height:46px;flex:none;border-radius:12px;background:${c.on ? '#FFFFFF' : c.soon ? 'rgba(16,24,63,.06)' : '#10183F'};color:${c.on ? '#10183F' : c.soon ? '#4A5275' : '#FFFFFF'};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700`)}>${cityCode(c)}</span>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:17px;font-weight:900;font-style:italic;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${c.name}</span><span style=${S(`${MONO};font-size:10px;font-weight:700;color:${c.on ? '#FFC425' : c.soon ? '#7A4FD6' : '#4A5275'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${c.sub.toUpperCase()}</span></span>
           ${c.on && html`<span style=${S('width:28px;height:28px;border-radius:50%;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center;flex:none')}>${Ico('M5 12l5 5 9-10', 14, 'currentColor', 3)}</span>`}
           ${!c.on && !c.soon && Ico('M9 6l6 6-6 6', 16, '#4A5275', 2.4)}
         </button>
-        ${c.soon && c.id !== 'else' && html`<button onClick=${c.vote} aria-pressed=${c.voted} aria-label=${(c.voted ? 'Voted For ' : 'Vote To Open ') + c.name} style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:900;white-space:nowrap;${c.voted ? 'background:' + (c.on ? '#FFC425;color:#10183F' : '#10183F;color:#FFC425') : 'background:#FFC425;color:#10183F;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)'}`)}>${c.voted ? '✓ Voted' : 'Vote'}</button>`}
+        ${c.soon && c.id !== 'else' && html`<button onClick=${c.vote} aria-pressed=${c.voted} aria-label=${(c.voted ? 'Voted For ' : 'Vote To Open ') + c.name} style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:900;white-space:nowrap;${c.voted ? 'background:' + (c.on ? '#FFC425;color:#10183F' : '#10183F;color:#FFC425') : 'background:#FFC425;color:#10183F;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)'}`)}>${c.voted ? 'Voted' : 'Vote'}</button>`}
       </div>`;
   return html`
   <div style=${S('position:absolute;inset:0;z-index:1150;display:flex;flex-direction:column;justify-content:flex-end')}>
@@ -2270,14 +2287,14 @@ function CityPicker(v) {
     <div role="dialog" aria-label="Choose A City" class="lg" style=${S(`position:relative;margin:0 8px ${B(8)};${GL2};border-radius:34px;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px`)}>
       ${Grab()}
       <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>
-        <div><div style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:#4A5275`)}>SPOTTED IN · BETA</div><div style=${S('font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.8px;line-height:1.05')}>Pick <span style=${S('font-weight:200;font-style:normal')}>A City</span></div></div>
-        <button onClick=${v.closeCity} aria-label="Close" style=${S('width:34px;height:34px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>✕</button>
+        <div><div style=${S('font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.05')}>Pick A City</div></div>
+        <button onClick=${v.closeCity} aria-label="Close" style=${S('width:34px;height:34px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button>
       </div>
       <div style=${S('display:flex;flex-direction:column;gap:8px;max-height:min(560px,calc(100vh - 250px));overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px')}>
       ${v.cityGroups.map((g, i) => g.big ? html`
         <div key=${'h' + i} style=${S(`font-size:19px;font-weight:900;font-style:italic;letter-spacing:-.4px;padding:${i ? '12px' : '2px'} 6px 0`)}>${g.label}</div>` : html`
         <div key=${'g' + i} role="group" aria-label=${g.label} style=${S('display:flex;flex-direction:column;gap:6px')}>
-          <div style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#4A5275;padding:4px 8px 0`)}>${g.label.toUpperCase()}</div>
+          <div style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#4A5275;padding:4px 8px 0`)}>${g.label}</div>
           ${g.rows.map(rowBtn)}
         </div>`)}
       </div>
@@ -2295,42 +2312,41 @@ function Onboarding(v) {
       <span style=${S('flex:1;min-width:0;font-size:15px;font-weight:800;letter-spacing:.2px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${txt}</span>
       ${!v.obSolo && html`<span style=${S('display:flex;gap:5px;flex:none')}>${bullets.map(([t, c], i) => html`<span key=${i} aria-hidden="true" style=${S(`width:24px;height:24px;border-radius:50%;background:${i <= at ? c : 'transparent'};border:2px solid ${c};color:${i <= at ? (c === '#FCCC0A' ? '#111' : '#fff') : c};font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;box-sizing:border-box`)}>${t}</span>`)}</span>`}
     </div>`;
-  const art = (em, bg) => html`<div aria-hidden="true" class="lg" style=${S(`width:118px;height:118px;border-radius:50%;${GL};display:flex;align-items:center;justify-content:center;font-size:58px;position:relative`)}><span class="emo">${em}</span><span style=${S(`position:absolute;right:-4px;bottom:6px;width:34px;height:34px;border-radius:50%;background:${bg};border:3px solid #FFFFFF`)}></span></div>`;
-  const title = (t, sub) => html`<div style=${S('display:flex;flex-direction:column;gap:10px;align-items:center')}><h1 style=${S('margin:0;font-size:38px;line-height:1;font-weight:900;font-style:italic;letter-spacing:-1.4px;text-wrap:balance')}>${t}</h1>${sub && html`<p style=${S('margin:0;font-size:15px;line-height:1.45;font-weight:500;color:#3C4466;text-wrap:pretty;display:flex;flex-direction:column;gap:6px')}>${noteLines(sub).map((l, i) => html`<span key=${i}>${l}</span>`)}</p>`}</div>`;
+  const art = (d, bg) => html`<div aria-hidden="true" style=${S(`width:118px;height:118px;border-radius:50%;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(16,24,63,.1);display:flex;align-items:center;justify-content:center;position:relative`)}>${Ico(d, 54, '#10183F', 1.6)}<span style=${S(`position:absolute;right:-4px;bottom:6px;width:34px;height:34px;border-radius:50%;background:${bg};border:3px solid #FFFFFF`)}></span></div>`;
+  const title = (t, sub) => html`<div style=${S('align-self:stretch;display:flex;flex-direction:column;gap:10px;align-items:flex-start')}><h1 style=${S('margin:0;font-size:38px;line-height:1.02;font-weight:700;letter-spacing:-.035em;text-wrap:balance')}>${t}</h1>${sub && html`<p style=${S('margin:0;font-size:15px;line-height:1.45;font-weight:500;color:#3C4466;text-wrap:pretty;display:flex;flex-direction:column;gap:6px')}>${noteLines(sub).map((l, i) => html`<span key=${i}>${l}</span>`)}</p>`}</div>`;
   const go = (label, onClick, type) => html`
     <div style=${S('align-self:stretch;display:flex;align-items:center')}>
       <button type=${type || 'button'} onClick=${onClick} style=${S('flex:1;min-width:0;height:58px;border-radius:999px;border:0;background:#10183F;color:#fff;font-size:17px;font-weight:900;font-style:italic;cursor:pointer;text-align:left;padding-left:24px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25),0 12px 26px rgba(16,24,63,.25)')}>${label}</button>
-      <button type=${type || 'button'} onClick=${onClick} aria-label=${label} style=${S('margin-left:8px;width:58px;height:58px;flex:none;border-radius:50%;border:0;background:#FF6B1A;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(255,107,26,.3)')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</button>
+      <button type=${type || 'button'} onClick=${onClick} aria-label=${label} style=${S('margin-left:8px;width:58px;height:58px;flex:none;border-radius:50%;border:0;background:#1B3DB8;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</button>
     </div>`;
-  const back = !v.obSolo && step > 0 && step < 4 && html`<button onClick=${v.obBack} style=${S('align-self:flex-start;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:4px 0')}>← Back</button>`;
+  const back = !v.obSolo && step > 0 && step < 4 && html`<button onClick=${v.obBack} style=${S('align-self:flex-start;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:4px 0')}>${Ico(BACK, 15)}Back</button>`;
   const field = 'width:100%;height:56px;border-radius:999px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.85);box-shadow:inset 0 2px 1px #fff,0 8px 20px rgba(16,24,63,.08);padding:0 20px;font-family:inherit;font-size:17px;font-weight:700;color:#10183F;outline:none;box-sizing:border-box';
   const msg = v.obMsg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C')}>${Lines(v.obMsg)}</div>`;
   return html`
-  <div data-screen-label="Welcome" class="noscroll" style=${S(`position:absolute;inset:0;z-index:1260;background:var(--bgfx);overflow-y:auto;padding:${T(58)} 22px ${B(30)};display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;color:#10183F`)}>
-    <div aria-hidden="true" style=${S('position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,#111 0 10px,#FFC425 10px 20px);opacity:.9')}></div>
+  <div data-screen-label="Welcome" class="noscroll" style=${S(`position:absolute;inset:0;z-index:1260;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(58)} 22px ${B(30)};display:flex;flex-direction:column;align-items:flex-start;gap:22px;text-align:left;color:#10183F`)}>
     ${step === 0 && html`
       ${sign('The Spotted In Express')}
-      <div style=${S('margin-top:auto')}>${art('🗽', '#FFC425')}</div>
+      <div style=${S('margin-top:auto')}>${art(CITY_D, '#FFC425')}</div>
       ${title('Welcome Aboard!', 'Your map of every café, bakery, restaurant and cute shop you spot online. Stand clear of the closing doors. We’ll set you up in ' + (v.obShare ? 'three' : 'two') + ' quick stops.')}
       <div style=${S('margin-top:auto;align-self:stretch;display:flex;flex-direction:column;gap:10px')}>${go('Let’s Ride', v.obStart)}</div>`}
     ${step === 1 && html`
       ${sign('Next Stop: You')}
       ${back}
-      ${art('🥯', '#EE352E')}
+      ${art(BAGEL_D, '#EE352E')}
       ${title('How Do You Want Us To Call You?', 'Your bodega guy knows you by name. So should we. Friends on your shared lists see it too.')}
       <form onSubmit=${v.obNameNext} style=${S('align-self:stretch;display:flex;flex-direction:column;gap:12px;margin-top:auto')}>
         <label for="ob-name" style=${S('position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)')}>First Name</label>
-        <input id="ob-name" autocomplete="given-name" autocapitalize="words" value=${v.obName} onChange=${v.onObName} placeholder="First Name Or Nickname" maxlength="40" style=${S(field + ';text-align:center')}/>
+        <input id="ob-name" autocomplete="given-name" autocapitalize="words" value=${v.obName} onChange=${v.onObName} placeholder="First Name Or Nickname" maxlength="40" style=${S(field)}/>
         ${msg}
         ${go('That’s Me', null, 'submit')}
       </form>`}
     ${step === 2 && html`
       ${sign('Next Stop: Home Base')}
       ${back}
-      ${art('🏠', '#FCCC0A')}
+      ${art(HOME_D, '#FCCC0A')}
       ${title('Where’s Home, ' + v.obFirst + '?', 'Pick your city, then your address if you like. We’ll use it to show how far each spot is from your couch. It stays private to your account.')}
       <div role="radiogroup" aria-label="Your City" style=${S('align-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px')}>
-        ${v.cityRows.map(c => html`<button key=${c.id} type="button" role="radio" aria-checked=${c.on} onClick=${c.onClick} style=${S(`height:62px;border-radius:20px;border:${c.on ? '0' : '1px solid rgba(255,255,255,.95)'};background:${c.on ? '#10183F' : 'rgba(255,255,255,.75)'};color:${c.on ? '#fff' : '#10183F'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:${c.on ? '0 8px 18px rgba(16,24,63,.25)' : 'inset 0 2px 1px #fff'}`)}><span class="emo" aria-hidden="true" style=${S('font-size:20px')}>${c.emoji}</span><span style=${S('font-size:12px;font-weight:900;font-style:italic')}>${c.short}</span></button>`)}
+        ${v.cityRows.map(c => html`<button key=${c.id} type="button" role="radio" aria-checked=${c.on} onClick=${c.onClick} style=${S(`height:62px;border-radius:20px;border:${c.on ? '0' : '1px solid rgba(16,24,63,.1)'};background:${c.on ? '#10183F' : '#FFFFFF'};color:${c.on ? '#fff' : '#10183F'};display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:9px 11px;box-sizing:border-box;cursor:pointer;box-shadow:none`)}><span style=${S('font-size:17px;font-weight:700;line-height:1')}>${c.short}</span><span style=${S(`font-size:10.5px;font-weight:600;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%`)}>${c.name}</span></button>`)}
       </div>
       <form onSubmit=${v.obFind} style=${S('align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:auto;text-align:left')}>
         <label for="ob-addr" style=${S('position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)')}>Home Address</label>
@@ -2345,12 +2361,12 @@ function Onboarding(v) {
       </form>
       <div style=${S('align-self:stretch;display:flex;flex-direction:column;gap:6px')}>
         ${v.obHome ? go('Save Home', v.obHomeNext) : ''}
-        <button onClick=${v.obSkipHome} style=${S('align-self:center;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:10px')}>${v.obHome ? 'Skip Instead' : 'Skip For Now — I’ll Add It Later'}</button>
+        <button onClick=${v.obSkipHome} style=${S('align-self:flex-start;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:14px;cursor:pointer;padding:10px')}>${v.obHome ? 'Skip Instead' : 'Skip For Now — I’ll Add It Later'}</button>
       </div>`}
     ${step === 3 && ShareStop(v, sign, back, go)}
     ${step === 4 && html`
       ${sign('Last Stop: The Whole City')}
-      <div style=${S('margin-top:auto')}>${art('🚕', '#00933C')}</div>
+      <div style=${S('margin-top:auto')}>${art(CAR_D, '#00933C')}</div>
       ${title('You’re All Set, ' + v.obFirst + '!', 'Here’s a 30-second tour of how Spotted In works. Five quick stops, and you can skip anytime.')}
       <div style=${S('margin-top:auto;align-self:stretch')}>${go('Show Me Around', v.obDone)}</div>`}
   </div>`;
@@ -2362,7 +2378,7 @@ const SHARE_STEPS = [
   'Tap Share on a post, or tap Try It Now below.',
   'Swipe the row of apps to the end. Tap More.',
   'Tap Edit, then the green + by Spotted In.',
-  'Hold ≡ and drag Spotted In up into Favorites.'
+  'Hold the grip and drag Spotted In up into Favorites.'
 ];
 function ShareStop(v, sign, back, go) {
   const OR = '#FF6B1A', INK = '#10183F', SUB = '#6A7090', LINE = 'rgba(16,24,63,.09)';
@@ -2376,7 +2392,7 @@ function ShareStop(v, sign, back, go) {
     ${mark}${icon}<span style=${S(`flex:1;min-width:0;font-size:12px;font-weight:${hi ? 800 : 600};color:${INK};text-align:left`)}>${name}</span>${end}</div>`;
   const minus = html`<span style=${S('width:16px;height:16px;flex:none;border-radius:50%;background:#E8242C;display:flex;align-items:center;justify-content:center')}><span style=${S('width:8px;height:2px;background:#fff;border-radius:1px')}></span></span>`;
   const plus = html`<span style=${S('width:16px;height:16px;flex:none;border-radius:50%;background:#1F9D6B;color:#fff;font-size:14px;font-weight:800;line-height:16px;text-align:center')}>+</span>`;
-  const grip = html`<span style=${S(`flex:none;color:${SUB};font-size:14px;line-height:1`)}>≡</span>`;
+  const grip = html`${Ico(GRIP_D, 15, SUB)}`;
   const card = (body, extra) => html`<div style=${S(`position:relative;background:#FFFFFF;border:1px solid ${LINE};border-radius:16px;box-shadow:0 8px 20px rgba(16,24,63,.08);${extra || ''}`)}>${body}</div>`;
   const cap = t => html`<span style=${S(`font-size:11px;font-weight:700;color:${SUB};text-align:left;padding:7px 16px 3px`)}>${t}</span>`;
   // iOS draws each section of the Apps list as its own rounded group on a light gray sheet.
@@ -2432,7 +2448,7 @@ const TOUR = [
       ['M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'Tap a pin for travel time, the nearest subway, hours, price and your notes.'],
       ['M5 12h14M13 6l6 6-6 6', 'Get There shows routes; restaurants get Reserve A Table.']] },
   { key: 'explore', col: '#7A4FD6', label: 'Explore', title: 'Where To Today?', img: '/img/tour/explore.webp', at: 'top', alt: 'The Explore deck showing a saved cafe card with skip and plan buttons',
-    lines: [['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-3.5-3.5', 'Search your spots, or type a vibe like “cozy cafe to work” and tap ✨ Vibe Search.'],
+    lines: [['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-3.5-3.5', 'Search your spots, or type a vibe like “cozy cafe to work” and tap Vibe Search.'],
       ['M5 12h14M13 6l6 6-6 6', 'Swipe the deck: right adds a spot to today’s plan, left skips it.'],
       ['M5 12l5 5 9-10', 'Hide spots you’ve visited, and filter by price or neighborhood.']] },
   { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.webp', at: 'bottom', alt: 'Get There showing the subway ride and walking times to a spot',
@@ -2456,7 +2472,7 @@ function Tour(v) {
     <div style=${S('width:100%;max-width:520px;margin:0 auto;flex:1 0 auto;display:flex;flex-direction:column;gap:14px')}>
       <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
         <div style=${S('display:flex;flex-direction:column;gap:4px;min-width:0')}>
-          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>${v.tourFirst ? 'QUICK TOUR · 5 STOPS' : 'SPOTTED IN · GUIDE'}</span>
+          <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275`)}>${v.tourFirst ? 'Quick Tour · 5 Stops' : ''}</span>
           <h2 style=${S('margin:0;font-size:26px;line-height:1.05;letter-spacing:-.6px;font-weight:900;color:#10183F')}>${v.tourFirst ? 'Welcome, ' + v.tourName : 'How To Use Spotted In'}</h2>
         </div>
         <button onClick=${v.tourClose} style=${S(acBtn(last ? '#10183F' : 'rgba(16,24,63,.08)', last ? '#FFFFFF' : '#10183F'))}>${last ? 'Done' : 'Skip'}</button>
@@ -2505,36 +2521,31 @@ function Tour(v) {
 // The map is drawn here (no tiles needed before sign-in) and follows light and dark mode.
 const AUTH_PINS = [[16, 17, '#FF6B1A'], [77, 11, '#F45FA0'], [38, 7, '#1B3DB8'], [64, 83, '#FFC425'], [10, 90, '#1F9D6B'], [85, 62, '#E8242C'], [22, 52, '#FFC425'], [90, 30, '#1F9D6B']];
 function AuthBackdrop() {
-  const dk = THEME.dark, line = dk ? 'rgba(255,255,255,.06)' : 'rgba(16,24,63,.07)';
+  // Swiss pass: the hairline grid with one blue route running through it, no blurred shapes or glows.
   return html`
-  <div aria-hidden="true" style=${S(`position:absolute;inset:0;overflow:hidden;pointer-events:none;background:${dk ? '#141A38' : '#EDEAE2'}`)}>
-    <div style=${S(`position:absolute;inset:-40%;background-image:linear-gradient(${line} 2px,transparent 2px),linear-gradient(90deg,${line} 2px,transparent 2px);background-size:46px 46px;transform:rotate(-29deg)`)}></div>
-    <div style=${S(`position:absolute;left:-22%;top:30%;width:60%;height:95%;background:${dk ? '#1C2B5C' : '#BFD9EE'};transform:rotate(-12deg)`)}></div>
-    <div style=${S(`position:absolute;left:60%;top:14%;width:32%;height:32%;border-radius:40px;background:${dk ? '#1C3A36' : '#C9E6CC'};transform:rotate(-29deg)`)}></div>
-    <div style=${S(`position:absolute;left:8%;top:68%;width:26%;height:14%;border-radius:30px;background:${dk ? '#1C3A36' : '#C9E6CC'};transform:rotate(-29deg)`)}></div>
-    ${AUTH_PINS.map(([x, y, c], i) => html`<span key=${i} style=${S(`position:absolute;left:${x}%;top:${y}%;width:28px;height:28px;border-radius:50%;background:${c};border:3px solid rgba(255,255,255,.9);box-shadow:0 6px 14px rgba(16,24,63,.25)`)}></span>`)}
-    <div style=${S(`position:absolute;inset:0;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:${dk ? 'rgba(14,20,51,.35)' : 'rgba(255,243,223,.25)'}`)}></div>
+  <div aria-hidden="true" style=${S(`position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#F7F7F8;${GRID}`)}>
+    <svg viewBox="0 0 393 852" preserveAspectRatio="xMidYMin slice" style=${S('position:absolute;inset:0;width:100%;height:100%')}><path d="M-10 760H140a24 24 0 0 0 24-24v-12a24 24 0 0 1 24-24H410" fill="none" stroke="#1B3DB8" stroke-width="6" stroke-linecap="round"/><circle cx="164" cy="730" r="9" fill="#FFFFFF" stroke="#1B3DB8" stroke-width="4"/><circle cx="310" cy="700" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4"/></svg>
   </div>`;
 }
 
 function AuthScreen(v) {
-  const field = 'height:52px;border-radius:18px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.55);box-shadow:inset 0 1px 2px rgba(16,24,63,.06);font-family:inherit;font-size:16px;font-weight:600;color:#10183F;outline:none';
+  const field = 'height:52px;border-radius:14px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;box-shadow:none;font-family:inherit;font-size:16px;font-weight:600;color:#10183F;outline:none';
   const inp = S(field + ';padding:0 14px');
   const lab = S('font-weight:800;font-size:14px;color:#10183F;margin:0 4px');
-  const glass = 'background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.28) 55%,rgba(255,255,255,.46));-webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 2px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4),0 24px 50px rgba(16,24,63,.22)';
+  const glass = 'background:#FFFFFF;border:1px solid rgba(16,24,63,.1);box-shadow:0 12px 32px rgba(16,24,63,.08)';
   return html`
   <div data-screen-label="Sign In" style=${S('position:absolute;inset:0;z-index:1250')}>
     ${AuthBackdrop()}
-    <div class="noscroll" style=${S(`position:absolute;inset:0;overflow-y:auto;padding:${T(60)} 20px ${B(30)};display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center`)}>
-      <div style=${S('margin-top:auto')}>${Logo(true)}</div>
+    <div class="noscroll" style=${S(`position:absolute;inset:0;overflow-y:auto;padding:${T(60)} 20px ${B(30)};display:flex;flex-direction:column;align-items:stretch;gap:22px;text-align:left`)}>
+      <div style=${S('margin-top:auto;width:100%;max-width:420px;margin-left:auto;margin-right:auto;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#10183F')}>Spotted In</div>
       ${v.hasJoin && html`
       <div style=${S('align-self:stretch;width:100%;max-width:420px;margin:0 auto;background:#F45FA0;color:#FFFFFF;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:0 10px 24px rgba(244,95,160,.3),inset 0 1px 0 rgba(255,255,255,.4)')}>
-        <span style=${S('font-weight:900;font-style:italic;font-size:20px;line-height:1.1')}>${v.joinTitle} 💌</span>
+        <span style=${S('font-weight:900;font-style:italic;font-size:20px;line-height:1.1')}>${v.joinTitle}</span>
         <span style=${S('font-size:13.5px;font-weight:700')}>${v.joinSub}</span>
       </div>`}
       <form onSubmit=${v.authSubmit} class="lg" style=${S(`align-self:stretch;width:100%;max-width:420px;margin:0 auto;text-align:left;${glass};border-radius:34px;padding:22px 18px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px`)}>
-        <div style=${S('text-align:center;margin-bottom:2px')}>
-          <div style=${S('font-size:30px;line-height:1;letter-spacing:-.9px;color:#10183F')}><span style=${S('font-weight:900;font-style:italic')}>${I18N.zh ? v.authTitle : v.authTitleA}</span> <span style=${S('font-weight:200')}>${I18N.zh ? '' : v.authTitleB}</span></div>
+        <div style=${S('margin-bottom:2px')}>
+          <div style=${S('font-size:30px;line-height:1.05;letter-spacing:-.03em;font-weight:700;color:#10183F')}>${I18N.zh ? v.authTitle : v.authTitleA + ' ' + v.authTitleB}</div>
           <div style=${S('font-size:14px;font-weight:600;color:#4A5275;margin-top:6px;line-height:1.35')}>Sign in to keep your spots in sync on every device.</div>
         </div>
         ${v.authUp && v.hasJoin && html`
@@ -2554,10 +2565,10 @@ function AuthScreen(v) {
           </div>
         </div>
         ${v.hasAuthMsg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C;line-height:1.35;margin:0 4px')}>${Lines(v.authMsg)}</div>`}
-        <button type="submit" style=${S('height:54px;margin-top:4px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-weight:900;font-style:italic;font-size:19px;cursor:pointer;box-shadow:0 8px 18px rgba(255,107,26,.35)')}>${v.authBtn}</button>
-        ${v.authUp && html`<span style=${S('display:block;margin-top:2px;font-size:11.5px;line-height:1.45;font-weight:600;color:#4A5275;text-align:center')}>By creating an account, you agree to the <a href=${v.termsUrl} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Terms of Use</a> and <a href=${v.privacyUrl} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Privacy Policy</a>.</span>`}
+        <button type="submit" style=${S('height:54px;margin-top:4px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-weight:650;font-size:17px;cursor:pointer;box-shadow:none')}>${v.authBtn}</button>
+        ${v.authUp && html`<span style=${S('display:block;margin-top:2px;font-size:11.5px;line-height:1.45;font-weight:600;color:#4A5275')}>By creating an account, you agree to the <a href=${v.termsUrl} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Terms of Use</a> and <a href=${v.privacyUrl} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Privacy Policy</a>.</span>`}
       </form>
-      <button onClick=${v.authToggle} class="lg" style=${S('align-self:center;margin-bottom:auto;height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#1B3DB8;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap')}>${v.authSwitch}</button>
+      <button onClick=${v.authToggle} style=${S('align-self:center;margin-bottom:auto;height:44px;padding:0 20px;border:0;background:none;color:#1B3DB8;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap')}>${v.authSwitch}</button>
     </div>
   </div>`;
 }
@@ -2582,7 +2593,7 @@ function DeskSpots(v) {
           <span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.sub}</span>
           ${p.dish && html`<span style=${S(`font-size:12px;font-weight:800;color:${THEME.dark ? '#FF9A5C' : '#B8460A'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>Get the ${p.dish.toLowerCase()}.</span>`}
         </span>
-        ${(p.visited || p.inPlan) && html`<span style=${S(`flex:none;${MONO};font-size:9.5px;font-weight:700;letter-spacing:.6px;color:${p.visited ? '#16805A' : '#1B3DB8'}`)}>${p.visited ? 'BEEN' : 'IN PLAN'}</span>`}
+        ${(p.visited || p.inPlan) && html`<span style=${S(`flex:none;${MONO};font-size:9.5px;font-weight:700;letter-spacing:.6px;color:${p.visited ? '#16805A' : '#1B3DB8'}`)}>${p.visited ? 'Been' : 'In Plan'}</span>`}
       </button>`) : html`<div style=${S('padding:20px 6px;display:flex;flex-direction:column;gap:10px;align-items:flex-start')}><div style=${S('font-size:14px;font-weight:600;color:#3C4466')}>No spots here yet.</div><button onClick=${v.openAdd} style=${S('height:40px;padding:0 16px;border-radius:999px;border:0;background:#FF6B1A;color:#fff;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer')}>Add A Spot</button></div>`}
   </div>`;
 }
