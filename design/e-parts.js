@@ -16,6 +16,6 @@ function MARK2(s){return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" 
 
 /* Verdict chips: straight pills that lead with a symbol, so they read without colour. */
 const VERDICT_ICON={'LOVED IT':'<svg viewBox="0 0 24 24" fill="#E5402B" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
- 'IT WAS FINE':'<svg viewBox="0 0 24 24" fill="none" stroke="#1B3DB8" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 12h10"/></svg>',
+ 'IT WAS FINE':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFC425"/><circle cx="8.6" cy="10" r="1.5" fill="#10183F"/><circle cx="15.4" cy="10" r="1.5" fill="#10183F"/><path d="M8 15.5h8" stroke="#10183F" stroke-width="2" stroke-linecap="round"/></svg>',
  'SKIP IT':'<svg viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'};
 addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.stk').forEach(el=>{const k=Object.keys(VERDICT_ICON).find(v=>el.textContent.trim().startsWith(v));if(k)el.insertAdjacentHTML('afterbegin',VERDICT_ICON[k]);}));
