@@ -1102,14 +1102,20 @@ function ListsScreen(v) {
       </div>
     </div>` : html`
     <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(130)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
-      <div style=${S('display:flex;align-items:center;gap:10px')}>
-        <button class="lg" onClick=${t.back} aria-label="Back To All Lists" style=${S(`width:44px;height:44px;flex:none;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>${Ico(BACK, 18, 'currentColor', 2.6)}</button>
-        <button onClick=${t.canEdit ? t.openEdit : null} aria-label=${t.canEdit ? 'Edit ' + t.name : t.name} style=${S(`flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;color:#10183F;cursor:${t.canEdit ? 'pointer' : 'default'}`)}>
-          <span style=${S('display:block;font-size:22px;letter-spacing:-.7px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><span style=${S('font-weight:900;font-style:italic')}>${t.nameA}</span> <span style=${S('font-weight:200')}>${t.nameB}</span></span>
-          <span style=${S(`display:block;${MONO};font-size:10px;font-weight:700;letter-spacing:1px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${t.here ? '#1F9D6B' : '#4A5275'}`)}>${t.here || t.rangeLine}</span>
+      <div style=${S(`position:relative;height:236px;border-radius:28px;overflow:hidden;color:#FFFFFF;background:${t.coverBg || '#1B3DB8'}`)}>
+        ${t.coverImg && Photo(t.coverImg, t.name)}
+        <span aria-hidden="true" style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,30,.28),rgba(10,12,30,0) 38%,rgba(10,12,30,.7))')}></span>
+        <div style=${S('position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px')}>
+          <button onClick=${t.back} aria-label="Back To All Lists" style=${S(`width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${Ico(BACK, 18, 'currentColor', 2.6)}</button>
+          <span style=${S('flex:1')}></span>
+          <button onClick=${t.openStopMap} aria-label="Show The List On A Map" style=${S(`width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${Ico('M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14', 17, 'currentColor', 2.2)}</button>
+          <button onClick=${t.isOwner ? t.openShare : null} aria-label=${t.isOwner ? 'Share And Invite' : 'People On This List'} style=${S(`height:40px;flex:none;border-radius:999px;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;cursor:${t.isOwner ? 'pointer' : 'default'};color:#10183F;font-family:inherit;font-size:13px;font-weight:700`)}>${wPeople(t.avatars, '#10183F')}${t.isOwner && html`<span>Invite</span>`}</button>
+        </div>
+        <button onClick=${t.canEdit ? t.openEdit : null} aria-label=${t.canEdit ? 'Edit ' + t.name : t.name} style=${S(`position:absolute;left:16px;right:16px;bottom:16px;border:0;background:none;padding:0;text-align:left;color:#FFFFFF;font-family:inherit;cursor:${t.canEdit ? 'pointer' : 'default'};display:flex;flex-direction:column;gap:8px`)}>
+          <span style=${S('align-self:flex-start;height:28px;padding:0 9px;border-radius:8px;background:#10183F;color:#FFC425;font-size:14px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center')}>${t.code}</span>
+          <span style=${S('font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${t.name}</span>
+          <span style=${S(`font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${t.here ? '#7CF0B4' : 'rgba(255,255,255,.88)'}`)}>${t.here || t.coverMeta.map((x, i) => html`<span key=${i}>${i ? ' · ' : ''}${x}</span>`)}</span>
         </button>
-        <button class="lg" onClick=${t.openStopMap} aria-label="Show The List On A Map" style=${S(`width:44px;height:44px;flex:none;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>${Ico('M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14', 17, 'currentColor', 2.2)}</button>
-        <button class="lg" onClick=${t.isOwner ? t.openShare : null} aria-label=${t.isOwner ? 'Share And Invite' : 'People On This List'} style=${S(`height:44px;flex:none;border-radius:999px;${GL};display:flex;align-items:center;padding:0 8px 0 16px;cursor:${t.isOwner ? 'pointer' : 'default'}`)}>${wPeople(t.avatars, '#10183F')}</button>
       </div>
       ${t.hasToggle && html`
       <div role="tablist" class="lg" style=${S(`display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;${GL}`)}>
@@ -1137,7 +1143,7 @@ function ListsScreen(v) {
             <div key=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
               ${r.leg && html`<span style=${S(`display:flex;align-items:center;gap:5px;padding-left:14px;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:${r.leg.walk ? '#1F9D6B' : '#4A5275'}`)}>${Ico(DOWN_D, 12)}${r.leg.min} Min${r.leg.walk ? ' Walk' : ''}${r.leg.bullets.map((b, i) => html`<span key=${i} style=${S(`width:16px;height:16px;border-radius:50%;background:${b.bg};color:${b.fg};font-family:inherit;font-size:9px;display:inline-flex;align-items:center;justify-content:center`)}>${b.t}</span>`)}</span>`}
               <button onClick=${r.onClick} style=${S(`${ROW};border-radius:18px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer;width:100%;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F' : ''}`)}>
-                <span style=${S(`position:relative;overflow:hidden;width:44px;height:44px;flex:none;border-radius:15px;background:${r.badge};color:${r.badgeFg};font-size:19px;font-weight:300;display:flex;align-items:center;justify-content:center`)}>${r.num || CatIcon(r.catEmoji, 18, r.badgeFg)}${Photo(r.img)}</span>
+                <span style=${S(`position:relative;overflow:hidden;width:40px;height:40px;flex:none;border-radius:50%;background:${r.badge};color:${r.badgeFg};font-size:17px;font-weight:700;box-shadow:0 0 0 3px #FFFFFF;display:flex;align-items:center;justify-content:center`)}>${r.num || CatIcon(r.catEmoji, 18, r.badgeFg)}${Photo(r.img)}</span>
                 <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
                   <span style=${S('font-size:15.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span>
                   <span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.6px;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase`)}>${r.sub}${r.hasBy ? ' · ' + r.by : ''}</span>
