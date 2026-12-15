@@ -8,7 +8,7 @@ Everything to paste into App Store Connect (appstoreconnect.apple.com → Apps �
 - **Category:** Primary **Food & Drink**, Secondary **Travel**
 - **Content rights:** **Yes**, it contains, shows or accesses third-party content, and **Yes**, you have the rights to it: place photos, hours and map data come from Google Maps Platform and Apple Maps under their API licenses, and posts are read only when the user shares a link.
 - **Age rating:** the app has user-generated content (reviews, list notes, public maps), so answer **User-Generated Content: Yes** and **None** for everything else (violence, mature themes, gambling, etc.). Unrestricted web access: No. That usually lands at **12+** or **13+** in Apple's newer ratings.
-- **License Agreement:** keep Apple's Standard EULA; our own terms are at https://nyc-lovat.vercel.app/terms.html (linked in the app at sign-up and in Your Account).
+- **License Agreement:** keep Apple's Standard EULA. Because the app sells auto-renewing subscriptions (Plus Monthly, Plus Yearly), Apple requires a working Terms of Use (EULA) link at the end of the Description in **every** localization (English and Chinese, Hong Kong); 1.2.0 was rejected without it; our own terms are at https://nyc-lovat.vercel.app/terms.html (linked in the app at sign-up and in Your Account).
 
 ## Pricing and Availability
 Free · all countries and regions (the app has maps for New York City, New Jersey, Washington DC, Boston, Toronto, Singapore and Hong Kong). For the EU, the Digital Services Act trader question must be answered (Business → Agreements); if you don't, the app is simply left out of the EU storefronts.
@@ -93,6 +93,9 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 > In English and Hong Kong Cantonese, in light and dark mode. Your spots sync across your devices. No ads, no tracking.
 >
 > Spotted In is free with 15 AI reads a month and 3 lists. Spotted In Plus gives you unlimited AI reads and lists.
+>
+> Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+> Privacy Policy: https://www.spottedinapp.com/privacy.html
 
 **Promotional text (Chinese, Hong Kong)**
 > 喺 TikTok 見到間 café？Share 去 Spotted In 就會即刻上地圖 連最近嘅站 營業時間同叫咩食都有 仲有新嘅圈子 同朋友一齊揀地方
@@ -121,6 +124,9 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 > 有英文同廣東話 有淺色同深色模式 你嘅地方喺唔同裝置自動同步 冇廣告 冇追蹤
 >
 > Spotted In 免費用 每月有 15 次 AI 讀取同 3 個 list Spotted In Plus 就 AI 讀取同 list 都冇上限
+>
+> 使用條款 (EULA)：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+> 私隱政策：https://www.spottedinapp.com/privacy.html
 
 **Keywords** (100 max; no other apps' names, and no words already in the name or subtitle)
 `food,restaurant,cafe,coffee,brunch,bakery,foodie,map,wishlist,trip,planner,nyc,london,toronto,subway`
