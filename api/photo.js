@@ -1,4 +1,4 @@
-// GET /api/photo?q=<name, address>&ll=<lat,lng>[&c=<category>][&id=<Google place id>]  → the spot's best Google Maps photo (JPEG), or 404 if it has none.
+// GET /api/photo?q=<name, address>&ll=<lat,lng>[&n=<name>][&c=<category>][&id=<Google place id>]  → the spot's best Google Maps photo (JPEG), or 404 if it has none.
 // With id (the spot's gid) it reads the place directly (Place Details), which skips Text Search and its daily quota;
 // without it, or if that fails, it searches by name near the pin.
 // GET /api/photo?probe=1                          → 204 when Google photos are switched on, 503 when not.
@@ -12,6 +12,7 @@
 // Browsers keep a photo for a week and Vercel's CDN for a month, so each spot costs a lookup only now and then.
 
 const { cors, send } = require('./_shared');
+const { pickPlace } = require('./_match');
 
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const CANDIDATES = 6, BIG = 1600;
@@ -80,13 +81,16 @@ module.exports = async (req, res) => {
       else { const e = await r.json().catch(() => ({})); console.error('photo details', r.status, (e.error && e.error.message) || ''); }
     }
     if (!place) {
-      const body = { textQuery: q, maxResultCount: 1 };
+      // A few results, then only one whose name matches the spot and that sits near its pin (_match.js): a wrong
+      // place's photo is worse than none (the card then shows the category icon and Use My Photo).
+      const body = { textQuery: q, maxResultCount: 5 };
       if (isFinite(lat) && isFinite(lng) && lat && lng) body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 400 } };
-      const r = await g('places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-FieldMask': 'places.photos,places.displayName,places.primaryTypeDisplayName' }, body: JSON.stringify(body) }, key);
+      const r = await g('places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-FieldMask': 'places.photos,places.displayName,places.primaryTypeDisplayName,places.location' }, body: JSON.stringify(body) }, key);
       // Google failing (daily quota used up, key or billing problem) is not "this spot has no photo":
       // answer 502 without caching, so photos come back as soon as Google works again.
       if (!r.ok) { const e = await r.json().catch(() => ({})); console.error('photo search', r.status, (e.error && e.error.message) || ''); return send(res, 502, { error: 'Photo unavailable.' }); }
-      const d = await r.json(); place = d && d.places && d.places[0];
+      const d = await r.json(), name = (url.searchParams.get('n') || '').trim().slice(0, 120) || q.split(',')[0];
+      place = pickPlace(d && d.places, name, isFinite(lat) && isFinite(lng) && lat && lng ? [lat, lng] : null, 600);
     }
     const photos = ((place && place.photos) || []).slice(0, CANDIDATES);
     // No photo: cache the 404 too, so a spot without photos isn't looked up again on every view.

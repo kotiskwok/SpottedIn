@@ -117,6 +117,7 @@ const X_D = 'M6 6l12 12M18 6L6 18', CHECK_D = 'M5 12.5l4.5 4.5L19 7', CAL_D = 'M
   WALK_D = 'M13 3.6a1.6 1.6 0 1 0 .01 0 M9.5 21l2.2-6.5 2.8 2.8V21 M8.5 12.5l1.5-4.5 4 1 2 3 M11.7 14.5L10 9', DOWN_D = 'M12 5v14M6.5 13.5L12 19l5.5-5.5',
   HOME_D = 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-5h4v5', GRIP_D = 'M5 8h14M5 12h14M5 16h14', BAGEL_D = 'M12 4.5a7.5 5.5 0 1 0 .01 0 M12 8.5a3 2 0 1 0 .01 0', CITY_D = 'M4 20V9l5-3v14 M9 20V4h6v16 M15 20v-9l5 2v7 M3 20h18', CAR_D = 'M5 16.5V12l2-5h10l2 5v4.5 M5 12h14 M4 16.5h16 M7.5 19v-2.5 M16.5 19v-2.5';
 const tCap = t => String(t || '').replace(/(^|[\s(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const PHONE_D = 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z';
 const XI = (px, col) => html`<span aria-hidden="true" style=${S('display:flex;align-items:center;justify-content:center')}>${Ico(X_D, px || 15, col, 2.4)}</span>`;
 const MONO = 'font-family:var(--mono)';
 const Grab = () => html`<div aria-hidden="true" style=${S('align-self:center;width:40px;height:5px;border-radius:3px;background:rgba(16,24,63,.2);flex:none')}></div>`;
@@ -337,18 +338,18 @@ function FeedCard(f, i, v) {
     ${front && html`
     ${DeckStamp(Math.max(0, Math.min(1, (dx - 20) / 70)) + (v.deckFly === 'right' ? 1 : 0), 'plan')}
     ${DeckStamp(Math.max(0, Math.min(1, (-dx - 20) / 70)) + (v.deckFly === 'left' ? 1 : 0), 'skip')}
-    <div style=${S(`position:absolute;left:12px;right:12px;bottom:${B(84)};background:#FFFFFF;color:#10183F;border-radius:30px;padding:16px 16px 14px;box-shadow:0 18px 44px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:5px`)}>
+    <div style=${S(`position:absolute;left:12px;right:12px;bottom:${B(84)};background:#FFFFFF;color:#10183F;border-radius:28px;padding:14px 16px 14px;box-shadow:0 18px 44px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:5px`)}>
       ${(f.inPlan || f.visited || f.friend) && html`<div style=${S('display:flex;align-items:center;gap:8px;flex-wrap:wrap')}>
         ${(f.inPlan || f.visited) && html`<span style=${S(`height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;font-size:12px;font-weight:650;background:${f.inPlan ? 'rgba(27,61,184,.1)' : 'rgba(31,157,107,.12)'};color:${f.inPlan ? '#1B3DB8' : '#16805A'}`)}>${f.inPlan ? 'In Plan' : 'Been Here'}</span>`}
         ${f.friend && html`<span style=${S('display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#1B3DB8')}>${Ico(STAR, 14, '#1B3DB8', 2)}${f.friend.score + ' From ' + f.friend.who}</span>`}
       </div>`}
-      <div style=${S('font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${f.bold} ${f.light}</div>
-      ${meta && html`<div style=${S('font-size:13.5px;font-weight:500;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${meta}</div>`}
-      ${(f.why || f.hours) && html`<div style=${S('font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (f.why ? FD('#5E35C0', '#D9C8FF') : f.hoursCol))}>${f.why || f.hours}</div>`}
-      ${(f.ev || f.dish) && html`<div style=${S(`font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${f.ev ? '#E5402B' : '#10183F'}`)}>${f.ev ? f.ev.name + ' · ' + f.ev.rel : f.dish}</div>`}
+      <div style=${S('font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${f.bold} ${f.light}</div>
+      ${meta && html`<div style=${S('font-size:12.5px;font-weight:500;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${meta}</div>`}
+      ${(f.why || f.hours) && html`<div style=${S('font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (f.why ? FD('#5E35C0', '#D9C8FF') : f.hoursCol))}>${f.why || f.hours}</div>`}
+      ${(f.ev || f.dish) && html`<div style=${S(`font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${f.ev ? '#E5402B' : '#10183F'}`)}>${f.ev ? f.ev.name + ' · ' + f.ev.rel : f.dish}</div>`}
       <div style=${S('display:flex;gap:8px;margin-top:8px')}>
-        <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckSkip} style=${S('flex:1;height:50px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer')}>${Ico('M6 6l12 12M18 6L6 18', 16, 'currentColor', 2.6)}Skip</button>
-        <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckPlan} style=${S('flex:1.3;height:50px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer')}>${Ico(f.inPlan ? 'M5 12l5 5 9-10' : 'M12 5v14M5 12h14', 18, 'currentColor', 2.6)}${f.inPlan ? 'In Plan' : 'Plan'}</button>
+        <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckSkip} style=${S('flex:1;height:48px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer')}>${Ico('M6 6l12 12M18 6L6 18', 16, 'currentColor', 2.6)}Skip</button>
+        <button onPointerDown=${e => e.stopPropagation()} onClick=${v.deckPlan} style=${S('flex:1;height:48px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer')}>${Ico(f.inPlan ? 'M5 12l5 5 9-10' : 'M12 5v14M5 12h14', 18, 'currentColor', 2.6)}${f.inPlan ? 'In Plan' : 'Plan'}</button>
       </div>
     </div>`}
   </div>`;
@@ -365,7 +366,7 @@ function FeedScreen(v, endCard, pill) {
     ${cards.map((f, i) => FeedCard(f, i, v)).reverse()}
     ${v.deckDone && html`<div style=${S(`position:absolute;left:16px;right:16px;top:${T(120)}`)}><div style=${S('position:relative;height:250px')}>${endCard('That’s All', v.deckTotal, 'You saw every single one.\nShuffle for a new order, or see them all at once.', [pill('See All', v.showResults), pill('Shuffle Again', v.deckShuffle, true)])}</div></div>`}
     ${v.deckEmpty && html`<div style=${S(`position:absolute;left:16px;right:16px;top:${T(120)}`)}><div style=${S('position:relative;height:250px')}>${v.exSaved ? endCard('Nothing', 'Matches Yet', 'Nothing fits that, bestie.\nTry fewer filters or go spot something new!', [pill('Clear Filters', v.clearExAll), pill('Add A Spot', v.openAdd, true)]) : endCard('Your Map', 'Is Empty', 'Your map is empty, bestie.\nSave a spot you saw online and it shows up here.', [pill('Add A Spot', v.openAdd, true)])}</div></div>`}
-    <div style=${S(`position:absolute;left:14px;right:14px;top:${T(54)};z-index:5;display:flex;flex-direction:column;gap:8px;pointer-events:none`)}>
+    <div style=${S(`position:absolute;left:14px;right:14px;top:${T(68)};z-index:5;display:flex;flex-direction:column;gap:8px;pointer-events:none`)}>
       <div style=${S('display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:auto')}>
         <span style=${S(pillS + `;min-width:0;color:${v.vibeOn ? '#5E35C0' : '#10183F'}`)}>${v.feedCount}</span>
         <span style=${S('display:flex;gap:6px;flex:none')}>
@@ -686,6 +687,7 @@ function PlaceCard(v) {
       </div>
       <h1 style=${S('margin:0;font-size:32px;line-height:1.08;font-weight:700;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere')}>${sel.name}</h1>
       ${sel.hours && html`<div style=${S(`display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:${sel.hoursCol}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${sel.hoursCol};box-shadow:0 0 0 3px ${sel.hoursCol}33`)}></span>${sel.hours}</div>`}
+      ${sel.phone && html`<a href=${sel.tel} aria-label=${'Call ' + sel.name + ': ' + sel.phone} style=${S('align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:#1B3DB8;text-decoration:none')}>${Ico(PHONE_D, 15, '#1B3DB8', 2.2)}${sel.phone}</a>`}
       ${sel.friend && html`<div style=${S('display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(16,24,63,.06)')}>
         <span style=${S('flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:#FFC425;color:#10183F;font-size:12px;font-weight:700')}>${Ico(STAR, 12, '#10183F', 2)}${sel.friend.score}</span>
         <span style=${S('min-width:0;font-size:14px;color:#3C4466;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><b style=${S('font-weight:700;color:#10183F')}>Friends Say</b> · ${sel.friend.who}</span>
@@ -704,11 +706,11 @@ function PlaceCard(v) {
       <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.stName}</span><span style=${S('font-size:12.5px;color:rgba(255,255,255,.68);white-space:nowrap')}>${sel.stWalk}${sel.homeMin ? ' · ' + (sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' hr' : sel.homeMin + ' min') + ' From Home' : ''}</span></span>
       <span style=${S('flex:none;color:#FFC425')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</span>
     </button>` : null}
-    <div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
+    ${(sel.hasPrice || (!sel.hasStation && sel.homeMin) || !sel.homeMin) && html`<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
       ${sel.hasPrice && html`<span style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.06);font-size:13px;font-weight:600')}>${sel.price}</span>`}
       ${!sel.hasStation && sel.homeMin ? html`<span style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.06);font-size:13px;font-weight:600')}>${sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' hr' : sel.homeMin + ' min'} From Home</span>` : null}
       ${!sel.homeMin && html`<button onClick=${v.openRoute} style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer')}>Set Home For Travel Times</button>`}
-    </div>
+    </div>`}
     ${sel.hasNote && Note(sel.note, 'padding:2px 2px 0;font-size:14px;line-height:1.45;font-weight:500;color:#3C4466')}
     ${sel.hasOrder ? html`
     <div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 2px')}>
@@ -717,7 +719,7 @@ function PlaceCard(v) {
         ${sel.order.map((d, i) => html`<span key=${i} style=${S('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 13px;border-radius:999px;background:rgba(255,196,37,.3);border:1px solid rgba(229,64,43,.18);color:#10183F;font-size:13.5px;font-weight:800;line-height:1.2')}>${i === 0 ? Ico(STAR, 14, '#E5402B', 2) : ''}${d}</span>`)}
       </div>
     </div>` : !sel.orderNone && html`
-    <button onClick=${v.findOrderSel} disabled=${sel.orderBusy} class=${sel.orderBusy ? 'lg ai-busy' : 'lg'} style=${S(`${GL};align-self:flex-start;height:38px;padding:0 15px 0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;color:#7A4FD6;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer`)}>
+    <button onClick=${v.findOrderSel} disabled=${sel.orderBusy} class=${sel.orderBusy ? 'lg ai-busy' : 'lg'} style=${S(`${GL};align-self:center;height:38px;padding:0 15px 0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;color:#7A4FD6;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer`)}>
       ${Ico(SPARK, 15, '#E5402B', 1.8)}${sel.orderBusy ? 'Looking…' : 'Find What To ' + sel.orderWord}
     </button>`}
     <div style=${S('display:flex;gap:4px')}>
@@ -923,7 +925,7 @@ function RouteSheet(v) {
         <div style=${S('min-width:0')}><div style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;color:#1B3DB8;line-height:1')}>Get There</div><div style=${S('font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>To ${v.routeDest}</div></div>
         <button onClick=${v.closeRoute} aria-label="Close" style=${S('flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>${XI()}</button>
       </div>
-      <div style=${S('display:flex;gap:6px;flex-wrap:wrap')}>
+      <div style=${S('display:flex;gap:6px;flex-wrap:wrap;justify-content:center')}>
         ${v.originChips.map((c, i) => html`
         <button key=${i} onClick=${c.onClick} style=${S(`height:34px;padding:0 12px;border-radius:999px;border:2px solid ${c.border};background:${c.bg};color:${c.fg};font-weight:700;font-size:12.5px;cursor:pointer`)}>${c.label}</button>`)}
       </div>
@@ -931,6 +933,22 @@ function RouteSheet(v) {
       <select id="route-spot" value=${v.routeSpotVal} onChange=${v.onRouteSpot} style=${S('height:42px;border-radius:12px;border:1.5px solid rgba(16,24,63,.14);background:#fff;padding:0 10px;font-family:inherit;font-size:14px;font-weight:600;color:#10183F')}>
         ${v.spotOptions.map(o => html`<option key=${o.id} value=${o.id}>${o.name}</option>`)}
       </select>`}
+      ${v.originIsOther && (v.routeOtherLabel ? html`
+      <div style=${S('display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#fff')}>
+        ${Ico('M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z', 17, '#1B3DB8', 2.2)}
+        <span style=${S('flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>From ${v.routeOtherLabel}</span>
+        <button onClick=${v.clearRouteOther} style=${S('flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;background:rgba(16,24,63,.06);color:#1B3DB8;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer')}>Change</button>
+      </div>` : html`
+      <form onSubmit=${v.searchRouteOther} style=${S('display:flex;flex-direction:column;gap:6px')}>
+        <div style=${S('display:flex;gap:6px')}>
+          <input value=${v.routeOtherQ} onInput=${v.onRouteOtherQ} placeholder="An address or a place" aria-label="Start From An Address Or A Place" enterkeyhint="search" style=${S('flex:1;min-width:0;height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#fff;padding:0 12px;font-family:inherit;font-size:15px;font-weight:500;color:#10183F')}/>
+          <button type="submit" disabled=${v.routeOtherBusy} class=${v.routeOtherBusy ? 'ai-busy' : ''} style=${S('flex:none;height:44px;padding:0 16px;border-radius:14px;border:0;background:#10183F;color:#fff;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>${v.routeOtherBusy ? 'Looking…' : 'Search'}</button>
+        </div>
+        ${v.routeOtherMsg && html`<div style=${S('font-size:12.5px;font-weight:600;color:#4A5275;padding:0 4px')}>${v.routeOtherMsg}</div>`}
+        ${v.routeOtherRes.length > 0 && html`<div style=${S('display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid rgba(16,24,63,.1);background:#fff')}>
+          ${v.routeOtherRes.map(r => html`<button key=${r.key} type="button" onClick=${r.pick} style=${S('display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 12px;border:0;border-bottom:1px solid rgba(16,24,63,.07);background:#fff;color:#10183F;font-family:inherit;text-align:left;cursor:pointer')}><span style=${S('font-size:14px;font-weight:700')}>${r.name}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>${r.sub}</span></button>`)}
+        </div>`}
+      </form>`)}
     </div>
     <div class="noscroll" style=${S(`flex:1;min-height:0;overflow-y:auto;padding:0 18px ${B(22)};display:flex;flex-direction:column;gap:10px`)}>
       ${v.routeHasMsg && html`
@@ -1038,7 +1056,7 @@ function ListsScreen(v) {
   <div data-screen-label="Lists" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.listsDisplay}`)}>
     <div ref=${v.tripMapRef} style=${S(`position:absolute;inset:0;z-index:0;isolation:isolate;visibility:${mapOn ? 'visible' : 'hidden'}`)}></div>
     ${v.listsIndex ? html`
-    <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(130)};display:flex;flex-direction:column;gap:12px`)}>
+    <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(36)};display:flex;flex-direction:column;gap:12px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px')}>
         <h1 style=${S('margin:0;min-width:0;font-size:38px;line-height:1.02;letter-spacing:-1.5px;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><span style=${S('font-weight:900;font-style:italic')}>${v.listsTitle ? v.listsTitle + (/s$/i.test(v.listsTitle) ? '’' : '’s') : 'My'}</span> <span style=${S('font-weight:200')}>Lists</span></h1>
         ${v.listsSignedIn && !v.listsMissing && html`<button onClick=${v.openNewTrip} aria-label="New List" style=${S('flex:none;height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:650;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:none')}>${Ico('M12 5v14M5 12h14', 18, '#FFFFFF', 2.6)}New List</button>`}
@@ -1114,7 +1132,7 @@ function ListsScreen(v) {
         <span style=${S('font-family:var(--mono);font-size:10.5px;font-weight:700;color:#3A4470;text-transform:uppercase')}>${t.stopMap ? t.metaMono : t.mapNote}</span>
       </div>
     </div>` : html`
-    <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(130)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
+    <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(36)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
       <div style=${S(`position:relative;height:236px;border-radius:28px;overflow:hidden;color:#FFFFFF;background:${t.coverBg || '#1B3DB8'}`)}>
         ${t.coverImg && Photo(t.coverImg, t.name)}
         <span aria-hidden="true" style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,30,.28),rgba(10,12,30,0) 38%,rgba(10,12,30,.7))')}></span>
@@ -1141,12 +1159,12 @@ function ListsScreen(v) {
       ${t.timeline.map((sec, si) => html`
         <div key=${sec.key} style=${S('display:flex;gap:14px')}>
           <div aria-hidden="true" style=${S('width:14px;flex:none;display:flex;flex-direction:column;align-items:center')}>
-            <span style=${S(`width:14px;height:14px;flex:none;margin-top:5px;border-radius:50%;box-sizing:border-box;${sec.hollow ? 'border:2px solid #8A8FA8' : 'background:#FFFFFF;border:3px solid #1B3DB8'}`)}></span>
+            <span style=${S(`width:14px;height:14px;flex:none;margin-top:3px;border-radius:50%;box-sizing:border-box;${sec.hollow ? 'border:2px solid #8A8FA8' : 'background:#FFFFFF;border:3px solid #1B3DB8'}`)}></span>
             ${(si < t.timeline.length - 1 || t.canEdit) && html`<span style=${S('flex:1;width:3px;margin-top:6px;border-radius:2px;background:#1B3DB8')}></span>`}
           </div>
           <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:22px')}>
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
-              <span style=${S(`font-size:20px;font-weight:900;font-style:italic;letter-spacing:-.5px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:200;font-style:normal')}>${sec.tag}</span></span>
+              <span style=${S(`font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:500;color:#4A5275')}>${sec.tag}</span></span>
               <span style=${S('display:flex;gap:10px;align-items:baseline;flex:none')}>
                 ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>Route</button>`}
                 <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${sec.count}</span>
@@ -1175,7 +1193,6 @@ function ListsScreen(v) {
       </div>
       <div style=${S('display:flex;justify-content:center;margin-top:10px')}><button onClick=${t.onDel} style=${S('border:0;background:none;color:#E8242C;font-weight:700;font-size:13px;cursor:pointer;padding:6px')}>${t.delLabel}</button></div>
     </div></section>`}
-    ${t && !mapOn && html`<div aria-hidden="true" style=${S(`position:absolute;left:0;right:0;bottom:0;height:${B(120)};z-index:5;pointer-events:none;background:linear-gradient(rgba(255,243,223,0),rgba(255,243,223,.94) 38%)`)}></div>`}
   </div>`;
 }
 
@@ -1195,10 +1212,10 @@ function TripSelCard(v) {
     <div style=${S('font-size:12px;font-weight:800;color:#F45FA0;margin-top:-4px')}>${p.by}</div>
     ${p.hasNote && Note(p.note, 'padding:12px 14px;border-radius:18px;background:rgba(255,196,37,.22);border:1px dashed rgba(16,24,63,.25);font-size:14px;line-height:1.4;font-weight:500;color:#10183F')}
     ${p.isStop && (p.canVote || p.yesN || p.noN) && html`
-    <div style=${S('display:flex;align-items:center;gap:8px;flex-wrap:wrap')}>
+    <div style=${S('display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap')}>
       ${[[1, p.yesN, p.onYes, THUMB_UP, '#1F9D6B', 'I’m In'], [-1, p.noN, p.onNo, THUMB_DOWN, '#E8242C', 'Skip It']].map(([val, n, go, ic, col, lab]) => html`
-      <button key=${val} onClick=${p.canVote ? go : null} disabled=${!p.canVote} aria-pressed=${p.myVote === val} style=${S(`height:40px;padding:0 14px;border-radius:999px;border:0;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:${p.canVote ? 'pointer' : 'default'};background:${p.myVote === val ? col : tintOf(col)};color:${p.myVote === val ? '#FFFFFF' : inkOf(col)}`)}>${Ico(ic, 16, 'currentColor', 2.3)}${lab}${n ? html`<span style=${S(`${MONO};font-size:11px;opacity:.85`)}>${n}</span>` : ''}</button>`)}
-      ${p.votersLine && html`<span style=${S('flex:1 1 100%;font-size:12px;font-weight:600;color:#4A5275')}>${p.votersLine}</span>`}
+      <button key=${val} onClick=${p.canVote ? go : null} disabled=${!p.canVote} aria-pressed=${p.myVote === val} style=${S(`width:136px;height:42px;padding:0 12px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:${p.canVote ? 'pointer' : 'default'};background:${p.myVote === val ? col : tintOf(col)};color:${p.myVote === val ? '#FFFFFF' : inkOf(col)}`)}>${Ico(ic, 16, 'currentColor', 2.3)}${lab}${n ? html`<span style=${S(`${MONO};font-size:11px;opacity:.85`)}>${n}</span>` : ''}</button>`)}
+      ${p.votersLine && html`<span style=${S('flex:1 1 100%;text-align:center;font-size:12px;font-weight:600;color:#4A5275')}>${p.votersLine}</span>`}
     </div>`}
     ${p.isStop && html`
     <div style=${S('display:flex;flex-direction:column;gap:6px')}>
@@ -1278,42 +1295,43 @@ function TripShareSheet(v) {
 }
 
 function EditTripSheet(v) {
+  // Smaller and centred: the photo on top, then name, days and first day, each label above its field.
+  // Nothing is saved until Save Changes (see editSheet in lists.js).
   const e = v.tripEdit;
-  const inp = S('height:50px;border-radius:16px;border:1.5px solid rgba(16,24,63,.14);background:#fff;padding:0 14px;font-family:inherit;font-size:16px;font-weight:600;color:#10183F;outline:none');
-  const step = S('width:46px;height:46px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-weight:900;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center');
+  const inp = S('height:44px;width:100%;box-sizing:border-box;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#fff;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;outline:none;text-align:center');
+  const step = S('width:38px;height:38px;border-radius:12px;border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-weight:800;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center');
+  const lab = S('font-weight:700;font-size:13px;color:#4A5275;text-align:center');
+  const col = S('display:flex;flex-direction:column;align-items:center;gap:6px');
   return Sheet('Edit List', e.close, html`
     ${e.canPhoto && html`
-    <div style=${S('display:flex;align-items:center;gap:14px')}>
-      <span style=${S('position:relative;overflow:hidden;width:72px;height:72px;flex:none;border-radius:20px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center;font-weight:900;font-style:italic;font-size:32px;box-shadow:0 6px 16px rgba(16,24,63,.15)')}>${e.initial}${Photo(e.photo)}</span>
-      <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:8px')}>
-        <span style=${S('font-weight:800;font-size:15px')}>List Photo</span>
-        <div style=${S('display:flex;gap:8px;flex-wrap:wrap')}>
-          <label class=${e.photoBusy ? 'ai-busy' : ''} style=${S('position:relative;display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:#10183F;color:#fff;font-weight:800;font-size:13px;cursor:pointer')}>${e.photoBusy ? 'Saving…' : e.photo ? 'Change Photo' : 'Add Photo'}<input type="file" accept="image/*" onChange=${e.onPhoto} disabled=${e.photoBusy} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
-          ${e.photo && !e.photoBusy && html`<button onClick=${e.removePhoto} style=${S('height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(16,24,63,.14);background:transparent;color:#10183F;font-weight:700;font-size:13px;cursor:pointer')}>Use Initial</button>`}
-        </div>
+    <div style=${col}>
+      <span style=${S('position:relative;overflow:hidden;width:60px;height:60px;flex:none;border-radius:18px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;box-shadow:0 6px 16px rgba(16,24,63,.15)')}>${e.initial}${Photo(e.photo)}</span>
+      <div style=${S('display:flex;gap:8px;flex-wrap:wrap;justify-content:center')}>
+        <label class=${e.photoBusy ? 'ai-busy' : ''} style=${S('position:relative;display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:999px;background:#10183F;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer')}>${e.photoBusy ? 'Saving…' : e.photo ? 'Change Photo' : 'Add Photo'}<input type="file" accept="image/*" onChange=${e.onPhoto} disabled=${e.photoBusy} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
+        ${e.photo && !e.photoBusy && html`<button onClick=${e.removePhoto} style=${S('height:32px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(16,24,63,.14);background:transparent;color:#10183F;font-weight:700;font-size:12.5px;cursor:pointer')}>Use Initial</button>`}
       </div>
     </div>`}
-    <div style=${S('display:flex;flex-direction:column;gap:8px')}>
-      <label for="te-name" style=${S('font-weight:800;font-size:15px')}>List Name</label>
-      ${e.canRename ? html`<input id="te-name" value=${e.name} onChange=${e.onName} placeholder="E.g. Sonia’s Visit" style=${inp} />`
-        : html`<div style=${S('font-weight:800;font-size:16px')}>${e.name}</div><div style=${S('font-size:12px;color:#5A6080')}>Only ${e.ownerName} Can Rename This List.</div>`}
+    <div style=${col}>
+      <label for="te-name" style=${lab}>List Name</label>
+      ${e.canRename ? html`<input id="te-name" value=${e.name} onInput=${e.onName} placeholder="E.g. Sonia’s Visit" style=${inp} />`
+        : html`<div style=${S('font-weight:700;font-size:15px')}>${e.name}</div><div style=${S('font-size:12px;color:#5A6080')}>Only ${e.ownerName} Can Rename This List.</div>`}
     </div>
-    <div style=${S('display:flex;flex-direction:column;gap:8px')}>
-      <span style=${S('font-weight:800;font-size:15px')}>Days</span>
+    <div style=${col}>
+      <span style=${lab}>Days</span>
       <div style=${S('display:flex;align-items:center;gap:12px')}>
         <button onClick=${e.less} aria-label="One less day" style=${step}>−</button>
-        <span style=${S('min-width:90px;text-align:center;font-weight:900;font-style:italic;font-size:22px;color:#1B3DB8')}>${e.daysLabel}</span>
+        <span style=${S('min-width:76px;text-align:center;font-weight:700;font-size:17px;color:#1B3DB8;font-variant-numeric:tabular-nums')}>${e.daysLabel}</span>
         <button onClick=${e.more} aria-label="One more day" style=${step}>+</button>
       </div>
-      ${e.dropNote && html`<div style=${S('font-size:12px;font-weight:700;color:#E8242C')}>${e.dropNote}</div>`}
+      ${e.dropNote && html`<div style=${S('font-size:12px;font-weight:700;color:#E8242C;text-align:center')}>${e.dropNote}</div>`}
     </div>
     ${e.days > 0 && html`
-    <div style=${S('display:flex;flex-direction:column;gap:8px')}>
-      <label for="te-start" style=${S('font-weight:800;font-size:15px')}>First Day</label>
+    <div style=${col}>
+      <label for="te-start" style=${lab}>First Day</label>
       <input id="te-start" type="date" value=${e.start} onChange=${e.onStart} style=${inp} />
-      <div style=${S('font-size:12px;color:#5A6080')}>${e.range}</div>
+      <div style=${S('font-size:12px;color:#5A6080;text-align:center')}>${e.range}</div>
     </div>`}
-    <button onClick=${e.save} style=${S(`flex:none;margin-top:4px;height:50px;border-radius:999px;border:0;background:${e.saveBg};color:#fff;font-weight:900;font-stretch:100%;font-style:italic;font-size:19px;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,63,.2),inset 0 1px 0 rgba(255,255,255,.4)`)}>Save Changes</button>`, 'Cancel', 1080);
+    <button onClick=${e.save} style=${S(`flex:none;margin-top:2px;height:46px;border-radius:999px;border:0;background:${e.saveBg};color:#fff;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,63,.18)`)}>Save Changes</button>`, 'Cancel', 1080);
 }
 
 const CheckRow = r => html`

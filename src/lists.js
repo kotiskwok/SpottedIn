@@ -237,10 +237,15 @@ const gSearch = p => 'https://www.google.com/maps/search/?api=1&query=' + encode
 Object.assign(Component.prototype, {
   tripCur() { const s = this.state; return s.trips.find(t => t.id === s.tripId) || null; },
   // A list's own picture (instead of its initial), saved in the uploader's photo folder and shared through the list's data.
-  pickTripPhoto(id, file) { if (!file) return; if (!window.NYCSync || this.state.auth !== 'signedIn') { this.toast('Sign in to add photos.'); return; }
+  // From Edit List the photo waits for Save Changes: it goes up to the slot the list isn't using (list-<id> or
+  // list-<id>-b), so Cancel leaves the list's current photo exactly as it was.
+  // The wallet's Photo button saves straight away (draft false).
+  pickTripPhoto(id, file, draft) { if (!file) return; if (!window.NYCSync || this.state.auth !== 'signedIn') { this.toast('Sign in to add photos.'); return; }
+    const t = this.state.trips.find(x => x.id === id), cur = (t && t.data && t.data.photo) || '', slot = /list-[^/]*-b\.jpg/.test(cur) ? 'list-' + id : 'list-' + id + '-b';
     this.setState({ tripPhotoBusy: true });
-    shrinkImage(file, 1000, 1000).then(b => NYCSync.uploadImage('list-' + id, b)).then(r => { this.setState({ tripPhotoBusy: false });
-      if (r.error) { this.toast(photoErr(r.error)); return; } NYCLists.edit(id, d => ({ ...d, photo: r.url })); this.toast('List photo saved. Cute.'); })
+    shrinkImage(file, 1000, 1000).then(b => NYCSync.uploadImage(slot, b)).then(r => { this.setState({ tripPhotoBusy: false });
+      if (r.error) { this.toast(photoErr(r.error)); return; }
+      if (draft) this.setState({ tripEditPhoto: r.url }); else { NYCLists.edit(id, d => ({ ...d, photo: r.url })); this.toast('List photo saved. Cute.'); } })
       .catch(e => { this.setState({ tripPhotoBusy: false }); this.toast((e && e.message) || 'Couldn’t upload it.'); }); },
   tripPerm(t) { const me = NYCLists.uid(), own = !!t && t.owner === me;
     return { own, edit: !!t && (own || t.share_list), list: !!t && (own || t.share_list), map: !!t && !own && t.share_map }; },
@@ -530,7 +535,7 @@ Object.assign(Component.prototype, {
         sections: shown, dayChips, metaMono, avatars, routeDirs: routeSec ? routeSec.onDirs : null, empty: perm.list && !d.stops.length, dateVal: d.start || '', onDate: e => NYCLists.edit(t.id, x => ({ ...x, start: e.target.value || '' })), hasDays: !!d.days,
         addDay: () => this.addDay(t.id), dayBtn: d.days ? '+ Add Day ' + (d.days + 1) : '+ Sort Into Days',
         openPick: day => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: typeof day === 'number' ? day : 0 }), openAddNew: day => this.setState({ addOpen: true, addMode: 'link', addTarget: t.id, addTargetDay: typeof day === 'number' ? day : 0, placing: false, form: blank(), selId: null, routeFor: null, tripSel: null, lookQ: '', lookResults: [], lookMsg: '', aiMsg: '', aiPlaces: [], aiFor: '', sugg: [], suggBusy: false, suggPicked: '', suggNone: '', webBusy: false, webMsg: '', webFor: '' }),
-        openEdit: () => this.setState({ tripEditOpen: true, tripEditName: t.name, tripEditDays: d.days || 0, tripEditStart: d.start || '', tripSel: null }),
+        openEdit: () => this.setState({ tripEditOpen: true, tripEditPhoto: undefined, tripEditName: t.name, tripEditDays: d.days || 0, tripEditStart: d.start || '', tripSel: null }),
         people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false }),
         delLabel: perm.own ? (s.confirmTripDel ? 'Tap Again To Delete This List' : 'Delete List') : (s.confirmTripDel ? 'Tap Again To Leave' : 'Leave This List'),
         onDel: () => { if (!s.confirmTripDel) return this.setState({ confirmTripDel: true }); this.setState({ confirmTripDel: false }); perm.own ? NYCLists.remove(t.id) : NYCLists.leave(t.id); },
@@ -594,9 +599,11 @@ Object.assign(Component.prototype, {
       const days = s.tripEditDays || 0, start = s.tripEditStart || '';
       const dropped = t.data.stops.filter(st => st.day > days).length;
       const last = days && start ? dayDate(start, days) : '';
-      editSheet = { photo: t.data.photo || null, canPhoto: perm.edit, photoBusy: !!s.tripPhotoBusy, initial: t.name.replace(/^the\s+/i, '')[0] || '★',
-        onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(t.id, f); },
-        removePhoto: () => NYCLists.edit(t.id, d => ({ ...d, photo: '' })),
+      // Nothing changes on the list until Save Changes: name, days, first day and photo wait in tripEdit*.
+      const pendPhoto = s.tripEditPhoto !== undefined, photoNow = pendPhoto ? s.tripEditPhoto : t.data.photo;
+      editSheet = { photo: photoNow || null, canPhoto: perm.edit, photoBusy: !!s.tripPhotoBusy, initial: t.name.replace(/^the\s+/i, '')[0] || '★',
+        onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(t.id, f, true); },
+        removePhoto: () => this.setState({ tripEditPhoto: '' }),
         name: s.tripEditName || '', canRename: perm.own, ownerName: t.owner_name || 'The Owner', onName: e => this.setState({ tripEditName: e.target.value }),
         days, daysLabel: days ? days + (days === 1 ? ' Day' : ' Days') : 'No Days',
         less: () => this.setState({ tripEditDays: Math.max(0, days - 1) }), more: () => this.setState({ tripEditDays: Math.min(14, days + 1) }),
@@ -608,10 +615,10 @@ Object.assign(Component.prototype, {
           const nm = toTitle((s.tripEditName || '').trim());
           if (perm.own && !nm) { this.toast('Give the list a name first.'); return; }
           if (perm.own && nm !== t.name) NYCLists.meta(t.id, { name: nm });
-          NYCLists.edit(t.id, x => ({ ...x, days, start: days ? start : x.start, stops: x.stops.map(st => st.day > days ? { ...st, day: 0 } : st) }));
-          this.setState({ tripEditOpen: false }); this.toast('List updated.');
+          NYCLists.edit(t.id, x => ({ ...x, days, start: days ? start : x.start, ...(pendPhoto ? { photo: s.tripEditPhoto || '' } : {}), stops: x.stops.map(st => st.day > days ? { ...st, day: 0 } : st) }));
+          this.setState({ tripEditOpen: false, tripEditPhoto: undefined }); this.toast('List updated.');
         },
-        close: () => this.setState({ tripEditOpen: false }) };
+        close: () => this.setState({ tripEditOpen: false, tripEditPhoto: undefined }) };
     }
 
     // "+ From My Map" picker.
