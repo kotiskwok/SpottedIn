@@ -1201,22 +1201,21 @@ function ListsScreen(v) {
 function TripSelCard(v) {
   const p = v.tsel;
   return html`
-  <div class="lg" style=${S(`position:absolute;left:12px;right:12px;bottom:${B(102)};z-index:900;${GL2};border-radius:34px;padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px`)}>
+  <div class="lg" style=${S(`position:absolute;left:12px;right:12px;bottom:${B(102)};z-index:900;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);box-shadow:0 10px 26px rgba(16,24,63,.1);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px`)}>
     <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:8px')}>
       <div style=${S('display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0')}>
-        <span style=${S(`font-size:12px;font-weight:800;background:${p.catBg};color:${p.catFg};padding:5px 10px;border-radius:999px`)}>${p.catName}</span>
-        <span style=${S('font-size:13px;font-weight:700;color:#4A5275')}>${p.area}</span>
+        <span style=${S(`font-size:12px;font-weight:700;background:${p.catBg};color:${p.catFg};padding:4px 10px;border-radius:999px`)}>${p.catName}</span>
+        <span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${p.area}</span>
         ${p.hasPrice && html`<span style=${S('font-size:12px;font-weight:900;color:#1F9D6B;background:#E3F5EA;padding:4px 8px;border-radius:999px')}>${p.price}</span>`}
       </div>
       <button onClick=${p.close} aria-label="Close" style=${S('flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>${XI()}</button>
     </div>
-    <div style=${S('font-weight:900;font-style:italic;font-stretch:100%;font-size:30px;line-height:1;letter-spacing:-.02em')}>${p.name}</div>
-    <div style=${S('font-size:12px;font-weight:800;color:#F45FA0;margin-top:-4px')}>${p.by}</div>
-    ${p.hasNote && Note(p.note, 'padding:12px 14px;border-radius:18px;background:rgba(255,196,37,.22);border:1px dashed rgba(16,24,63,.25);font-size:14px;line-height:1.4;font-weight:500;color:#10183F')}
+    <div style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:22px;font-weight:700')}>${p.name}</span>${p.by && html`<span style=${S('font-size:12px;font-weight:600;color:#C2357A')}>${p.by}</span>`}</div>
+    ${p.hasNote && Note(p.note, 'padding:10px 12px;border-radius:14px;background:#FBF3D9;font-size:13.5px;line-height:1.4;font-weight:400;color:#10183F')}
     ${p.isStop && (p.canVote || p.yesN || p.noN) && html`
     <div style=${S('display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap')}>
-      ${[[1, p.yesN, p.onYes, THUMB_UP, '#1F9D6B', 'I’m In'], [-1, p.noN, p.onNo, THUMB_DOWN, '#E8242C', 'Skip It']].map(([val, n, go, ic, col, lab]) => html`
-      <button key=${val} onClick=${p.canVote ? go : null} disabled=${!p.canVote} aria-pressed=${p.myVote === val} style=${S(`width:136px;height:42px;padding:0 12px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:${p.canVote ? 'pointer' : 'default'};background:${p.myVote === val ? col : tintOf(col)};color:${p.myVote === val ? '#FFFFFF' : inkOf(col)}`)}>${Ico(ic, 16, 'currentColor', 2.3)}${lab}${n ? html`<span style=${S(`${MONO};font-size:11px;opacity:.85`)}>${n}</span>` : ''}</button>`)}
+      ${[[1, p.yesN, p.onYes, 'M7 11v9H4v-9z M7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.4l-1.4 6A2 2 0 0 1 16.6 20H7', '#E3F4EA', '#137A44', 'I’m In'], [-1, p.noN, p.onNo, 'M7 13V4H4v9z M7 13l4 7a2 2 0 0 0 3-2l-1-4h5a2 2 0 0 0 2-2.4l-1.4-6A2 2 0 0 0 16.6 4H7', '#FBE6E6', '#C22A2A', 'Skip It']].map(([val, n, go, ic, bg, fg, lab]) => { const on = p.myVote === val; return html`
+      <button key=${val} onClick=${p.canVote ? go : null} disabled=${!p.canVote} aria-pressed=${on} style=${S(`width:140px;height:44px;padding:0;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;gap:7px;font-family:inherit;font-size:14px;font-weight:700;cursor:${p.canVote ? 'pointer' : 'default'};background:${on ? fg : bg};color:${on ? '#FFFFFF' : fg}`)}>${Ico(ic, 18, 'currentColor', 2.2)}${lab}${n ? ' · ' + n : ''}</button>`; })}
       ${p.votersLine && html`<span style=${S('flex:1 1 100%;text-align:center;font-size:12px;font-weight:600;color:#4A5275')}>${p.votersLine}</span>`}
     </div>`}
     ${p.isStop && html`
@@ -1235,8 +1234,8 @@ function TripSelCard(v) {
           <button onClick=${p.saveNote} style=${S('height:36px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer')}>${p.noteDraft.trim() ? 'Save Note' : p.myNote ? 'Remove Note' : 'Save Note'}</button>
         </div>
       </div>` : p.canVote && html`
-      <button onClick=${p.startNote} style=${S(`display:flex;gap:9px;align-items:flex-start;text-align:left;padding:9px 11px;border-radius:16px;border:1.5px dashed rgba(122,79,214,.45);background:${tintOf('#7A4FD6')};color:#10183F;font-family:inherit;cursor:pointer`)}>
-        ${Ico(NOTE_I, 16, inkOf('#7A4FD6'), 2.3)}
+      <button onClick=${p.startNote} style=${S('display:flex;gap:10px;align-items:center;text-align:left;padding:11px 12px;border-radius:14px;border:1.5px dashed rgba(123,79,214,.4);background:rgba(123,79,214,.06);color:#4A3A80;font-family:inherit;cursor:pointer')}>
+        ${Ico('M5 4h14v12H9l-4 4z', 17, '#7B4FD6', 2.2)}
         <span style=${S('flex:1;min-width:0;font-size:13.5px;line-height:1.4;font-weight:600')}>${p.myNote ? html`<b style=${S('font-weight:800')}>Your Note · </b>${p.myNote}` : 'Add Your Note For The Group'}</span>
       </button>`}
     </div>`}
