@@ -1964,7 +1964,7 @@ function StoryCamera(v) {
     <button onClick=${c.close} aria-label="Close Camera" style=${S(`position:absolute;top:${T(58)};left:14px;${round}`)}>${Ico(X_D, 20, '#FFFFFF', 2.4)}</button>
     ${!c.err && html`<button onClick=${c.flip} aria-label=${c.facing === 'user' ? 'Use The Back Camera' : 'Use The Front Camera'} style=${S(`position:absolute;top:${T(58)};right:14px;${round}`)}>${Ico('M4 9a8 8 0 0 1 14-3l2 2 M20 4v4h-4 M20 15a8 8 0 0 1-14 3l-2-2 M4 20v-4h4', 20, '#FFFFFF', 2.2)}</button>`}
     <div style=${S(`position:absolute;left:0;right:0;bottom:${B(34)};height:84px;display:flex;align-items:center;justify-content:center`)}>
-      <label aria-label="Choose From Your Camera Roll" style=${S('position:absolute;left:28px;width:46px;height:46px;border-radius:12px;border:2px solid #FFFFFF;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(16,24,63,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)')}>
+      <label aria-label="Choose From Your Camera Roll" style=${S(`position:absolute;left:28px;${round}`)}>
         ${Ico('M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4 M15.5 9.5a1 1 0 1 0 0-.01', 22, '#FFFFFF', 2)}
         <input type="file" accept="image/*" onChange=${c.pick} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
       ${!c.err && html`<button onClick=${c.shoot} disabled=${!c.ready} aria-label="Take Photo" style=${S(`width:80px;height:80px;border-radius:50%;border:5px solid #FFFFFF;background:rgba(255,255,255,.25);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:${c.ready ? 1 : .5}`)}><span style=${S('width:60px;height:60px;border-radius:50%;background:#FFFFFF')}></span></button>`}
