@@ -2002,7 +2002,7 @@ function GuidePage(v) {
   const rows = g.spots.map(p => { const head = g.days > 1 && p.day !== lastDay ? (lastDay = p.day, html`<span key=${'d' + p.day} style=${S('font-size:13px;font-weight:700;color:#5A6285;margin-top:6px')}>Day ${p.day}</span>`) : null;
     return html`${head}<div key=${p.key} style=${S(p.locked ? 'filter:blur(5px);opacity:.55;pointer-events:none' : '')} aria-hidden=${p.locked ? 'true' : undefined}>
       ${gdRow(p.key, gdThumb(p.photo, p.emoji), p.n + '. ' + (p.locked ? 'Locked Spot' : p.name), p.sub + (p.tip && !p.locked ? (p.open ? '' : ' · Tap for the tip') : ''), p.toggle)}
-      ${p.open && p.tip && html`<div style=${S('margin:6px 0 2px;padding:10px 12px;border-radius:14px;background:#FBF3D9;font-size:13.5px;font-weight:500;line-height:1.45;color:#3C4466')}>${p.tip}</div>`}</div>`; });
+      ${p.open && p.tip && html`<div style=${S('margin:6px 0 2px;padding:10px 12px;border-radius:14px;background:#FBF3D9;font-size:13.5px;font-weight:500;line-height:1.45;color:#3C4466;white-space:pre-line')}>${p.tip.trim().split(/(?<=[.!?])\s+(?=\S)/).join('\n')}</div>`}</div>`; });
   const menu = g.menu === 'more' ? gdSheet(() => g.setMenu(''), 'Guide Options', html`
       ${gdBtn('Share This Guide', () => { g.setMenu(''); g.share(); }, 'line')}
       ${g.mine ? html`${gdBtn('Edit Guide', g.edit, 'line')}${gdBtn('Delete Guide', () => g.setMenu('del'), 'red')}` : html`${g.got && gdBtn('Remove From My Guides', () => { g.setMenu(''); g.drop(); }, 'line')}${g.signedIn && gdBtn('Report Guide', () => g.setMenu('report'), 'red')}${g.signedIn && gdBtn('Block ' + g.by, () => g.setMenu('block'), 'red')}`}
