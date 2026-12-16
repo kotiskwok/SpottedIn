@@ -1158,7 +1158,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     const feedItems=deck.map((p,i)=>{const c=catOf(p.cat),w=p.name.trim().split(/\s+/),m=feedMin(p),oi=openInfo(p,dnow),ip=inPlan(p.id);
       return {id:p.id,bold:w[0],light:w.slice(1).join(' '),img:placeImg(p),col:c.color,fg:fgFor(c.color),emoji:emo(c),visited:p.visited,inPlan:ip,dish:(p.order||[]).slice(0,2).join(' · '),ev:evInfo(p),friend:this.friendScore(p),
         tag:[c.name,p.area,p.price&&this.priced(p.cat)?PRICES[p.price-1]:''].filter(Boolean).join(' · ').toUpperCase(),
-        hours:oi?oi.label:'',hoursCol:oi?((window.THEME_DARK&&THEME_DARK())?(oi.open?(oi.soon?'#FFB27A':'#5BE0A6'):'#FF8A8F'):(oi.open?(oi.soon?'#FF6B1A':C.green):'#E8242C')):'',
+        hoursDk:oi?(oi.open?(oi.soon?'#FFB27A':'#7FE0A8'):'#FF8A8F'):'',hours:oi?oi.label:'',hoursCol:oi?((window.THEME_DARK&&THEME_DARK())?(oi.open?(oi.soon?'#FFB27A':'#5BE0A6'):'#FF8A8F'):(oi.open?(oi.soon?'#FF6B1A':C.green):'#E8242C')):'',
         away:m!=null?Math.max(1,Math.round(m))+' min '+(s.here?'away':'from home'):'',why:vb&&vb.why[p.id]?'✨ '+vb.why[p.id]:'',
         idx:(i+1)+' / '+deck.length,last:i===deck.length-1,seen:i<dpos,cur:i===dpos,onJump:e=>{e&&e.stopPropagation();this._dg=null;this.setState({deck:{key:this.deckKeyNow(),pos:i},deckDx:0,deckFly:''});},
         onOpen:()=>this.setState({selId:p.id,confirmDel:false,feedMenu:''}),
@@ -1344,6 +1344,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       openFeedMenu:k=>this.setState({feedMenu:s.feedMenu===k?'':k,exFilters:false}),closeFeedMenu:()=>this.setState({feedMenu:''}),
       openFeedSearch:()=>this.setState({exFilters:true,feedMenu:''}),
       feedWhenChips,feedCatChips,feedFilterN,deckPos:dpos,
+      feedLine:(vb?'✨ ':'')+n+(n===1?' Match':' Matches')+(feedSumm.length?' · '+feedSumm.join(' · '):''),deckFirst:dpos===0,
       feedCount:(vb?'✨ ':'')+n+(n===1?' MATCH':' MATCHES')+(feedSumm.length?' · '+feedSumm.join(' · ').toUpperCase():''),
       deckGrab:{onDown:e=>this.deckDown(e),onMove:e=>this.deckMove(e),onCancel:()=>{this._dg=null;this.setState({deckDx:0});}},deckUp:id=>this.deckUp(id),
       deckCards,deckDx:s.deckDx,deckFly:s.deckFly,deckDone:!!n&&dpos>=n,deckEmpty:!n,deckTotal:String(n).padStart(2,'0'),
