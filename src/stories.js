@@ -211,7 +211,8 @@ Object.assign(Component.prototype, {
     const by = {}; (s.stories || []).forEach(x => { (by[x.user_id] = by[x.user_id] || []).push(x); });
     const ring = uid => !by[uid] ? '' : by[uid].some(x => !seen[x.id]) ? 'new' : 'seen';
     const out = { storySetup: s.storySetup === 'missing', storyRing: ring, storyMine: !!by[me],
-      storyOpen: uid => this.storyOpen(uid), storyPick: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.storyStart(f); } };
+      storyOpen: uid => this.storyOpen(uid), storyPick: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.setState({ storyAdd: false }); this.storyStart(f); },
+      storyAdd: this.state.storyAdd, storyAddOpen: () => this.setState({ storyAdd: true }), storyAddClose: () => this.setState({ storyAdd: false }) };
     // The ring row: Add, then you (if your story is up), then friends with new stories, seen stories, then the rest.
     const order = this.storyOrder(), rest = friends.map(f => f.id).filter(id => !by[id]);
     out.storyPeople = [...order, ...rest].map(id => ({ ...who(id, (by[id] || [])[0] && by[id][0].name), ring: ring(id) }));

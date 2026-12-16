@@ -1932,14 +1932,24 @@ function FriendsPage(v) {
           <span style=${S('position:relative;display:flex')}><button onClick=${v.frOpenAdd} aria-label="Add A Friend" style=${S('width:42px;height:42px;border-radius:50%;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer')}>${Ico('M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M19 8v6 M16 11h6', 20, 'currentColor', 2.2)}</button>
             ${v.frIncoming > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#E5402B;color:#FFFFFF;border:2px solid #FFFFFF;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center')}>${v.frIncoming}</span>`}</span></div>
         ${!v.frSetup && html`<div class="noscroll" role="list" aria-label="Stories" style=${S('margin-top:14px;display:flex;gap:14px;overflow-x:auto;padding:0 16px 2px')}>
-          <label style=${S('position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#10183F;cursor:pointer')}>
-            <span style=${S('width:58px;height:58px;border-radius:50%;border:2px dashed rgba(16,24,63,.25);display:flex;align-items:center;justify-content:center;box-sizing:border-box')}>${Ico('M12 5v14M5 12h14', 22, '#10183F', 2.2)}</span>Add
-            <input type="file" accept="image/*" aria-label="Add A Story" onChange=${v.storyPick} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
+          <button onClick=${v.storyAddOpen} aria-label="Add A Story" aria-haspopup="dialog" style=${S('flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-family:inherit;font-size:11.5px;font-weight:600;color:#10183F;cursor:pointer;border:0;background:none;padding:0')}>
+            <span style=${S('width:58px;height:58px;border-radius:50%;border:2px dashed rgba(16,24,63,.25);display:flex;align-items:center;justify-content:center;box-sizing:border-box')}>${Ico('M12 5v14M5 12h14', 22, '#10183F', 2.2)}</span>Add</button>
           ${(v.storyPeople || []).map(person)}</div>`}
         ${!v.frSetup && html`<div role="tablist" aria-label="Show" style=${S('margin:19px 16px 0;display:flex;padding:3px;border-radius:999px;background:#EAECF2')}>${tab('feed', 'Activity')}${tab('people', 'Friends · ' + v.frCount)}${tab('circles', 'Circles')}</div>`}
         <div style=${S('margin:16px 16px 0;display:flex;flex-direction:column;gap:12px')}>${body}</div>
       </div>
     </div>
+    ${v.storyAdd && html`<div onClick=${v.storyAddClose} style=${S('position:absolute;inset:0;z-index:20;background:rgba(16,24,63,.35)')}></div>
+    <div role="dialog" aria-label="Add To Your Story" style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:21;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px ${B(18)};display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(16,24,63,.18)`)}>
+      <span aria-hidden="true" style=${S('align-self:center;width:38px;height:5px;border-radius:999px;background:#D9DCE6')}></span>
+      <div style=${S('font-size:18px;font-weight:700;color:#10183F;text-align:center;margin:2px 0 4px')}>Add To Your Story</div>
+      ${[['Take A Photo', 'Use your camera now', 'M4 8h3l2-3h6l2 3h3v11H4z M12 17a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', 'environment'], ['Choose From Your Photos', 'Pick one you already took', 'M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4 M15.5 9.5a1 1 0 1 0 0-.01', '']].map(([t, sub, d, cap]) => html`
+      <label key=${t} style=${S('position:relative;display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:#F3F5FA;cursor:pointer')}>
+        <span style=${S('flex:none;width:44px;height:44px;border-radius:50%;background:#1B3DB8;display:flex;align-items:center;justify-content:center')}>${Ico(d, 22, '#FFFFFF', 2)}</span>
+        <span style=${S('display:flex;flex-direction:column')}><span style=${S('font-size:16px;font-weight:700;color:#10183F')}>${t}</span><span style=${S('font-size:13px;font-weight:500;color:#5A6285')}>${sub}</span></span>
+        <input type="file" accept="image/*" capture=${cap || undefined} aria-label=${t} onChange=${v.storyPick} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>`)}
+      <button onClick=${v.storyAddClose} style=${S('height:48px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:700;color:#10183F;cursor:pointer')}>Cancel</button>
+    </div>`}
   </section>`;
 }
 
