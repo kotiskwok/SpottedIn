@@ -567,5 +567,5 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 ### Creator Guides (free, Dec 2026)
 - `src/guides.js` + `supabase/guides.sql` (run once in the SQL Editor). Plans → Guides tab, Your Profile → Creator Guides.
 - Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
-- Guides are free for now (`price_cents` is checked = 0). Paid guides (Jan 1, 2027) use one store product per price point; creators get 75%, paid every two weeks over $10.
+- Guides are free for now (`price_cents` is checked = 0). Paid guides (Jan 1, 2027) use one store product per price point; creators get 75%, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum.
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
