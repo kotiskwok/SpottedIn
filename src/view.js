@@ -1943,56 +1943,76 @@ function FriendsPage(v) {
   </section>`;
 }
 
-// Posting a story: your photo full screen, the spot it's tagged to (nearest of yours first) and an optional line.
-// "New Badge!": pops up the first time you earn one (and when you tap an earned badge on Your Profile),
-// with Share for a picture of the sticker to post anywhere.
-function BadgeEarned(v) {
-  const b = v.badgeNew;
-  return html`
-  <div style=${S('position:absolute;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:20px')}>
-    <div onClick=${b.close} style=${S('position:absolute;inset:0;background:rgba(10,14,36,.55);animation:frFade .2s ease')}></div>
-    <section role="dialog" aria-modal="true" aria-label=${'New Badge: ' + b.label} style=${S('position:relative;width:100%;max-width:360px;background:#FFFFFF;border-radius:28px;padding:22px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:fpUp .3s cubic-bezier(.2,.9,.3,1);box-shadow:0 24px 60px rgba(10,14,36,.35)')}>
-      <span style=${S('font-size:12px;font-weight:800;letter-spacing:1.6px;color:#1B3DB8')}>${b.fromProfile ? 'YOUR BADGE' : 'NEW BADGE!'}</span>
-      <svg viewBox="0 0 120 90" width="230" height="172" role="img" aria-label=${b.label} style=${S('overflow:visible;margin:6px 0;filter:drop-shadow(0 8px 14px rgba(16,24,63,.22))')}>${fbPin(b)}</svg>
-      <h2 style=${S('margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;color:#10183F')}>${b.label}</h2>
-      <span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>${b.sub}</span>
-      ${b.note && html`<span style=${S('font-size:12.5px;font-weight:500;color:#5A6285')}>${b.note}</span>`}
-      <button onClick=${b.share} disabled=${b.busy} class=${b.busy ? 'ai-busy' : ''} style=${S('margin-top:10px;align-self:stretch;height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}>${Ico('M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 19, 'currentColor', 2.3)}${b.busy ? 'Getting It Ready…' : 'Share'}</button>
-      <button onClick=${b.close} style=${S('align-self:stretch;height:46px;border-radius:999px;border:0;background:transparent;color:#10183F;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button>
-    </section>
-  </div>`;
-}
-
+// Making a story (like Instagram or Snapchat): the photo in a 9:16 frame with tools down the right side: Aa adds
+// words (tap them to edit, drag to move), the pen draws, the wand picks a filter, the pin tags a spot (its sticker
+// can be dragged too). Share bakes it all into one picture.
 function StoryComposer(v) {
-  const n = v.storyNew;
+  const n = v.storyNew, glass = 'background:rgba(16,24,63,.42);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(255,255,255,.22)';
+  const tool = (label, d, go, on, txt) => html`<button onClick=${go} aria-label=${label} aria-pressed=${!!on} style=${S(`width:44px;height:44px;border-radius:50%;${on ? 'background:#FFFFFF;color:#10183F;border:0' : glass + ';color:#FFFFFF'};display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;font-size:17px;font-weight:800`)}>${txt || Ico(d, 20, 'currentColor', 2.2)}</button>`;
+  const dots = html`<div style=${S('display:flex;gap:8px;align-items:center')}>${n.cols.map(c => html`<button key=${c} onClick=${() => n.setCol(c)} aria-label=${'Color ' + c} aria-pressed=${n.col === c} style=${S(`width:${n.col === c ? 30 : 24}px;height:${n.col === c ? 30 : 24}px;border-radius:50%;border:2.5px solid #FFFFFF;background:${c};padding:0;cursor:pointer;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.3)`)}></button>`)}</div>`;
+  const pill = (label, go, primary) => html`<button onClick=${go} style=${S(`height:38px;padding:0 16px;border-radius:999px;border:0;background:${primary ? '#FFFFFF' : 'rgba(255,255,255,.18)'};color:${primary ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer`)}>${label}</button>`;
+  const textEl = t => html`<div key=${t.id} onPointerDown=${e => n.dragStart(e, 'text', t.id)} onPointerMove=${n.dragMove} onPointerUp=${n.dragEnd} onPointerCancel=${n.dragEnd}
+    style=${S(`position:absolute;left:${t.x * 100}%;top:${t.y * 100}%;transform:translate(-50%,-50%);text-align:center;white-space:pre;touch-action:none;cursor:grab;font-size:${n.sizes[t.size || 'm'] * 100}cqw;line-height:1.22;font-weight:800;color:${t.col};${t.bg ? `background:${t.col === '#FFFFFF' ? '#10183F' : '#FFFFFF'};padding:.22em .4em;border-radius:.35em` : 'text-shadow:0 1px 8px rgba(0,0,0,.35)'};display:${n.mode === 'text' && n.editing && t.id === n.editId ? 'none' : 'block'}`)}>${t.t}</div>`;
   return html`
-  <section role="dialog" aria-modal="true" aria-label="New Story" style=${S('position:absolute;inset:0;z-index:1200;background:#0A0E24;display:flex;flex-direction:column')}>
-    <div style=${S('position:relative;flex:1;min-height:0')}>
-      <img src=${n.url} alt="Your story photo" style=${S('position:absolute;inset:0;width:100%;height:100%;object-fit:cover')}/>
-      <div style=${S(`position:absolute;top:${T(52)};left:16px;right:16px;display:flex;align-items:center;justify-content:space-between`)}>
-        <button onClick=${n.close} aria-label="Cancel" style=${S('width:40px;height:40px;border-radius:50%;border:0;background:rgba(16,24,63,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${XI()}</button>
-        <span style=${S('height:32px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#FFFFFF;font-size:13px;font-weight:700;display:flex;align-items:center')}>New Story</span>
-        <span style=${S('width:40px')}></span>
+  <section role="dialog" aria-modal="true" aria-label="New Story" style=${S('position:absolute;inset:0;z-index:1200;background:#000000;color:#FFFFFF;overflow:hidden')}>
+    <div style=${S(`position:absolute;left:0;right:0;top:${T(46)};bottom:${B(92)};display:flex;align-items:flex-start;justify-content:center;container-type:size`)}>
+      <div data-story-frame style=${S('position:relative;width:min(100cqw, calc(100cqh * 9 / 16));aspect-ratio:9/16;border-radius:18px;overflow:hidden;container-type:inline-size;background:#111')}>
+        <img src=${n.url} alt="Your story photo" draggable="false" style=${S(`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:${n.css || 'none'};user-select:none;-webkit-user-select:none;pointer-events:none`)}/>
+        <svg viewBox="0 0 1080 1920" preserveAspectRatio="none" aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none')}>
+          ${n.strokes.map((st, i) => html`<polyline key=${i} points=${st.pts.map(([x, y]) => (x * 1080).toFixed(1) + ',' + (y * 1920).toFixed(1)).join(' ')} fill="none" stroke=${st.col} stroke-width=${st.w * 1080} stroke-linecap="round" stroke-linejoin="round"/>`)}
+        </svg>
+        ${n.texts.map(textEl)}
+        ${n.sticker && html`<div onPointerDown=${e => n.dragStart(e, 'sticker')} onPointerMove=${n.dragMove} onPointerUp=${n.dragEnd} onPointerCancel=${n.dragEnd} aria-label=${'Spot Sticker: ' + n.sticker.name}
+          style=${S(`position:absolute;left:${n.sticker.x * 100}%;top:${n.sticker.y * 100}%;transform:translate(-50%,-50%);max-width:80%;height:8.9cqw;padding:0 2.96cqw;box-sizing:border-box;border-radius:999px;background:#FFFFFF;color:#1B3DB8;font-size:4.07cqw;font-weight:800;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 12px rgba(0,0,0,.25);touch-action:none;cursor:grab`)}>📍 ${n.sticker.name}</div>`}
+        ${n.mode === 'draw' && html`<div onPointerDown=${n.drawStart} onPointerMove=${n.drawMove} onPointerUp=${n.drawEnd} onPointerCancel=${n.drawEnd} aria-label="Draw On Your Photo" style=${S('position:absolute;inset:0;touch-action:none;cursor:crosshair')}></div>`}
+        ${n.mode === 'filter' && html`<div class="noscroll" role="group" aria-label="Filters" style=${S('position:absolute;left:0;right:0;bottom:12px;display:flex;gap:10px;overflow-x:auto;padding:0 12px')}>
+          ${n.filters.map(f => html`<button key=${f.key} onClick=${f.pick} aria-pressed=${f.on} style=${S('flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.5)')}>
+            <span style=${S(`width:58px;height:78px;border-radius:12px;overflow:hidden;border:${f.on ? '3px solid #FFFFFF' : '1px solid rgba(255,255,255,.4)'};box-sizing:border-box;display:block`)}><img src=${n.url} alt="" style=${S(`width:100%;height:100%;object-fit:cover;filter:${f.css || 'none'};display:block`)}/></span>${f.label}</button>`)}</div>`}
       </div>
     </div>
-    <div style=${S(`flex:none;max-height:62%;background:#FFFFFF;border-radius:26px 26px 0 0;margin-top:-26px;position:relative;padding:16px 16px ${B(20)};display:flex;flex-direction:column;gap:12px;box-sizing:border-box`)}>
-      ${n.picking ? html`
-      <span style=${S('font-size:13px;font-weight:700;color:#5A6285')}>Which Spot Is This?</span>
+    ${n.mode === 'draw' ? html`
+    <div style=${S(`position:absolute;top:${T(56)};left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:10px`)}>
+      ${pill('Undo', n.undo)}${dots}${pill('Done', () => n.setMode('draw'), true)}</div>` : html`
+    <button onClick=${n.close} aria-label="Cancel" style=${S(`position:absolute;top:${T(58)};left:14px;width:44px;height:44px;border-radius:50%;${glass};color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`)}>${Ico(X_D, 20, '#FFFFFF', 2.4)}</button>
+    <div style=${S(`position:absolute;top:${T(58)};right:14px;display:flex;flex-direction:column;gap:10px`)}>
+      ${tool('Add Words', '', n.openText, false, 'Aa')}
+      ${tool('Draw', 'M4 20l4-1 11-11-3-3L5 16z M14 6l3 3', () => n.setMode('draw'), false)}
+      ${tool('Filters', 'M5 19L19 5 M15 4v2 M19 8h2 M14 9l1 1 M4 15v2 M7 18h2', () => n.setMode('filter'), n.mode === 'filter')}
+      ${tool('Tag A Spot', 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', n.changeSpot, false)}
+    </div>`}
+    <div style=${S(`position:absolute;left:14px;right:14px;bottom:${B(24)};height:56px;display:flex;align-items:center;gap:10px`)}>
+      <button onClick=${n.changeSpot} style=${S(`flex:1;min-width:0;height:48px;padding:0 14px;border-radius:999px;${glass};color:#FFFFFF;display:flex;align-items:center;gap:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left`)}>
+        ${Ico('M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', 18, '#FFFFFF', 2.2)}<span style=${S('white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${n.spot ? n.spot.name : 'Tag A Spot'}</span></button>
+      <button onClick=${n.post} disabled=${n.busy} class=${n.busy ? 'ai-busy' : ''} style=${S('flex:none;height:48px;padding:0 20px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px')}>${n.busy ? 'Sharing…' : html`Share${Ico('M9 6l6 6-6 6', 16, 'currentColor', 2.6)}`}</button>
+    </div>
+    ${n.mode === 'text' && html`
+    <div style=${S('position:absolute;inset:0;background:rgba(0,0,0,.78);display:flex;flex-direction:column')}>
+      <div style=${S(`flex:none;padding:${T(56)} 14px 0;display:flex;align-items:center;justify-content:space-between`)}>${n.editing ? pill('Delete', n.textDel) : html`<span></span>`}${pill('Done', n.textDone, true)}</div>
+      <div style=${S('flex:1;display:flex;align-items:center;justify-content:center;padding:0 20px')}>
+        <textarea value=${n.tdraft} onInput=${n.onTDraft} rows="3" autofocus placeholder="Type something" aria-label="Your Words"
+          style=${S(`width:100%;border:0;outline:none;resize:none;text-align:center;background:${n.tbg ? (n.col === '#FFFFFF' ? '#10183F' : '#FFFFFF') : 'transparent'};border-radius:14px;padding:8px;color:${n.col};font-family:inherit;font-weight:800;font-size:${{ s: 22, m: 30, l: 40 }[n.tsize]}px;line-height:1.22;caret-color:#FFFFFF`)}></textarea>
+      </div>
+      <div style=${S(`flex:none;padding:0 14px ${B(24)};display:flex;flex-direction:column;align-items:center;gap:12px`)}>
+        ${dots}
+        <div style=${S('display:flex;gap:8px')}>
+          <button onClick=${n.toggleBg} aria-pressed=${n.tbg} aria-label="Background Behind Words" style=${S(`height:36px;padding:0 14px;border-radius:999px;border:0;background:${n.tbg ? '#FFFFFF' : 'rgba(255,255,255,.18)'};color:${n.tbg ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:800;cursor:pointer`)}>A</button>
+          ${['s', 'm', 'l'].map(z => html`<button key=${z} onClick=${() => n.setSize(z)} aria-pressed=${n.tsize === z} style=${S(`width:40px;height:36px;border-radius:999px;border:0;background:${n.tsize === z ? '#FFFFFF' : 'rgba(255,255,255,.18)'};color:${n.tsize === z ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer`)}>${z.toUpperCase()}</button>`)}
+        </div>
+      </div>
+    </div>`}
+    ${n.picking && html`
+    <div onClick=${n.closePick} style=${S('position:absolute;inset:0;background:rgba(0,0,0,.45)')}></div>
+    <div role="dialog" aria-label="Tag A Spot" style=${S(`position:absolute;left:0;right:0;bottom:0;max-height:70%;background:#FFFFFF;color:#10183F;border-radius:26px 26px 0 0;padding:16px 16px ${B(20)};display:flex;flex-direction:column;gap:12px;box-sizing:border-box`)}>
+      <div style=${S('display:flex;align-items:center;justify-content:space-between')}><span style=${S('font-size:17px;font-weight:700')}>Which Spot Is This?</span>
+        <button onClick=${n.closePick} aria-label="Close" style=${S('width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;cursor:pointer')}>${XI()}</button></div>
       ${n.empty ? html`<span style=${S('font-size:13.5px;font-weight:500;color:#4A5275')}>Save the spot to your map first, then post your story.</span>` : html`
       <input value=${n.q} onInput=${n.onQ} placeholder="Search your spots" aria-label="Search Your Spots" style=${S('flex:none;height:44px;border-radius:14px;border:1px solid rgba(16,24,63,.12);background:#F7F7F8;padding:0 14px;font-family:inherit;font-size:16px;color:#10183F;outline:none')}/>
-      <div class="noscroll" style=${S('flex:1;min-height:0;max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px')}>
+      <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px')}>
         ${n.spots.map(x => html`<button key=${x.key} onClick=${x.pick} style=${S(`min-height:52px;padding:8px 10px;border-radius:14px;border:1px solid ${x.on ? '#1B3DB8' : 'rgba(16,24,63,.08)'};background:#FFFFFF;display:flex;align-items:center;gap:10px;font-family:inherit;text-align:left;cursor:pointer;color:#10183F`)}>
           <span style=${S(`width:34px;height:34px;flex:none;border-radius:10px;background:${tintOf(x.col)};display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, 18, x.col)}</span>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column')}><span style=${S('font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.name}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${x.sub}</span></span></button>`)}
-      </div>`}` : html`
-      <button onClick=${n.changeSpot} style=${S('min-height:56px;padding:8px 12px 8px 8px;border-radius:16px;border:1px solid rgba(16,24,63,.1);background:#FFFFFF;display:flex;align-items:center;gap:10px;font-family:inherit;text-align:left;cursor:pointer;color:#10183F')}>
-        <span style=${S(`width:40px;height:40px;flex:none;border-radius:12px;background:${tintOf(n.spot.col)};display:flex;align-items:center;justify-content:center`)}>${CatIcon(n.spot.emoji, 20, n.spot.col)}</span>
-        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column')}><span style=${S('font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${n.spot.name}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${n.spot.sub}</span></span>
-        <span style=${S('font-size:13px;font-weight:700;color:#1B3DB8')}>Change</span></button>
-      <input value=${n.caption} onInput=${n.onCaption} maxlength="200" placeholder="Add a line (optional)" aria-label="Add A Line" style=${S('flex:none;height:46px;border-radius:14px;border:1px solid rgba(16,24,63,.12);background:#F7F7F8;padding:0 14px;font-family:inherit;font-size:16px;color:#10183F;outline:none')}/>
-      <button onClick=${n.post} disabled=${n.busy} class=${n.busy ? 'ai-busy' : ''} style=${S('flex:none;height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer')}>${n.busy ? 'Sharing…' : 'Share To Friends'}</button>
-      <span style=${S('text-align:center;font-size:12px;font-weight:500;color:#5A6285')}>Your friends can see it for 24 hours.</span>`}
-    </div>
+      </div>`}
+    </div>`}
   </section>`;
 }
 

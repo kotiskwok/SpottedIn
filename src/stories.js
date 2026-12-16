@@ -11,6 +11,32 @@ const storySeenGet = () => { try { return JSON.parse(localStorage.getItem(STORY_
 const storySeenPut = m => { try { localStorage.setItem(STORY_SEEN, JSON.stringify(m)); } catch (e) {} };
 const storyId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
 
+// The story editor (like Instagram or Snapchat): filters, words you can drag, drawing, and a spot sticker, all on a
+// 9:16 photo. Positions are fractions of the frame (0 to 1) so the preview and the 1080×1920 picture match.
+const STORY_FILTERS = [['none', 'Original', ''], ['bright', 'Bright', 'brightness(1.12) contrast(1.05) saturate(1.1)'], ['warm', 'Warm', 'sepia(.28) saturate(1.3) brightness(1.03)'],
+  ['cool', 'Cool', 'saturate(1.1) hue-rotate(-14deg) brightness(1.04)'], ['vivid', 'Vivid', 'saturate(1.6) contrast(1.12)'], ['film', 'Film', 'contrast(.9) saturate(.8) sepia(.2) brightness(1.05)'], ['bw', 'B&W', 'grayscale(1) contrast(1.1)']];
+const STORY_COLS = ['#FFFFFF', '#10183F', '#FFC425', '#1B3DB8', '#E5402B', '#F45FA0', '#1F9D6B'];
+const STORY_SIZES = { s: .055, m: .08, l: .115 };   // text size as a share of the picture's width
+// Filters drawn by hand where the canvas can't (older Safari): the same CSS steps, done on the pixels.
+function storyPixels(g, w, h, css) {
+  const ops = [...String(css || '').matchAll(/([a-z-]+)\(([-\d.]+)(deg)?\)/g)].map(m => [m[1], +m[2]]); if (!ops.length) return;
+  const mat = (a, k, M) => { const r = a[0], gg = a[1], b = a[2]; a[0] = r + (M[0] * r + M[1] * gg + M[2] * b - r) * k; a[1] = gg + (M[3] * r + M[4] * gg + M[5] * b - gg) * k; a[2] = b + (M[6] * r + M[7] * gg + M[8] * b - b) * k; };
+  const sat = k => [.213 + .787 * k, .715 - .715 * k, .072 - .072 * k, .213 - .213 * k, .715 + .285 * k, .072 - .072 * k, .213 - .213 * k, .715 - .715 * k, .072 + .928 * k];
+  const hue = d => { const a = d * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    return [.213 + c * .787 - sn * .213, .715 - c * .715 - sn * .715, .072 - c * .072 + sn * .928, .213 - c * .213 + sn * .143, .715 + c * .285 + sn * .14, .072 - c * .072 - sn * .283, .213 - c * .213 - sn * .787, .715 - c * .715 + sn * .715, .072 + c * .928 + sn * .072]; };
+  const SEP = [.393, .769, .189, .349, .686, .168, .272, .534, .131], GRAY = sat(0);
+  const im = g.getImageData(0, 0, w, h), d = im.data, px = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) { px[0] = d[i]; px[1] = d[i + 1]; px[2] = d[i + 2];
+    for (const [op, k] of ops) {
+      if (op === 'brightness') { px[0] *= k; px[1] *= k; px[2] *= k; }
+      else if (op === 'contrast') { px[0] = (px[0] - 128) * k + 128; px[1] = (px[1] - 128) * k + 128; px[2] = (px[2] - 128) * k + 128; }
+      else if (op === 'saturate') mat(px, 1, sat(k)); else if (op === 'hue-rotate') mat(px, 1, hue(k));
+      else if (op === 'sepia') mat(px, k, SEP); else if (op === 'grayscale') mat(px, k, GRAY); }
+    d[i] = px[0]; d[i + 1] = px[1]; d[i + 2] = px[2]; }
+  g.putImageData(im, 0, 0); }
+// Rounded rectangle path (for the text backgrounds and the spot sticker).
+const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+
 Object.assign(Component.prototype, {
   async storiesLoad() { const k = this.frClient(); if (!k) return;
     try { const { data, error } = await k.c.from('nyc_stories').select('id,user_id,name,photo,caption,spot,created_at,expires_at')
@@ -34,13 +60,38 @@ Object.assign(Component.prototype, {
   storyStart(file) { if (!file) return; const url = URL.createObjectURL(file), s = this.state;
     const mine = [...s.places, ...(s.otherPlaces || [])].filter(p => !p.draft && isFinite(p.lat));
     const near = s.here ? mine.slice().sort((a, b) => km(s.here, [a.lat, a.lng]) - km(s.here, [b.lat, b.lng]))[0] : null;
-    this.setState({ storyNew: { file, url, spotId: near && km(s.here, [near.lat, near.lng]) < 0.4 ? near.id : '', q: '', caption: '', busy: false, pick: false } }); },
+    this.setState({ storyNew: { file, url, spotId: near && km(s.here, [near.lat, near.lng]) < 0.4 ? near.id : '', q: '', caption: '', busy: false, pick: false,
+      filter: 'none', texts: [], strokes: [], mode: '', col: '#FFFFFF', tdraft: '', tbg: false, tsize: 'm', editId: null, sticker: { x: .5, y: .8 }, stickerOn: true } }); },
+  storyEd(patch) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, ...(typeof patch === 'function' ? patch(st.storyNew) : patch) } })); },
+  // The finished picture: the photo (cover-cropped to 9:16) with its filter, the drawing, the words and the spot sticker.
+  storyRender() { const n = this.state.storyNew, s = this.state, W = 1080, H = 1920;
+    const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => { try {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), css = (STORY_FILTERS.find(f => f[0] === n.filter) || [])[2] || '';
+      const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, H); let canFilter = false;
+      if (css) { try { g.filter = css; canFilter = g.filter === css; } catch (e) {} }
+      g.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih); g.filter = 'none';
+      if (css && !canFilter) storyPixels(g, W, H, css);
+      n.strokes.forEach(st => { if (st.pts.length < 2 && !st.pts.length) return; g.strokeStyle = st.col; g.lineWidth = st.w * W; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); if (st.pts.length === 1) g.lineTo(st.pts[0][0] * W + .1, st.pts[0][1] * H); g.stroke(); });
+      n.texts.forEach(t => { const px = Math.round(STORY_SIZES[t.size || 'm'] * W); g.font = `800 ${px}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const lines = String(t.t).split('\n'), lh = px * 1.22, tw = Math.max(...lines.map(l => g.measureText(l).width)), th = lh * lines.length, cx = t.x * W, cy = t.y * H;
+        if (t.bg) { g.fillStyle = t.col === '#FFFFFF' ? '#10183F' : '#FFFFFF'; rrect(g, cx - tw / 2 - px * .4, cy - th / 2 - px * .22, tw + px * .8, th + px * .44, px * .35); g.fill(); }
+        g.fillStyle = t.col; if (!t.bg) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = px * .25; }
+        lines.forEach((l, i) => g.fillText(l, cx, cy - th / 2 + lh * (i + .5))); g.shadowBlur = 0; });
+      if (p && n.stickerOn) { const px = 44, label = '📍 ' + p.name; g.font = `800 ${px}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const tw = Math.min(W * .8, g.measureText(label).width), cx = n.sticker.x * W, cy = n.sticker.y * H, bw = tw + 64, bh = 96;
+        g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 24; g.fillStyle = '#FFFFFF'; rrect(g, cx - bw / 2, cy - bh / 2, bw, bh, 48); g.fill(); g.shadowBlur = 0;
+        g.fillStyle = '#1B3DB8'; g.fillText(label, cx, cy + 2, W * .8); }
+      c.toBlob(b => b ? res(b) : rej(new Error('Couldn’t make the picture.')), 'image/jpeg', .84); } catch (e) { rej(e); } };
+      im.onerror = () => rej(new Error('Couldn’t read that photo.')); im.src = n.url; }); },
   storyClose() { const n = this.state.storyNew; if (n && n.url) try { URL.revokeObjectURL(n.url); } catch (e) {} this.setState({ storyNew: null }); },
   async storyPost() { const k = this.frClient(), s = this.state, n = s.storyNew; if (!k || !n || n.busy) return;
     const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
     if (!p) { this.setState({ storyNew: { ...n, pick: true } }); this.toast('Tag the spot first.'); return; }
     this.setState({ storyNew: { ...n, busy: true } });
-    try { const id = storyId(), b = await shrinkImage(n.file, 1080, 1440), up = await NYCSync.uploadImage('story-' + id, b);
+    try { const id = storyId(), b = await this.storyRender(), up = await NYCSync.uploadImage('story-' + id, b);
       if (up.error) throw new Error(photoErr(up.error));
       const c = s.cats.find(x => x.id === p.cat) || { name: 'Spot', color: '#8A8FA8' };
       const spot = { id: p.id, name: p.name, area: p.area || '', lat: +p.lat, lng: +p.lng, cat: c.name, col: c.color, emoji: emo(c), city: p.city || CUR.id,
@@ -102,10 +153,34 @@ Object.assign(Component.prototype, {
       const q = (n.q || '').trim().toLowerCase(), sel = mine.find(p => p.id === n.spotId);
       const list = (q ? mine.filter(p => (p.name + ' ' + (p.area || '')).toLowerCase().includes(q)) : s.here ? mine.slice().sort((a, b) => km(s.here, [a.lat, a.lng]) - km(s.here, [b.lat, b.lng])) : mine.slice().reverse()).slice(0, 30);
       const fmt = p => { const c = cat(p.cat); return { key: p.id, name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), col: c.color, emoji: emo(c), on: p.id === n.spotId, pick: () => this.setState({ storyNew: { ...this.state.storyNew, spotId: p.id, pick: false, q: '' } }) }; };
-      out.storyNew = { url: n.url, busy: n.busy, caption: n.caption, q: n.q, picking: n.pick || !sel, spot: sel ? fmt(sel) : null, spots: list.map(fmt), empty: !mine.length,
-        onCaption: e => this.setState({ storyNew: { ...this.state.storyNew, caption: e.target.value.slice(0, 200) } }),
-        onQ: e => this.setState({ storyNew: { ...this.state.storyNew, q: e.target.value } }),
-        changeSpot: () => this.setState({ storyNew: { ...this.state.storyNew, pick: true } }),
+      const ed = p => this.storyEd(p), pos = e => { const f = document.querySelector('[data-story-frame]'); if (!f) return [.5, .5]; const r = f.getBoundingClientRect();
+        return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+      const css = (STORY_FILTERS.find(f => f[0] === n.filter) || [])[2] || '';
+      out.storyNew = { url: n.url, busy: n.busy, q: n.q, picking: n.pick, spot: sel ? fmt(sel) : null, spots: list.map(fmt), empty: !mine.length,
+        css, mode: n.mode, col: n.col, cols: STORY_COLS, editId: n.editId, tdraft: n.tdraft, tbg: n.tbg, tsize: n.tsize, editing: !!n.editId, sizes: STORY_SIZES,
+        filters: STORY_FILTERS.map(([k, label, c]) => ({ key: k, label, css: c, on: n.filter === k, pick: () => ed({ filter: k }) })),
+        texts: n.texts, strokes: n.strokes, sticker: sel && n.stickerOn ? { ...n.sticker, name: sel.name } : null,
+        onQ: e => ed({ q: e.target.value }), changeSpot: () => ed({ pick: true, mode: '' }), closePick: () => ed({ pick: false }),
+        setMode: m => ed(st => ({ mode: st.mode === m ? '' : m })), setCol: c => ed({ col: c }),
+        openText: () => ed({ mode: 'text', tdraft: '', editId: null, tbg: false, tsize: 'm' }),
+        onTDraft: e => ed({ tdraft: e.target.value.slice(0, 120) }), toggleBg: () => ed(st => ({ tbg: !st.tbg })), setSize: z => ed({ tsize: z }),
+        textDone: () => ed(st => { const t = (st.tdraft || '').trim(); let texts = st.texts;
+          if (st.editId) texts = t ? texts.map(x => x.id === st.editId ? { ...x, t, col: st.col, bg: st.tbg, size: st.tsize } : x) : texts.filter(x => x.id !== st.editId);
+          else if (t) texts = [...texts, { id: 't' + Date.now(), t, x: .5, y: .4, col: st.col, bg: st.tbg, size: st.tsize }];
+          return { texts, mode: '', editId: null, tdraft: '' }; }),
+        textDel: () => ed(st => ({ texts: st.texts.filter(x => x.id !== st.editId), mode: '', editId: null, tdraft: '' })),
+        dragStart: (e, kind, id) => { if (this.state.storyNew.mode) return; e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
+          const it = kind === 'sticker' ? this.state.storyNew.sticker : this.state.storyNew.texts.find(x => x.id === id); if (!it) return;
+          const [x, y] = pos(e); this._sdrag = { kind, id, x0: x, y0: y, ox: it.x, oy: it.y, moved: false }; },
+        dragMove: e => { const d = this._sdrag; if (!d) return; const [x, y] = pos(e), nx = Math.max(.05, Math.min(.95, d.ox + x - d.x0)), ny = Math.max(.04, Math.min(.96, d.oy + y - d.y0));
+          if (Math.abs(x - d.x0) + Math.abs(y - d.y0) > .01) d.moved = true; if (!d.moved) return;
+          ed(st => d.kind === 'sticker' ? { sticker: { x: nx, y: ny } } : { texts: st.texts.map(t => t.id === d.id ? { ...t, x: nx, y: ny } : t) }); },
+        dragEnd: () => { const d = this._sdrag; this._sdrag = null; if (!d || d.moved) return;
+          if (d.kind === 'sticker') ed({ pick: true }); else { const t = this.state.storyNew.texts.find(x => x.id === d.id); if (t) ed({ mode: 'text', editId: t.id, tdraft: t.t, col: t.col, tbg: !!t.bg, tsize: t.size || 'm' }); } },
+        drawStart: e => { const [x, y] = pos(e); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} this._sdraw = true; ed(st => ({ strokes: [...st.strokes, { col: st.col, w: .012, pts: [[x, y]] }] })); },
+        drawMove: e => { if (!this._sdraw) return; const [x, y] = pos(e); ed(st => { const all = st.strokes.slice(), l = all[all.length - 1]; if (!l) return {};
+          const q = l.pts[l.pts.length - 1]; if (Math.abs(q[0] - x) + Math.abs(q[1] - y) < .004) return {}; all[all.length - 1] = { ...l, pts: [...l.pts, [x, y]] }; return { strokes: all }; }); },
+        drawEnd: () => { this._sdraw = false; }, undo: () => ed(st => ({ strokes: st.strokes.slice(0, -1) })),
         post: () => this.storyPost(), close: () => this.storyClose() }; }
     const v = s.storyView;
     if (v) { const uid = order[v.u], list = this.storyList(uid), x = list[v.i];
