@@ -1877,7 +1877,7 @@ function FriendsPage(v) {
       <span style=${S('flex:1;min-width:0;font-size:13.5px;font-weight:500;color:#4A5275;line-height:1.3')}>${b(x.who.name)} earned a badge</span>
       <span style=${S('flex:none;font-size:11.5px;font-weight:600;color:#8A8FA8')}>${x.when}</span>
     </div>
-    <div style=${S('height:150px;border-radius:14px;background:linear-gradient(150deg,#EEF1FC,#FFF6DC);display:flex;align-items:center;justify-content:center')}><svg viewBox="0 0 120 90" width="170" height="128" role="img" aria-label=${x.name} style=${S('overflow:visible;filter:drop-shadow(0 6px 10px rgba(16,24,63,.2))')}>${fbPin(x.badge)}</svg></div>
+    <div style=${S('padding:6px 0 2px;display:flex;align-items:center;justify-content:center')}><svg viewBox="0 0 120 90" width="220" height="165" role="img" aria-label=${x.name} style=${S('overflow:visible;filter:drop-shadow(0 6px 10px rgba(16,24,63,.2))')}>${fbPin(x.badge)}</svg></div>
     <div style=${S('display:flex;align-items:center;gap:8px')}>
       <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column')}><span style=${S('font-size:15px;font-weight:700;color:#10183F')}>${x.name}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${x.sub}</span></span>
       ${likeBtn(x)}
@@ -1951,19 +1951,26 @@ function StoryComposer(v) {
   const tool = (label, d, go, on, txt) => html`<button onClick=${go} aria-label=${label} aria-pressed=${!!on} style=${S(`width:44px;height:44px;border-radius:50%;${on ? 'background:#FFFFFF;color:#10183F;border:0' : glass + ';color:#FFFFFF'};display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;font-size:17px;font-weight:800`)}>${txt || Ico(d, 20, 'currentColor', 2.2)}</button>`;
   const dots = html`<div style=${S('display:flex;gap:8px;align-items:center')}>${n.cols.map(c => html`<button key=${c} onClick=${() => n.setCol(c)} aria-label=${'Color ' + c} aria-pressed=${n.col === c} style=${S(`width:${n.col === c ? 30 : 24}px;height:${n.col === c ? 30 : 24}px;border-radius:50%;border:2.5px solid #FFFFFF;background:${c};padding:0;cursor:pointer;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.3)`)}></button>`)}</div>`;
   const pill = (label, go, primary) => html`<button onClick=${go} style=${S(`height:38px;padding:0 16px;border-radius:999px;border:0;background:${primary ? '#FFFFFF' : 'rgba(255,255,255,.18)'};color:${primary ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer`)}>${label}</button>`;
-  const textEl = t => html`<div key=${t.id} onPointerDown=${e => n.dragStart(e, 'text', t.id)} onPointerMove=${n.dragMove} onPointerUp=${n.dragEnd} onPointerCancel=${n.dragEnd}
-    style=${S(`position:absolute;left:${t.x * 100}%;top:${t.y * 100}%;transform:translate(-50%,-50%);text-align:center;white-space:pre;touch-action:none;cursor:grab;font-size:${n.sizes[t.size || 'm'] * 100}cqw;line-height:1.22;font-weight:800;color:${t.col};${t.bg ? `background:${t.col === '#FFFFFF' ? '#10183F' : '#FFFFFF'};padding:.22em .4em;border-radius:.35em` : 'text-shadow:0 1px 8px rgba(0,0,0,.35)'};display:${n.mode === 'text' && n.editing && t.id === n.editId ? 'none' : 'block'}`)}>${t.t}</div>`;
+  const textEl = t => html`<div key=${t.id} onPointerDown=${e => n.grab(e, 'text', t.id)} onWheel=${e => n.wheel(e, 'text', t.id)}
+    style=${S(`position:absolute;left:${t.x * 100}%;top:${t.y * 100}%;transform:translate(-50%,-50%) rotate(${t.r || 0}deg);text-align:center;white-space:pre;touch-action:none;cursor:grab;font-size:${(t.k || n.k0) * 100}cqw;line-height:1.22;font-weight:800;color:${t.col};${t.bg ? `background:${t.col === '#FFFFFF' ? '#10183F' : '#FFFFFF'};padding:.22em .4em;border-radius:.35em` : 'text-shadow:0 1px 8px rgba(0,0,0,.35)'};display:${n.mode === 'text' && n.editing && t.id === n.editId ? 'none' : 'block'}`)}>${t.t}</div>`;
   return html`
   <section role="dialog" aria-modal="true" aria-label="New Story" style=${S('position:absolute;inset:0;z-index:1200;background:#000000;color:#FFFFFF;overflow:hidden')}>
     <div style=${S(`position:absolute;left:0;right:0;top:${T(46)};bottom:${B(92)};display:flex;align-items:flex-start;justify-content:center;container-type:size`)}>
-      <div data-story-frame style=${S('position:relative;width:min(100cqw, calc(100cqh * 9 / 16));aspect-ratio:9/16;border-radius:18px;overflow:hidden;container-type:inline-size;background:#111')}>
+      <div data-story-frame onPointerDown=${n.frameDown} onPointerMove=${n.ptrMove} onPointerUp=${n.ptrUp} onPointerCancel=${n.ptrUp} style=${S('touch-action:none;position:relative;width:min(100cqw, calc(100cqh * 9 / 16));aspect-ratio:9/16;border-radius:18px;overflow:hidden;container-type:inline-size;background:#111')}>
         <img src=${n.url} alt="Your story photo" draggable="false" style=${S(`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:${n.css || 'none'};user-select:none;-webkit-user-select:none;pointer-events:none`)}/>
         <svg viewBox="0 0 1080 1920" preserveAspectRatio="none" aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none')}>
           ${n.strokes.map((st, i) => html`<polyline key=${i} points=${st.pts.map(([x, y]) => (x * 1080).toFixed(1) + ',' + (y * 1920).toFixed(1)).join(' ')} fill="none" stroke=${st.col} stroke-width=${st.w * 1080} stroke-linecap="round" stroke-linejoin="round"/>`)}
         </svg>
         ${n.texts.map(textEl)}
-        ${n.sticker && html`<div onPointerDown=${e => n.dragStart(e, 'sticker')} onPointerMove=${n.dragMove} onPointerUp=${n.dragEnd} onPointerCancel=${n.dragEnd} aria-label=${'Spot Sticker: ' + n.sticker.name}
-          style=${S(`position:absolute;left:${n.sticker.x * 100}%;top:${n.sticker.y * 100}%;transform:translate(-50%,-50%);max-width:80%;height:8.9cqw;padding:0 2.96cqw;box-sizing:border-box;border-radius:999px;background:#FFFFFF;color:#1B3DB8;font-size:4.07cqw;font-weight:800;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 12px rgba(0,0,0,.25);touch-action:none;cursor:grab`)}>📍 ${n.sticker.name}</div>`}
+        ${n.sticker && (() => { const k = n.sticker, L = k.L, Z = k.S, u = k.k || 1, c = v => `${v * u}cqw`;
+          return html`<div onPointerDown=${e => n.grab(e, 'sticker')} onWheel=${e => n.wheel(e, 'sticker')} aria-label=${'Spot Sticker: ' + k.name + '. Tap to change its look.'}
+          style=${S(`position:absolute;left:${k.x * 100}%;top:${k.y * 100}%;transform:translate(-50%,-50%) rotate(${k.r || 0}deg);max-width:${c(Z.max)};height:${c(Z.h)};padding:0 ${c(Z.pr)} 0 ${c(Z.pl)};box-sizing:border-box;border-radius:${c(Z.r)};background:${L.bg || 'transparent'};display:flex;align-items:center;gap:${c(Z.gap)};white-space:nowrap;${L.bg ? 'box-shadow:0 .8cqw 3cqw rgba(0,0,0,.28);' : ''}touch-action:none;cursor:grab`)}>
+            <span style=${S(`flex:none;width:${c(Z.dot)};height:${c(Z.dot)};border-radius:50%;background:linear-gradient(${L.dot[0]},${L.dot[1]});display:flex;align-items:center;justify-content:center;${L.bg ? '' : 'box-shadow:0 0 2.4cqw rgba(0,0,0,.35);'}`)}>
+              <svg viewBox="0 0 24 24" style=${S(`width:${c(Z.dot * .625)};height:${c(Z.dot * .625)};margin-top:-.1cqw`)}><path d=${k.pinD} fill=${L.pin} fill-rule="evenodd"/></svg></span>
+            <span style=${S('min-width:0;display:flex;flex-direction:column;justify-content:center')}>
+              <span style=${S(`font-size:${c(Z.name)};font-weight:800;line-height:1.24;color:${L.name};overflow:hidden;text-overflow:ellipsis;${L.bg ? '' : 'text-shadow:0 .3cqw 2cqw rgba(0,0,0,.45);'}`)}>${k.name}</span>
+              ${k.sub && html`<span style=${S(`font-size:${c(Z.sub)};font-weight:600;line-height:1.24;color:${L.sub};overflow:hidden;text-overflow:ellipsis;${L.bg ? '' : 'text-shadow:0 .3cqw 2cqw rgba(0,0,0,.45);'}`)}>${k.sub}</span>`}
+            </span></div>`; })()}
         ${n.mode === 'draw' && html`<div onPointerDown=${n.drawStart} onPointerMove=${n.drawMove} onPointerUp=${n.drawEnd} onPointerCancel=${n.drawEnd} aria-label="Draw On Your Photo" style=${S('position:absolute;inset:0;touch-action:none;cursor:crosshair')}></div>`}
         ${n.mode === 'filter' && html`<div class="noscroll" role="group" aria-label="Filters" style=${S('position:absolute;left:0;right:0;bottom:12px;display:flex;gap:10px;overflow-x:auto;padding:0 12px')}>
           ${n.filters.map(f => html`<button key=${f.key} onClick=${f.pick} aria-pressed=${f.on} style=${S('flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.5)')}>
@@ -1990,13 +1997,13 @@ function StoryComposer(v) {
       <div style=${S(`flex:none;padding:${T(56)} 14px 0;display:flex;align-items:center;justify-content:space-between`)}>${n.editing ? pill('Delete', n.textDel) : html`<span></span>`}${pill('Done', n.textDone, true)}</div>
       <div style=${S('flex:1;display:flex;align-items:center;justify-content:center;padding:0 20px')}>
         <textarea value=${n.tdraft} onInput=${n.onTDraft} rows="3" autofocus placeholder="Type something" aria-label="Your Words"
-          style=${S(`width:100%;border:0;outline:none;resize:none;text-align:center;background:${n.tbg ? (n.col === '#FFFFFF' ? '#10183F' : '#FFFFFF') : 'transparent'};border-radius:14px;padding:8px;color:${n.col};font-family:inherit;font-weight:800;font-size:${{ s: 22, m: 30, l: 40 }[n.tsize]}px;line-height:1.22;caret-color:#FFFFFF`)}></textarea>
+          style=${S(`width:100%;border:0;outline:none;resize:none;text-align:center;background:${n.tbg ? (n.col === '#FFFFFF' ? '#10183F' : '#FFFFFF') : 'transparent'};border-radius:14px;padding:8px;color:${n.col};font-family:inherit;font-weight:800;font-size:30px;line-height:1.22;caret-color:#FFFFFF`)}></textarea>
       </div>
       <div style=${S(`flex:none;padding:0 14px ${B(24)};display:flex;flex-direction:column;align-items:center;gap:12px`)}>
         ${dots}
         <div style=${S('display:flex;gap:8px')}>
           <button onClick=${n.toggleBg} aria-pressed=${n.tbg} aria-label="Background Behind Words" style=${S(`height:36px;padding:0 14px;border-radius:999px;border:0;background:${n.tbg ? '#FFFFFF' : 'rgba(255,255,255,.18)'};color:${n.tbg ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:800;cursor:pointer`)}>A</button>
-          ${['s', 'm', 'l'].map(z => html`<button key=${z} onClick=${() => n.setSize(z)} aria-pressed=${n.tsize === z} style=${S(`width:40px;height:36px;border-radius:999px;border:0;background:${n.tsize === z ? '#FFFFFF' : 'rgba(255,255,255,.18)'};color:${n.tsize === z ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer`)}>${z.toUpperCase()}</button>`)}
+          <span style=${S('font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75)')}>Pinch the words to resize</span>
         </div>
       </div>
     </div>`}

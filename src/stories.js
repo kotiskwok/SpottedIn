@@ -16,7 +16,18 @@ const storyId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
 const STORY_FILTERS = [['none', 'Original', ''], ['bright', 'Bright', 'brightness(1.12) contrast(1.05) saturate(1.1)'], ['warm', 'Warm', 'sepia(.28) saturate(1.3) brightness(1.03)'],
   ['cool', 'Cool', 'saturate(1.1) hue-rotate(-14deg) brightness(1.04)'], ['vivid', 'Vivid', 'saturate(1.6) contrast(1.12)'], ['film', 'Film', 'contrast(.9) saturate(.8) sepia(.2) brightness(1.05)'], ['bw', 'B&W', 'grayscale(1) contrast(1.1)']];
 const STORY_COLS = ['#FFFFFF', '#10183F', '#FFC425', '#1B3DB8', '#E5402B', '#F45FA0', '#1F9D6B'];
-const STORY_SIZES = { s: .055, m: .08, l: .115 };   // text size as a share of the picture's width
+const STORY_K = .08;
+// The map pin drawn in the spot sticker (24×24 box; the hole is cut with evenodd).
+const STK_PIN = 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z';
+// Spot sticker looks; tap the sticker to go to the next one. bg/name/sub colors, pin circle and pin colors.
+const STICKER_LOOKS = [
+  { key: 'white', bg: '#FFFFFF', name: '#10183F', sub: '#6B7190', dot: ['#3D63F0', '#1B3DB8'], pin: '#FFFFFF' },
+  { key: 'yellow', bg: '#FFC425', name: '#10183F', sub: 'rgba(16,24,63,.68)', dot: ['#10183F', '#10183F'], pin: '#FFC425' },
+  { key: 'navy', bg: 'rgba(16,24,63,.82)', name: '#FFFFFF', sub: '#C9CEE8', dot: ['#FFC425', '#FFC425'], pin: '#10183F' },
+  { key: 'clear', bg: '', name: '#FFFFFF', sub: 'rgba(255,255,255,.9)', dot: ['#FFFFFF', '#FFFFFF'], pin: '#1B3DB8' },
+];
+// Sticker size, in hundredths of the picture's width (before pinching): height, pin circle, padding, gap, fonts.
+const STK = { h: 13.4, dot: 9.4, pl: 2, pr: 4.4, gap: 2.6, name: 4.6, sub: 3.1, r: 4.2, max: 78 };   // a new text's size, as a share of the picture's width (pinch to change it, .03 to .3)
 // Filters drawn by hand where the canvas can't (older Safari): the same CSS steps, done on the pixels.
 function storyPixels(g, w, h, css) {
   const ops = [...String(css || '').matchAll(/([a-z-]+)\(([-\d.]+)(deg)?\)/g)].map(m => [m[1], +m[2]]); if (!ops.length) return;
@@ -34,6 +45,8 @@ function storyPixels(g, w, h, css) {
       else if (op === 'sepia') mat(px, k, SEP); else if (op === 'grayscale') mat(px, k, GRAY); }
     d[i] = px[0]; d[i + 1] = px[1]; d[i + 2] = px[2]; }
   g.putImageData(im, 0, 0); }
+// The sticker's second line: neighborhood and category.
+const storySub = (p, cats) => { const c = p.cat && (cats || []).find(x => x.id === p.cat); return [p.area, c && c.name].filter(Boolean).join(' · '); };
 // Rounded rectangle path (for the text backgrounds and the spot sticker).
 const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
@@ -61,7 +74,7 @@ Object.assign(Component.prototype, {
     const mine = [...s.places, ...(s.otherPlaces || [])].filter(p => !p.draft && isFinite(p.lat));
     const near = s.here ? mine.slice().sort((a, b) => km(s.here, [a.lat, a.lng]) - km(s.here, [b.lat, b.lng]))[0] : null;
     this.setState({ storyNew: { file, url, spotId: near && km(s.here, [near.lat, near.lng]) < 0.4 ? near.id : '', q: '', caption: '', busy: false, pick: false,
-      filter: 'none', texts: [], strokes: [], mode: '', col: '#FFFFFF', tdraft: '', tbg: false, tsize: 'm', editId: null, sticker: { x: .5, y: .8 }, stickerOn: true } }); },
+      filter: 'none', texts: [], strokes: [], mode: '', col: '#FFFFFF', tdraft: '', tbg: false, editId: null, sticker: { x: .5, y: .78, k: 1, r: 0, look: 0 }, stickerOn: true } }); },
   storyEd(patch) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, ...(typeof patch === 'function' ? patch(st.storyNew) : patch) } })); },
   // The finished picture: the photo (cover-cropped to 9:16) with its filter, the drawing, the words and the spot sticker.
   storyRender() { const n = this.state.storyNew, s = this.state, W = 1080, H = 1920;
@@ -75,17 +88,52 @@ Object.assign(Component.prototype, {
       if (css && !canFilter) storyPixels(g, W, H, css);
       n.strokes.forEach(st => { if (st.pts.length < 2 && !st.pts.length) return; g.strokeStyle = st.col; g.lineWidth = st.w * W; g.lineCap = 'round'; g.lineJoin = 'round';
         g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); if (st.pts.length === 1) g.lineTo(st.pts[0][0] * W + .1, st.pts[0][1] * H); g.stroke(); });
-      n.texts.forEach(t => { const px = Math.round(STORY_SIZES[t.size || 'm'] * W); g.font = `800 ${px}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        const lines = String(t.t).split('\n'), lh = px * 1.22, tw = Math.max(...lines.map(l => g.measureText(l).width)), th = lh * lines.length, cx = t.x * W, cy = t.y * H;
-        if (t.bg) { g.fillStyle = t.col === '#FFFFFF' ? '#10183F' : '#FFFFFF'; rrect(g, cx - tw / 2 - px * .4, cy - th / 2 - px * .22, tw + px * .8, th + px * .44, px * .35); g.fill(); }
+      n.texts.forEach(t => { const px = Math.round((t.k || STORY_K) * W); g.save(); g.translate(t.x * W, t.y * H); g.rotate((t.r || 0) * Math.PI / 180);
+        g.font = `800 ${px}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const lines = String(t.t).split('\n'), lh = px * 1.22, tw = Math.max(...lines.map(l => g.measureText(l).width)), th = lh * lines.length;
+        if (t.bg) { g.fillStyle = t.col === '#FFFFFF' ? '#10183F' : '#FFFFFF'; rrect(g, -tw / 2 - px * .4, -th / 2 - px * .22, tw + px * .8, th + px * .44, px * .35); g.fill(); }
         g.fillStyle = t.col; if (!t.bg) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = px * .25; }
-        lines.forEach((l, i) => g.fillText(l, cx, cy - th / 2 + lh * (i + .5))); g.shadowBlur = 0; });
-      if (p && n.stickerOn) { const px = 44, label = '📍 ' + p.name; g.font = `800 ${px}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        const tw = Math.min(W * .8, g.measureText(label).width), cx = n.sticker.x * W, cy = n.sticker.y * H, bw = tw + 64, bh = 96;
-        g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 24; g.fillStyle = '#FFFFFF'; rrect(g, cx - bw / 2, cy - bh / 2, bw, bh, 48); g.fill(); g.shadowBlur = 0;
-        g.fillStyle = '#1B3DB8'; g.fillText(label, cx, cy + 2, W * .8); }
+        lines.forEach((l, i) => g.fillText(l, 0, -th / 2 + lh * (i + .5))); g.restore(); });
+      if (p && n.stickerOn) { const L = STICKER_LOOKS[(n.sticker.look || 0) % STICKER_LOOKS.length], u = W / 100 * (n.sticker.k || 1), sub = storySub(p, s.cats);
+        g.save(); g.translate(n.sticker.x * W, n.sticker.y * H); g.rotate((n.sticker.r || 0) * Math.PI / 180);
+        const fit = (t, px, w, max) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+        const maxT = (STK.max - STK.pl - STK.dot - STK.gap - STK.pr) * u, nm = fit(p.name, STK.name * u, 800, maxT), sb = sub ? fit(sub, STK.sub * u, 600, maxT) : '';
+        g.font = `800 ${STK.name * u}px Inter, system-ui, sans-serif`; let tw = g.measureText(nm).width; if (sb) { g.font = `600 ${STK.sub * u}px Inter, system-ui, sans-serif`; tw = Math.max(tw, g.measureText(sb).width); }
+        const bw = (STK.pl + STK.dot + STK.gap + STK.pr) * u + tw, bh = STK.h * u, x0 = -bw / 2;
+        if (L.bg) { g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3 * u; g.shadowOffsetY = .8 * u; g.fillStyle = L.bg; rrect(g, x0, -bh / 2, bw, bh, STK.r * u); g.fill(); g.shadowColor = 'transparent'; }
+        const dx = x0 + (STK.pl + STK.dot / 2) * u, dr = STK.dot / 2 * u, dg = g.createLinearGradient(dx, -dr, dx, dr); dg.addColorStop(0, L.dot[0]); dg.addColorStop(1, L.dot[1]);
+        if (!L.bg) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 2.4 * u; } g.fillStyle = dg; g.beginPath(); g.arc(dx, 0, dr, 0, Math.PI * 2); g.fill();
+        g.save(); const ps = dr * 1.25 / 24; g.translate(dx - 12 * ps, -12 * ps - .1 * u); g.scale(ps, ps); g.shadowColor = 'transparent'; g.fillStyle = L.pin; g.fill(new Path2D(STK_PIN), 'evenodd'); g.restore();
+        const tx = x0 + (STK.pl + STK.dot + STK.gap) * u; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillStyle = L.name; g.font = `800 ${STK.name * u}px Inter, system-ui, sans-serif`; g.fillText(nm, tx, sb ? -STK.sub * .62 * u : 0);
+        if (sb) { g.fillStyle = L.sub; g.font = `600 ${STK.sub * u}px Inter, system-ui, sans-serif`; g.fillText(sb, tx, STK.name * .62 * u); }
+        g.restore(); }
       c.toBlob(b => b ? res(b) : rej(new Error('Couldn’t make the picture.')), 'image/jpeg', .84); } catch (e) { rej(e); } };
       im.onerror = () => rej(new Error('Couldn’t read that photo.')); im.src = n.url; }); },
+  storyItem(tg) { const n = this.state.storyNew; return !n || !tg ? null : tg.kind === 'sticker' ? n.sticker : n.texts.find(t => t.id === tg.id); },
+  storyBase() { const g = this._sg, it = this.storyItem(g && g.target); if (!it) return; const ps = Object.values(g.pts);
+    const mid = ps.reduce((a, p) => [a[0] + p[0] / ps.length, a[1] + p[1] / ps.length], [0, 0]);
+    g.base = { mid, x: it.x, y: it.y, k: it.k || (g.target.kind === 'sticker' ? 1 : STORY_K), r: it.r || 0,
+      d: ps.length > 1 ? Math.hypot(ps[1][0] - ps[0][0], ps[1][1] - ps[0][1]) : 0, a: ps.length > 1 ? Math.atan2(ps[1][1] - ps[0][1], ps[1][0] - ps[0][0]) : 0 }; },
+  storyTouch(e, target) { const f = document.querySelector('[data-story-frame]'); if (!f) return;
+    if (target) this._sg = { target, pts: {}, moved: false, rect: f.getBoundingClientRect() };
+    const g = this._sg; if (!g || Object.keys(g.pts).length >= 2) return;
+    try { f.setPointerCapture(e.pointerId); } catch (er) {}
+    g.pts[e.pointerId] = [e.clientX, e.clientY]; this.storyBase(); },
+  storyMove(e) { const g = this._sg; if (!g || !g.pts[e.pointerId] || !g.base) return; g.pts[e.pointerId] = [e.clientX, e.clientY];
+    const ps = Object.values(g.pts), b = g.base, R = g.rect, mid = ps.reduce((a, p) => [a[0] + p[0] / ps.length, a[1] + p[1] / ps.length], [0, 0]);
+    const dx = (mid[0] - b.mid[0]) / R.width, dy = (mid[1] - b.mid[1]) / R.height; let k = b.k, r = b.r;
+    if (ps.length > 1 && b.d) { const d = Math.hypot(ps[1][0] - ps[0][0], ps[1][1] - ps[0][1]), a = Math.atan2(ps[1][1] - ps[0][1], ps[1][0] - ps[0][0]);
+      k = b.k * d / b.d; r = b.r + (a - b.a) * 180 / Math.PI; if (Math.abs(r) < 4) r = 0; g.moved = true; }
+    if (Math.abs(dx) + Math.abs(dy) > .01) g.moved = true; if (!g.moved) return;
+    const x = Math.max(.03, Math.min(.97, b.x + dx)), y = Math.max(.03, Math.min(.97, b.y + dy));
+    this.storyEd(st => g.target.kind === 'sticker' ? { sticker: { ...st.sticker, x, y, k: Math.max(.5, Math.min(3, k)), r } }
+      : { texts: st.texts.map(t => t.id === g.target.id ? { ...t, x, y, k: Math.max(.03, Math.min(.3, k)), r } : t) }); },
+  storyUp(e) { const g = this._sg; if (!g || !g.pts[e.pointerId]) return; delete g.pts[e.pointerId];
+    if (Object.keys(g.pts).length) { this.storyBase(); return; }
+    this._sg = null; if (g.moved) return;
+    if (g.target.kind === 'sticker') this.storyEd(st => ({ sticker: { ...st.sticker, look: ((st.sticker.look || 0) + 1) % STICKER_LOOKS.length } }));
+    else { const t = this.state.storyNew.texts.find(x => x.id === g.target.id); if (t) this.storyEd({ mode: 'text', editId: t.id, tdraft: t.t, col: t.col, tbg: !!t.bg }); } },
   storyClose() { const n = this.state.storyNew; if (n && n.url) try { URL.revokeObjectURL(n.url); } catch (e) {} this.setState({ storyNew: null }); },
   async storyPost() { const k = this.frClient(), s = this.state, n = s.storyNew; if (!k || !n || n.busy) return;
     const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
@@ -157,26 +205,25 @@ Object.assign(Component.prototype, {
         return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
       const css = (STORY_FILTERS.find(f => f[0] === n.filter) || [])[2] || '';
       out.storyNew = { url: n.url, busy: n.busy, q: n.q, picking: n.pick, spot: sel ? fmt(sel) : null, spots: list.map(fmt), empty: !mine.length,
-        css, mode: n.mode, col: n.col, cols: STORY_COLS, editId: n.editId, tdraft: n.tdraft, tbg: n.tbg, tsize: n.tsize, editing: !!n.editId, sizes: STORY_SIZES,
+        css, mode: n.mode, col: n.col, cols: STORY_COLS, editId: n.editId, tdraft: n.tdraft, tbg: n.tbg, editing: !!n.editId, k0: STORY_K,
         filters: STORY_FILTERS.map(([k, label, c]) => ({ key: k, label, css: c, on: n.filter === k, pick: () => ed({ filter: k }) })),
-        texts: n.texts, strokes: n.strokes, sticker: sel && n.stickerOn ? { ...n.sticker, name: sel.name } : null,
+        texts: n.texts, strokes: n.strokes, sticker: sel && n.stickerOn ? { ...n.sticker, name: sel.name, sub: storySub(sel, s.cats), L: STICKER_LOOKS[(n.sticker.look || 0) % STICKER_LOOKS.length], S: STK, pinD: STK_PIN } : null,
         onQ: e => ed({ q: e.target.value }), changeSpot: () => ed({ pick: true, mode: '' }), closePick: () => ed({ pick: false }),
         setMode: m => ed(st => ({ mode: st.mode === m ? '' : m })), setCol: c => ed({ col: c }),
-        openText: () => ed({ mode: 'text', tdraft: '', editId: null, tbg: false, tsize: 'm' }),
-        onTDraft: e => ed({ tdraft: e.target.value.slice(0, 120) }), toggleBg: () => ed(st => ({ tbg: !st.tbg })), setSize: z => ed({ tsize: z }),
+        openText: () => ed({ mode: 'text', tdraft: '', editId: null, tbg: false }),
+        onTDraft: e => ed({ tdraft: e.target.value.slice(0, 120) }), toggleBg: () => ed(st => ({ tbg: !st.tbg })),
         textDone: () => ed(st => { const t = (st.tdraft || '').trim(); let texts = st.texts;
-          if (st.editId) texts = t ? texts.map(x => x.id === st.editId ? { ...x, t, col: st.col, bg: st.tbg, size: st.tsize } : x) : texts.filter(x => x.id !== st.editId);
-          else if (t) texts = [...texts, { id: 't' + Date.now(), t, x: .5, y: .4, col: st.col, bg: st.tbg, size: st.tsize }];
+          if (st.editId) texts = t ? texts.map(x => x.id === st.editId ? { ...x, t, col: st.col, bg: st.tbg } : x) : texts.filter(x => x.id !== st.editId);
+          else if (t) texts = [...texts, { id: 't' + Date.now(), t, x: .5, y: .4, col: st.col, bg: st.tbg, k: STORY_K, r: 0 }];
           return { texts, mode: '', editId: null, tdraft: '' }; }),
         textDel: () => ed(st => ({ texts: st.texts.filter(x => x.id !== st.editId), mode: '', editId: null, tdraft: '' })),
-        dragStart: (e, kind, id) => { if (this.state.storyNew.mode) return; e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
-          const it = kind === 'sticker' ? this.state.storyNew.sticker : this.state.storyNew.texts.find(x => x.id === id); if (!it) return;
-          const [x, y] = pos(e); this._sdrag = { kind, id, x0: x, y0: y, ox: it.x, oy: it.y, moved: false }; },
-        dragMove: e => { const d = this._sdrag; if (!d) return; const [x, y] = pos(e), nx = Math.max(.05, Math.min(.95, d.ox + x - d.x0)), ny = Math.max(.04, Math.min(.96, d.oy + y - d.y0));
-          if (Math.abs(x - d.x0) + Math.abs(y - d.y0) > .01) d.moved = true; if (!d.moved) return;
-          ed(st => d.kind === 'sticker' ? { sticker: { x: nx, y: ny } } : { texts: st.texts.map(t => t.id === d.id ? { ...t, x: nx, y: ny } : t) }); },
-        dragEnd: () => { const d = this._sdrag; this._sdrag = null; if (!d || d.moved) return;
-          if (d.kind === 'sticker') ed({ pick: true }); else { const t = this.state.storyNew.texts.find(x => x.id === d.id); if (t) ed({ mode: 'text', editId: t.id, tdraft: t.t, col: t.col, tbg: !!t.bg, tsize: t.size || 'm' }); } },
+        // Touch a word or the sticker to move it; put a second finger down (anywhere on the photo) to pinch it bigger or
+        // smaller and twist it. On a computer, scroll over it to resize. A tap without moving opens it for editing.
+        grab: (e, kind, id) => { if (this.state.storyNew.mode) return; e.stopPropagation(); this.storyTouch(e, { kind, id }); },
+        frameDown: e => { if (this._sg && this._sg.target) this.storyTouch(e); },
+        ptrMove: e => this.storyMove(e), ptrUp: e => this.storyUp(e),
+        wheel: (e, kind, id) => { e.preventDefault(); const f = Math.exp(-e.deltaY * .0015); ed(st => kind === 'sticker' ? { sticker: { ...st.sticker, k: Math.max(.5, Math.min(3, (st.sticker.k || 1) * f)) } }
+          : { texts: st.texts.map(t => t.id === id ? { ...t, k: Math.max(.03, Math.min(.3, (t.k || STORY_K) * f)) } : t) }); },
         drawStart: e => { const [x, y] = pos(e); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} this._sdraw = true; ed(st => ({ strokes: [...st.strokes, { col: st.col, w: .012, pts: [[x, y]] }] })); },
         drawMove: e => { if (!this._sdraw) return; const [x, y] = pos(e); ed(st => { const all = st.strokes.slice(), l = all[all.length - 1]; if (!l) return {};
           const q = l.pts[l.pts.length - 1]; if (Math.abs(q[0] - x) + Math.abs(q[1] - y) < .004) return {}; all[all.length - 1] = { ...l, pts: [...l.pts, [x, y]] }; return { strokes: all }; }); },
@@ -220,19 +267,33 @@ Object.assign(Component.prototype, {
     if (!this.state.badgeNew) this.setState({ badgeNew: { key: fresh[fresh.length - 1] } }); },
   badgeLog() { const m = this.badgeAtGet() || {}, since = Date.now() - 45 * 864e5;
     return Object.keys(m).filter(k => m[k] > since && BADGE_INFO[k]).map(k => ({ k, t: m[k] })); },
-  // A 1080×1350 picture: the sticker on Spotted In blue, its name, and the app's name.
-  badgeImage(key) { const b = BADGE_INFO[key], c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, '#1B3DB8'); bg.addColorStop(1, '#10183F'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
-    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2; for (let x = 0; x <= 1080; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1350); g.stroke(); } for (let y = 0; y <= 1350; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(1080, y); g.stroke(); }
-    const text = (t, y, px, w, col, sp) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = 'center'; if ('letterSpacing' in g) g.letterSpacing = (sp || 0) + 'px'; g.fillText(t, 540, y); };
-    const finish = () => { text('NEW BADGE', 190, 40, 800, '#FFC425', 8); text(b.label, 1010, 92, 800, '#FFFFFF', -1); text(b.rule, 1080, 40, 600, '#C9CDE3');
-      text('Spotted In', 1250, 52, 800, '#FFFFFF'); text('spottedinapp.com', 1300, 32, 600, '#C9CDE3');
+  // A 1080×1920 story-size picture (fits Instagram, TikTok and Snapchat stories): a big tilted sticker on Spotted In blue
+  // with rays and sparkles, "Kotis just earned", the badge name and the app's name. Everything sits inside the
+  // area that story apps don't cover (roughly 250px top, 340px bottom).
+  badgeImage(key) { const b = BADGE_INFO[key], W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const Y = window.NYCSync || {}, who = ((Y.displayName && Y.displayName()) || '').trim().split(/\s+/)[0];
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2449D6'); bg.addColorStop(.55, '#1B3DB8'); bg.addColorStop(1, '#0E1640'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const cy = 860; g.save(); g.translate(W / 2, cy); g.fillStyle = 'rgba(255,255,255,.07)';   // light rays behind the sticker
+    for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -1400); g.lineTo(90, -1400); g.closePath(); g.fill(); } g.restore();
+    const glow = g.createRadialGradient(W / 2, cy, 40, W / 2, cy, 620); glow.addColorStop(0, 'rgba(255,196,37,.45)'); glow.addColorStop(1, 'rgba(255,196,37,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    const spark = (x, y, r, col) => { g.save(); g.translate(x, y); g.fillStyle = col; g.beginPath(); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.quadraticCurveTo(r * .18, -r * .18, 0, -r); g.quadraticCurveTo(-r * .18, -r * .18, 0, 0); } g.fill(); g.restore(); };
+    [[170, 470, 54, '#FFC425'], [905, 420, 38, '#FFFFFF'], [960, 1190, 58, '#FFC425'], [120, 1230, 34, '#FFFFFF'], [820, 1300, 26, '#FFFFFF'], [250, 1340, 22, '#FFC425']].forEach(a => spark(...a));
+    const text = (t, y, px, w, col, sp) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if ('letterSpacing' in g) g.letterSpacing = (sp || 0) + 'px'; g.fillText(t, W / 2, y, W - 120); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
+    const finish = () => {
+      g.font = '800 40px Inter, system-ui, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; const tag = 'NEW BADGE UNLOCKED', tw = g.measureText(tag).width + 80;   // yellow tag
+      g.fillStyle = '#FFC425'; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, '#10183F', 6);
+      if (who) text(who + ' just earned', 1420, 52, 700, '#D5DBF5');
+      text(b.label, 1530, b.label.length > 14 ? 104 : 128, 900, '#FFFFFF', -2); text(b.rule, 1600, 44, 600, '#C9CDE3');
+      g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, W / 2 - 230, 1650, 460, 96, 48); g.fill();   // app pill
+      g.fillStyle = '#FFC425'; g.beginPath(); g.arc(W / 2 - 170, 1698, 30, 0, Math.PI * 2); g.fill();
+      g.save(); g.translate(W / 2 - 170 - 15, 1698 - 17); g.scale(1.25, 1.25); g.fillStyle = '#10183F'; g.fill(new Path2D(STK_PIN), 'evenodd'); g.restore();
+      g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.fillText('Spotted In', W / 2 - 128, 1714);
       return new Promise(res => c.toBlob(res, 'image/png')); };
     const art = BADGE_ART[key];
-    if (!art) { g.save(); g.translate(540, 600); g.rotate(-0.06); g.fillStyle = '#FFFFFF'; g.fillRect(-350, -170, 700, 340); g.fillStyle = '#EDECE8'; g.fillRect(-336, -156, 672, 312);
-      g.fillStyle = '#1A1A1A'; g.textAlign = 'center'; g.font = '800 64px Inter, sans-serif'; g.fillText(b.top || '', 0, -30); g.font = '900 96px Inter, sans-serif'; g.fillText(b.bot || '', 0, 70); g.restore(); return finish(); }
-    return new Promise(res => { const im = new Image(); im.onload = () => { const w = 820, h = w * im.naturalHeight / im.naturalWidth, y = 600 - h / 2;
-        g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.drawImage(im, 540 - w / 2, Math.max(250, y), w, Math.min(h, 700)); g.restore(); res(finish()); };
+    if (!art) { g.save(); g.translate(W / 2, cy); g.rotate(-0.07); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.fillStyle = '#FFFFFF'; g.fillRect(-440, -220, 880, 440); g.shadowBlur = 0; g.shadowOffsetY = 0;
+      g.fillStyle = '#EDECE8'; g.fillRect(-420, -200, 840, 400); g.fillStyle = '#1A1A1A'; g.textAlign = 'center'; g.font = '800 84px Inter, sans-serif'; g.fillText(b.top || '', 0, -40, 780); g.font = '900 124px Inter, sans-serif'; g.fillText(b.bot || '', 0, 100, 780); g.restore(); return finish(); }
+    return new Promise(res => { const im = new Image(); im.onload = () => { let w = 940, h = w * im.naturalHeight / im.naturalWidth; if (h > 820) { w *= 820 / h; h = 820; }
+        g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); res(finish()); };
       im.onerror = () => res(finish()); im.src = '/img/badges/' + art + '.webp'; }); },
   async badgeShare(key) { const b = BADGE_INFO[key]; if (!b) return; this.setState({ badgeBusy: true });
     const text = 'I just earned the ' + b.label + ' badge on Spotted In! ' + SITE();
