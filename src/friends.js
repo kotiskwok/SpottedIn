@@ -25,6 +25,32 @@ const CIRC_COLS = ['#EE352E', '#00933C', '#B933AD', '#0039A6', '#FF6319', '#6CBE
 const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h';
   const d = Math.round(h / 24); return d < 7 ? new Date(t).toLocaleDateString('en-US', { weekday: 'short' }) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 
+// Every badge, with the rule that earns it, worked out from someone's spots (sp), the ones they've been to (been),
+// how many lists they share, how many neighborhoods they've been to, and their categories (id -> { name }).
+// Used for a friend's profile and for Your Profile. Each entry is [earned, badge]; need/have drive the progress bar.
+function frBadgeRules(sp, been, nLists, areas, cats) {
+  const nm = p => (cats[p.cat] || {}).name || '', has = (p, re) => re.test(nm(p)), n = f => sp.filter(f).length;
+  const coffee = n(p => has(p, /coffee|caf/i)), matcha = n(p => /matcha/i.test(p.name + ' ' + nm(p) + ' ' + (p.order || []).join(' ')));
+  const fancy = n(p => p.price >= 3), cheap = n(p => p.price === 1), food = n(p => has(p, /food|restaurant|eat|brunch|bakery|dessert|pizza/i));
+  const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many), lists = { length: nLists };
+  const all = [
+    [been.length >= 1, { key: 'first', n: been.length, label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
+    [been.length >= 5, { key: 'locked', label: 'Built Different', top: 'BUILT', bot: 'DIFFERENT', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
+    [areas >= 3, { key: 'hood', label: 'Side Quests', top: 'SIDE', bot: 'QUESTS', sub: areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
+    [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
+    [sp.length >= 25, { key: 'main', label: 'That Girl', top: 'this Barbie is', bot: 'That Girl', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
+    [food >= 10, { key: 'hungry', label: 'Hungry Girls', top: 'HUNGRY GIRLS', bot: 'ARE THE PRETTIEST', sub: food + ' Food Spots', rule: '10+ Food Spots', fresh: 1 }],
+    [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
+    [coffee >= 3, { key: 'bean', label: 'Caffeineholic', top: 'CAFFEINEHOLIC', bot: '', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
+    [matcha >= 2, { key: 'matcha', label: 'Addicted To Matcha', top: 'ADDICTED TO', bot: 'MATCHA', sub: matcha + ' Matcha Spots', rule: '2+ Matcha Spots', fresh: 1 }],
+    [cheap >= 5, { key: 'budget', label: 'Budget Baddie', top: 'BUDGET', bot: 'BADDIE', sub: cheap + ' Cheap Eats', rule: '5+ $ Spots', fresh: 1 }]];
+  const need = { first: [been.length, 1, 'Place Been', 'Places Been'], locked: [been.length, 5, 'Place Been', 'Places Been'], hood: [areas, 3, 'Neighborhood', 'Neighborhoods'],
+    plan: [nLists, 2, 'Shared List', 'Shared Lists'], main: [sp.length, 25, 'Spot Saved', 'Spots Saved'], hungry: [food, 10, 'Food Spot', 'Food Spots'],
+    bougie: [fancy, 3, '$$$ Spot', '$$$ Spots'], bean: [coffee, 3, 'Coffee Spot', 'Coffee Spots'], matcha: [matcha, 2, 'Matcha Spot', 'Matcha Spots'], budget: [cheap, 5, '$ Spot', '$ Spots'] };
+  all.forEach(([, b]) => { const q = need[b.key]; if (q) { b.have = q[0]; b.need = q[1]; b.left = Math.max(0, q[1] - q[0]) + ' More ' + (q[1] - q[0] === 1 ? q[2] : q[3]); } });
+  return all;
+}
+
 Object.assign(Component.prototype, {
   frClient() { const c = window.NYCSync && NYCSync.client && NYCSync.client(), u = window.NYCSync && NYCSync.currentUser && NYCSync.currentUser(); return c && u ? { c, u } : null; },
   frLink() { const m = this.state.frMe; return m && m.code ? SITE() + '/?friend=' + m.code : ''; },
@@ -182,6 +208,21 @@ Object.assign(Component.prototype, {
       frNewCircle: () => this.setState({ circDraft: { name: '', letter: '', color: CIRC_COLS[(s.circles || []).length % CIRC_COLS.length], members: [] } }) }; },
   frSave(fid, p) { if (this.onMyMap(p)) { this.toast('Already on your map.'); return; }
     this.saveToMyMap({ ...p, source: 'friend' }, this.frCats(fid)); },
+  myProfVals() { const s = this.state, st = s.frState || {}, Y = window.NYCSync || {};
+    const sp = [...(s.places || []), ...(s.otherPlaces || [])].filter(p => !p.home), been = sp.filter(p => p.visited);
+    const cats = Object.fromEntries((s.cats || []).map(c => [c.id, c])), lists = s.trips || [];
+    const areas = new Set(been.map(p => p.area).filter(Boolean)).size;
+    const all = frBadgeRules(sp, been, lists.length, areas, cats).map(([ok, b]) => ({ ...b, ok: !!ok, sub: ok ? b.sub : b.left }));
+    const earned = all.filter(b => b.ok), next = all.filter(b => !b.ok).sort((a, b) => (b.have / b.need) - (a.have / a.need))[0] || null;
+    const name = (Y.displayName && Y.displayName()) || 'You', user = (s.frMe || {}).username;
+    return { name, handle: user ? '@' + user : '', initial: (name.trim()[0] || 'Y').toUpperCase(),
+      stats: [[sp.length, 'Spots'], [been.length, 'Been'], [lists.length, 'Lists'], [(st.friends || []).length, 'Friends']],
+      badges: [...earned, ...all.filter(b => !b.ok)], nEarned: earned.length, nAll: all.length,
+      next: next && { label: next.label, pct: Math.round(100 * Math.min(1, next.have / next.need)), left: next.left + ' to go.' },
+      close: () => this.setState({ meOpen: false }),
+      openAcct: () => this.setState({ meOpen: false, acctOpen: true }),
+      openFriends: () => { this.setState({ meOpen: false, frOpen: true, frProfile: null }); if (Date.now() - (s.frAt || 0) > 30000) this.frRefresh(); },
+      openSee: () => this.setState({ meOpen: false, frOpen: true, frSeeOpen: true }) }; },
   friendVals() { const s = this.state, k = s.auth === 'signedIn', st = s.frState || {}, me = window.NYCLists && NYCLists.uid();
     const photo = id => window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(id, 0) : null;
     const person = f => ({ id: f.id, name: f.name ? frFirst(f.name) : f.username ? '@' + f.username : 'Someone', handle: f.username ? '@' + f.username : '', initial: ((f.name || f.username || '?').trim()[0] || '?').toUpperCase(), bg: frCol(f.id), src: photo(f.id) });
@@ -192,6 +233,10 @@ Object.assign(Component.prototype, {
       openFriends: () => { if (!k) return; this.setState({ frOpen: true, acctOpen: false, frProfile: null }); if (Date.now() - (s.frAt || 0) > 30000) this.frRefresh(); } };
     // On a wide computer screen the panel is docked on the left and always open.
     base.frDock = k && !!s.desk && !!s.deskWide && s.frSetup !== 'missing';
+    // Your Profile (tap your photo on the map): your counts, every badge (earned in color, the rest show what's left)
+    // and the closest one still to earn.
+    base.openMe = () => this.setState({ meOpen: true, acctOpen: false });
+    base.myProf = s.meOpen ? this.myProfVals() : null;
     if (!base.frOpen && !base.frDock) return base;
     const fmtSpot = (fid, p) => { const c = this.frCats(fid)[p.cat] || { name: 'Spot', color: '#888' };
       return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, v: VERDICTS[p.v] ? p.v : '', added: p.at ? ago(p.at) : '', raw: p,
@@ -253,27 +298,12 @@ Object.assign(Component.prototype, {
         prof.mix = Object.values(m).sort((a, b) => b.n - a.n); }
       prof.areas = new Set(been.map(p => p.area).filter(Boolean)).size;
       // Badges, named the way people talk. top/bot are the short words printed on the sticker.
-      { const cat = prof.mix[0], cn = cat ? cat.name : '';
-      { const nm = p => (cats[p.cat] || {}).name || '', has = (p, re) => re.test(nm(p)), n = f => sp.filter(f).length;
-        const coffee = n(p => has(p, /coffee|caf/i)), matcha = n(p => /matcha/i.test(p.name + ' ' + nm(p) + ' ' + (p.order || []).join(' ')));
-        const fancy = n(p => p.price >= 3), cheap = n(p => p.price === 1), food = n(p => has(p, /food|restaurant|eat|brunch|bakery|dessert|pizza/i));
-        const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-        // Every badge, with the rule that earns it. ?badges=all on the preview shows them all with their rules.
-        const all = [
-          [been.length >= 1, { key: 'first', n: been.length, label: 'Touched Grass', top: 'TOUCHED', bot: 'GRASS', sub: pl(been.length, 'Place', 'Places') + ' Been', rule: 'Been Somewhere' }],
-          [been.length >= 5, { key: 'locked', label: 'Built Different', top: 'BUILT', bot: 'DIFFERENT', sub: been.length + ' Places Been', rule: '5+ Places Been' }],
-          [prof.areas >= 3, { key: 'hood', label: 'Side Quests', top: 'SIDE', bot: 'QUESTS', sub: prof.areas + ' Neighborhoods', rule: '3+ Neighborhoods' }],
-          [lists.length >= 2, { key: 'plan', label: 'Group Chat Planner', top: 'GROUP CHAT', bot: 'PLANNER', sub: lists.length + ' Shared Lists', rule: '2+ Shared Lists' }],
-          [sp.length >= 25, { key: 'main', label: 'That Girl', top: 'this Barbie is', bot: 'That Girl', sub: sp.length + ' Spots Saved', rule: '25+ Spots Saved', fresh: 1 }],
-          [food >= 10, { key: 'hungry', label: 'Hungry Girls', top: 'HUNGRY GIRLS', bot: 'ARE THE PRETTIEST', sub: food + ' Food Spots', rule: '10+ Food Spots', fresh: 1 }],
-          [fancy >= 3, { key: 'bougie', label: 'Lowkey Bougie', top: 'LOWKEY', bot: 'BOUGIE', sub: fancy + ' Fancy Spots', rule: '3+ $$$ Spots', fresh: 1 }],
-          [coffee >= 3, { key: 'bean', label: 'Caffeineholic', top: 'CAFFEINEHOLIC', bot: '', sub: coffee + ' Coffee Spots', rule: '3+ Coffee Spots', fresh: 1 }],
-          [matcha >= 2, { key: 'matcha', label: 'Addicted To Matcha', top: 'ADDICTED TO', bot: 'MATCHA', sub: matcha + ' Matcha Spots', rule: '2+ Matcha Spots', fresh: 1 }],
-          [cheap >= 5, { key: 'budget', label: 'Budget Baddie', top: 'BUDGET', bot: 'BADDIE', sub: cheap + ' Cheap Eats', rule: '5+ $ Spots', fresh: 1 }]];
+      // Badges, named the way people talk. top/bot are the short words printed on the sticker.
+      { const all = frBadgeRules(sp, been, lists.length, prof.areas, cats);
         // Preview only: ?badges=all shows every badge with its rule; ?badges=hood,plan,main shows just those, in that order.
         const pick = window.__fball || (location.search.match(/[?&]badges=([a-z,]+)/) || [])[1], showAll = pick === 'all' || pick === 1;
         prof.badges = pick && !showAll ? String(pick).split(',').map(k => (all.find(([, b]) => b.key === k) || [])[1]).filter(Boolean)
-          : all.filter(([ok]) => ok || showAll).map(([ok, b]) => showAll ? { ...b, sub: b.rule } : b); } }
+          : all.filter(([ok]) => ok || showAll).map(([ok, b]) => showAll ? { ...b, sub: b.rule } : b); }
       prof.myMode = (s.frMe || {}).mode || 'none';
       prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
