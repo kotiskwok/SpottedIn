@@ -63,6 +63,11 @@ const island = o => {
   for (const k of ['background', 'backgroundColor', 'backgroundImage', 'borderColor', 'boxShadow', 'color']) if (typeof o[k] === 'string')
     o[k] = o[k].replace(/#FFF3DF\b/gi, '#F7F7F8').replace(/rgba\(\s*255\s*,\s*243\s*,\s*223\s*,/g, 'rgba(247,247,248,');
 };
+// Plain inline CSS -> style object, with none of S()'s house rules (no recasing, tracking or dark-mode swaps). For things
+// baked into a picture, like the story sticker, so the editor shows exactly what gets posted.
+const SR = str => { const o = {}; str.split(';').forEach(d => { const i = d.indexOf(':'); if (i < 0) return; const k = d.slice(0, i).trim(); if (k) o[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = d.slice(i + 1).trim(); }); return o; };
+// Text drawn as is (not recased to Title Case).
+const RAW = t => React.createElement(React.Fragment, null, t);
 // Inline CSS strings -> React style objects (cached).
 const S = str => {
   let o = _css.get(str); if (o) return o; o = {};
@@ -1939,21 +1944,36 @@ function FriendsPage(v) {
         <div style=${S('margin:16px 16px 0;display:flex;flex-direction:column;gap:12px')}>${body}</div>
       </div>
     </div>
-    ${v.storyAdd && html`<div onClick=${v.storyAddClose} style=${S('position:absolute;inset:0;z-index:20;background:rgba(16,24,63,.35)')}></div>
-    <div role="dialog" aria-label="Add To Your Story" style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:21;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px ${B(18)};display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(16,24,63,.18)`)}>
-      <span aria-hidden="true" style=${S('align-self:center;width:38px;height:5px;border-radius:999px;background:#D9DCE6')}></span>
-      <div style=${S('font-size:18px;font-weight:700;color:#10183F;text-align:center;margin:2px 0 4px')}>Add To Your Story</div>
-      ${[['Take A Photo', 'Use your camera now', 'M4 8h3l2-3h6l2 3h3v11H4z M12 17a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', 'environment'], ['Choose From Your Photos', 'Pick one you already took', 'M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4 M15.5 9.5a1 1 0 1 0 0-.01', '']].map(([t, sub, d, cap]) => html`
-      <label key=${t} style=${S('position:relative;display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:#F3F5FA;cursor:pointer')}>
-        <span style=${S('flex:none;width:44px;height:44px;border-radius:50%;background:#1B3DB8;display:flex;align-items:center;justify-content:center')}>${Ico(d, 22, '#FFFFFF', 2)}</span>
-        <span style=${S('display:flex;flex-direction:column')}><span style=${S('font-size:16px;font-weight:700;color:#10183F')}>${t}</span><span style=${S('font-size:13px;font-weight:500;color:#5A6285')}>${sub}</span></span>
-        <input type="file" accept="image/*" capture=${cap || undefined} aria-label=${t} onChange=${v.storyPick} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>`)}
-      <button onClick=${v.storyAddClose} style=${S('height:48px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:700;color:#10183F;cursor:pointer')}>Cancel</button>
-    </div>`}
   </section>`;
 }
 
-// Making a story (like Instagram or Snapchat): the photo in a 9:16 frame with tools down the right side: Aa adds
+// The story camera: live camera full screen, shutter in the middle, camera roll bottom left, flip top right.
+function StoryCamera(v) {
+  const c = v.storyCam, glass = 'background:rgba(16,24,63,.42);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(255,255,255,.22)';
+  const round = 'width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#FFFFFF;' + glass;
+  return html`
+  <section role="dialog" aria-modal="true" aria-label="Story Camera" style=${S('position:absolute;inset:0;z-index:1190;background:#000000;color:#FFFFFF;overflow:hidden')}>
+    <video ref=${c.bind} autoplay playsinline muted aria-hidden="true" style=${S(`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;${c.mirror ? 'transform:scaleX(-1);' : ''}opacity:${c.ready ? 1 : 0};transition:opacity .2s`)}></video>
+    ${c.err && html`<div style=${S('position:absolute;left:28px;right:28px;top:38%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center')}>
+      <div style=${S('font-size:18px;font-weight:700')}>${c.err === 'denied' ? 'Spotted In can’t use your camera' : 'The camera didn’t start'}</div>
+      <div style=${S('font-size:14px;font-weight:500;color:#C9CEE8;line-height:1.4')}>${c.err === 'denied' ? 'Turn on Camera for Spotted In in Settings, or use your phone’s camera below.' : 'You can use your phone’s camera instead, or pick a photo you already took.'}</div>
+      <label style=${S('position:relative;height:46px;padding:0 22px;border-radius:999px;background:#FFFFFF;color:#10183F;font-size:15px;font-weight:700;display:flex;align-items:center;cursor:pointer')}>Open Camera
+        <input type="file" accept="image/*" capture="environment" onChange=${c.pick} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label></div>`}
+    <div aria-hidden="true" style=${S(`position:absolute;left:0;right:0;top:0;height:${T(130)};background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,0));pointer-events:none`)}></div>
+    <div aria-hidden="true" style=${S(`position:absolute;left:0;right:0;bottom:0;height:${B(170)};background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.4));pointer-events:none`)}></div>
+    <button onClick=${c.close} aria-label="Close Camera" style=${S(`position:absolute;top:${T(58)};left:14px;${round}`)}>${Ico(X_D, 20, '#FFFFFF', 2.4)}</button>
+    ${!c.err && html`<button onClick=${c.flip} aria-label=${c.facing === 'user' ? 'Use The Back Camera' : 'Use The Front Camera'} style=${S(`position:absolute;top:${T(58)};right:14px;${round}`)}>${Ico('M4 9a8 8 0 0 1 14-3l2 2 M20 4v4h-4 M20 15a8 8 0 0 1-14 3l-2-2 M4 20v-4h4', 20, '#FFFFFF', 2.2)}</button>`}
+    <div style=${S(`position:absolute;left:0;right:0;bottom:${B(34)};height:84px;display:flex;align-items:center;justify-content:center`)}>
+      <label aria-label="Choose From Your Camera Roll" style=${S('position:absolute;left:28px;width:46px;height:46px;border-radius:12px;border:2px solid #FFFFFF;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(16,24,63,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)')}>
+        ${Ico('M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4 M15.5 9.5a1 1 0 1 0 0-.01', 22, '#FFFFFF', 2)}
+        <input type="file" accept="image/*" onChange=${c.pick} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
+      ${!c.err && html`<button onClick=${c.shoot} disabled=${!c.ready} aria-label="Take Photo" style=${S(`width:80px;height:80px;border-radius:50%;border:5px solid #FFFFFF;background:rgba(255,255,255,.25);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:${c.ready ? 1 : .5}`)}><span style=${S('width:60px;height:60px;border-radius:50%;background:#FFFFFF')}></span></button>`}
+    </div>
+    ${c.flash && html`<div aria-hidden="true" style=${S('position:absolute;inset:0;background:#FFFFFF;opacity:.7;pointer-events:none')}></div>`}
+  </section>`;
+}
+
+// Making a story (like Instagram or Snapchat): the photo full screen with tools down the right side: Aa adds
 // words (tap them to edit, drag to move), the pen draws, the wand picks a filter, the pin tags a spot (its sticker
 // can be dragged too). Share bakes it all into one picture.
 function StoryComposer(v) {
@@ -1975,14 +1995,14 @@ function StoryComposer(v) {
         </svg>
         ${n.texts.map(textEl)}
         ${n.sticker && (() => { const k = n.sticker, L = k.L, Z = k.S, u = k.k || 1, c = v => `${v * u}cqw`;
+          const shade = L.shade ? (L.glass ? 'text-shadow:0 .15cqw 1.2cqw rgba(0,0,0,.28);' : 'text-shadow:0 .3cqw 2cqw rgba(0,0,0,.45);') : '';
+          const dash = html`<i style=${SR(`width:${c(Z.dash)};height:${c(.5)};border-radius:${c(.25)};background:${L.kick};flex:none`)}></i>`;
           return html`<div onPointerDown=${e => n.grab(e, 'sticker')} onWheel=${e => n.wheel(e, 'sticker')} aria-label=${'Spot Sticker: ' + k.name + '. Tap to change its look.'}
-          style=${S(`position:absolute;left:${k.x * 100}%;top:${k.y * 100}%;transform:translate(-50%,-50%) rotate(${k.r || 0}deg);max-width:${c(Z.max)};height:${c(Z.h)};padding:0 ${c(Z.pr)} 0 ${c(Z.pl)};box-sizing:border-box;border-radius:${c(Z.r)};background:${L.glass ? 'linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,.06) 50%,rgba(255,255,255,0)),' + L.bg : (L.bg || 'transparent')};${L.glass ? `-webkit-backdrop-filter:blur(${k.blur}cqw) saturate(1.5);backdrop-filter:blur(${k.blur}cqw) saturate(1.5);box-shadow:inset 0 0 0 ${c(.28)} rgba(255,255,255,.55),0 .8cqw 3cqw rgba(0,0,0,.2);` : L.bg ? 'box-shadow:0 .8cqw 3cqw rgba(0,0,0,.28);' : ''}display:flex;align-items:center;gap:${c(Z.gap)};white-space:nowrap;touch-action:none;cursor:grab`)}>
-            <span style=${S(`flex:none;width:${c(Z.dot)};height:${c(Z.dot)};border-radius:50%;background:linear-gradient(${L.dot[0]},${L.dot[1]});display:flex;align-items:center;justify-content:center;${L.glass ? 'box-shadow:0 0 2.4cqw rgba(0,0,0,.18);' : L.bg ? '' : 'box-shadow:0 0 2.4cqw rgba(0,0,0,.35);'}`)}>
-              <svg viewBox="0 0 24 24" style=${S(`width:${c(Z.dot * .625)};height:${c(Z.dot * .625)};margin-top:-.1cqw`)}><path d=${k.pinD} fill=${L.pin} fill-rule="evenodd"/></svg></span>
-            <span style=${S('min-width:0;display:flex;flex-direction:column;justify-content:center')}>
-              <span style=${S(`font-size:${c(Z.name)};font-weight:800;line-height:1.24;color:${L.name};overflow:hidden;text-overflow:ellipsis;${L.glass ? 'text-shadow:0 .15cqw 1.2cqw rgba(0,0,0,.28);' : L.bg ? '' : 'text-shadow:0 .3cqw 2cqw rgba(0,0,0,.45);'}`)}>${k.name}</span>
-              ${k.sub && html`<span style=${S(`font-size:${c(Z.sub)};font-weight:600;line-height:1.24;color:${L.sub};overflow:hidden;text-overflow:ellipsis;${L.glass ? 'text-shadow:0 .15cqw 1.2cqw rgba(0,0,0,.28);' : L.bg ? '' : 'text-shadow:0 .3cqw 2cqw rgba(0,0,0,.45);'}`)}>${k.sub}</span>`}
-            </span></div>`; })()}
+          style=${SR(`position:absolute;left:${k.x * 100}%;top:${k.y * 100}%;transform:translate(-50%,-50%) rotate(${k.r || 0}deg);width:max-content;max-width:${c(Z.max)};padding:${c(Z.py)} ${c(Z.px)};box-sizing:border-box;border-radius:${c(Z.r)};background:${L.glass ? 'linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,.06) 50%,rgba(255,255,255,0)),' + L.bg : (L.bg || 'transparent')};${L.glass ? `-webkit-backdrop-filter:blur(${k.blur}cqw) saturate(1.5);backdrop-filter:blur(${k.blur}cqw) saturate(1.5);box-shadow:inset 0 0 0 ${c(.28)} rgba(255,255,255,.55),0 .8cqw 3cqw rgba(0,0,0,.2);` : L.bg ? 'box-shadow:0 .8cqw 3cqw rgba(0,0,0,.28);' : ''}display:flex;flex-direction:column;align-items:center;gap:${c(Z.gap)};text-align:center;white-space:nowrap;touch-action:none;cursor:grab;${shade}`)}>
+            <span style=${SR(`display:flex;align-items:center;gap:${c(Z.dashGap)};height:${c(Z.kick * 1.2)};font-size:${c(Z.kick)};font-weight:800;letter-spacing:${Z.kickSp}em;color:${L.kick}`)}>${dash}<span style=${SR(`margin-right:-${Z.kickSp}em`)}>${RAW('SPOTTED IN')}</span>${dash}</span>
+            <span style=${SR(`max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:${c(Z.name)};line-height:1.15;font-weight:800;letter-spacing:-.025em;color:${L.name}`)}>${RAW(k.name)}</span>
+            ${k.sub && html`<span style=${SR(`max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:${c(Z.sub)};line-height:1.24;font-weight:700;letter-spacing:${Z.subSp}em;padding-left:${Z.subSp}em;box-sizing:border-box;text-transform:uppercase;color:${L.sub}`)}>${RAW(k.sub.toUpperCase())}</span>`}
+          </div>`; })()}
         ${n.mode === 'draw' && html`<div onPointerDown=${n.drawStart} onPointerMove=${n.drawMove} onPointerUp=${n.drawEnd} onPointerCancel=${n.drawEnd} aria-label="Draw On Your Photo" style=${S('position:absolute;inset:0;touch-action:none;cursor:crosshair')}></div>`}
         ${n.mode === 'filter' && html`<div class="noscroll" role="group" aria-label="Filters" style=${S(`position:absolute;left:0;right:0;bottom:${B(96)};display:flex;gap:10px;overflow-x:auto;padding:0 12px`)}>
           ${n.filters.map(f => html`<button key=${f.key} onClick=${f.pick} aria-pressed=${f.on} style=${S('flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:#FFFFFF;font-family:inherit;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.5)')}>
@@ -2109,7 +2129,7 @@ function TabBar(v) {
   const goFriends = v.frAvail ? v.openFriends : v.openAcct;
   const tab = (go, active, label, badge) => html`
     <button onClick=${go} aria-current=${active ? 'page' : null} style=${S(`position:relative;height:38px;padding:0 13px;border:0;border-radius:999px;background:${active ? '#FFFFFF' : 'transparent'};color:#10183F;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:${active ? '0 1px 4px rgba(16,24,63,.14)' : 'none'}`)}>${label}${badge ? html`<span aria-label=${badge + ' New'} style=${S('position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#E5402B')}></span>` : null}</button>`;
-  const showTop = !((v.hasSel && v.onMapTab && !frOn) || v.frProf || v.routeOpen || v.hasTripSel || v.placing || v.storyNew || v.storyView);
+  const showTop = !((v.hasSel && v.onMapTab && !frOn) || v.frProf || v.routeOpen || v.hasTripSel || v.placing || v.storyNew || v.storyView || v.storyCam);
   return html`
   <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;${v.onMapTab && !frOn ? 'left:16px' : 'left:50%;transform:translateX(-50%)'};top:${T(56)};z-index:950;${MDT};border-radius:999px;display:${showTop ? 'flex' : 'none'};align-items:center;gap:2px;padding:3px`)}>
     ${tab(leave(v.goMap), on(v.tabMapFg) && !frOn, 'Map')}
@@ -2971,7 +2991,7 @@ function DeskApp(v) {
       ${v.myProf && MyProfile(v)}
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
-      ${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+      ${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}
@@ -3019,7 +3039,7 @@ function App(v) {
         ${v.myProf && MyProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
-        ${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+        ${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}
