@@ -563,3 +563,9 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - `src/i18n.js` swaps strings as the views draw: `view.js` binds `html` to `I18N.h` when Cantonese is on, so app state and saved data stay English and English mode is untouched.
 - The copy is in `src/lang-zh-hk.js`, keyed by the English text. A new English string just shows in English until it's added there. Use `I18N.pattern()` for labels with numbers in them.
 - The iPhone share card reads the language from the app group (`appLang`, set by `AppGroup.setLang`).
+
+### Creator Guides (free, Dec 2026)
+- `src/guides.js` + `supabase/guides.sql` (run once in the SQL Editor). Plans → Guides tab, Your Profile → Creator Guides.
+- Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
+- Guides are free for now (`price_cents` is checked = 0). Paid guides (Jan 1, 2027) use one store product per price point; creators get 75%, paid every two weeks over $10.
+- Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.

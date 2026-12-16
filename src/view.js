@@ -1858,6 +1858,7 @@ function MyProfile(v) {
         <div style=${S('border-radius:18px;overflow:hidden;border:1px solid rgba(16,24,63,.08);display:flex;flex-direction:column')}>
           ${v.frAvail && row(PEOPLE_I, 'Friends', v.frBadge ? v.frBadge + ' New Request' + (v.frBadge > 1 ? 's' : '') : 'See what your friends save', p.openFriends)}
           ${v.frAvail && row(EYE_I, 'What My Friends See', '', p.openSee)}
+          ${row('M4 5h11a3 3 0 013 3v11H7a3 3 0 01-3-3zM8 9h6M8 13h4', 'Creator Guides', v.guideCreator && !v.guideCreator.pending ? 'Your guides and new ones to try' : 'Make guides of your favorite spots', p.openGuides)}
           ${row(GEAR_D, 'Account And Settings', '', p.openAcct, 1)}
         </div>
       </div>
@@ -1945,6 +1946,187 @@ function FriendsPage(v) {
       </div>
     </div>
   </section>`;
+}
+
+// ── Creator Guides (src/guides.js). Screens follow the canvas: Guide A (guide page), B (Make A Guide), C (creator page),
+// D (Plans → Guides). Free for now; paid guides arrive Jan 1, 2027.
+const GD_ROW = 'display:flex;align-items:center;gap:12px;padding:10px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:16px';
+const gdThumb = (src, emoji) => html`<span style=${S('width:44px;height:44px;flex:none;border-radius:12px;overflow:hidden;background:#EEF1FC;display:flex;align-items:center;justify-content:center;font-size:20px')}>${src ? html`<img src=${src} alt="" onError=${e => { e.currentTarget.style.display = 'none'; }} style=${S('width:100%;height:100%;object-fit:cover')}/>` : (emoji || '📍')}</span>`;
+const gdRow = (key, thumb, title, sub, onClick, extra) => html`<button key=${key} onClick=${onClick} style=${S(GD_ROW + ';width:100%;text-align:left;font-family:inherit;color:#10183F;cursor:pointer' + (extra || ''))}>${thumb}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${title}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${sub}</span></span></button>`;
+const gdCard = g => html`<button key=${g.key} onClick=${g.open} style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;padding:0;text-align:left;font-family:inherit;color:#10183F;cursor:pointer')}>
+  <div style=${S('height:104px;position:relative;width:100%;background:#EEF1FC')}>${g.cover && html`<img src=${g.cover} alt="" style=${S('width:100%;height:100%;object-fit:cover;display:block')}/>`}<span style=${S(`position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:999px;background:${g.free ? '#1E9E5A' : '#FFC425'};color:${g.free ? '#FFFFFF' : '#10183F'};font-size:11.5px;font-weight:700`)}>${g.price}</span></div>
+  <div style=${S('padding:9px 10px 11px;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:13.5px;font-weight:700;line-height:1.25')}>${g.title}</span><span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>${g.n} Spots${g.by ? ' · ' + g.by : ''}</span></div></button>`;
+const gdBack = (onClick, light) => html`<button onClick=${onClick} aria-label="Back" style=${S(`width:40px;height:40px;border-radius:50%;border:0;background:${light ? 'rgba(255,255,255,.9)' : '#FFFFFF'};${light ? '' : 'box-shadow:0 2px 8px rgba(16,24,63,.1);'}display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}>${Ico('M15 6l-6 6 6 6', 20, '#10183F', 2.2)}</button>`;
+const gdMore = (onClick, light) => html`<button onClick=${onClick} aria-label="More" style=${S(`width:40px;height:40px;border-radius:50%;border:0;background:${light ? 'rgba(255,255,255,.9)' : '#FFFFFF'};${light ? '' : 'box-shadow:0 2px 8px rgba(16,24,63,.1);'}display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="#10183F"/><circle cx="12" cy="12" r="2" fill="#10183F"/><circle cx="19" cy="12" r="2" fill="#10183F"/></svg></button>`;
+const gdSheet = (close, label, body) => html`<div onClick=${close} style=${S('position:absolute;inset:0;z-index:30;background:rgba(16,24,63,.35)')}></div>
+  <div role="dialog" aria-label=${label} style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:78%;overflow-y:auto;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px ${B(18)};display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(16,24,63,.18);color:#10183F`)}>
+    <span aria-hidden="true" style=${S('align-self:center;width:38px;height:5px;border-radius:999px;background:#D9DCE6')}></span>${body}</div>`;
+const gdBtn = (label, onClick, kind) => html`<button onClick=${onClick} style=${S(`height:48px;border-radius:999px;border:${kind === 'line' ? '1px solid rgba(16,24,63,.14)' : '0'};background:${kind === 'line' ? '#FFFFFF' : kind === 'red' ? '#FBE6E6' : kind === 'plain' ? 'transparent' : '#1B3DB8'};color:${kind === 'red' ? '#C22A2A' : kind === 'line' || kind === 'plain' ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:0 18px`)}>${label}</button>`;
+
+// Plans → Guides (Guide D): your creator card, the guides you made, the ones you got, and new guides to try.
+function GuidesScreen(v) {
+  const c = v.guideCreator, st = v.guideStats;
+  return html`
+  <div data-screen-label="Guides" style=${S(`position:absolute;inset:0;--tt:0px;display:${v.guidesDisplay};background:#F7F7F8;${GRID}`)}>
+    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(160)} 16px ${B(40)};display:flex;flex-direction:column;gap:12px;color:#10183F`)}>
+        ${v.guideSetup === 'missing' ? html`<div style=${S(GD_ROW + ';flex-direction:column;align-items:flex-start;gap:4px;padding:14px')}><b>Guides need one setup step</b><span style=${S('font-size:13px;color:#5A6285')}>Run supabase/guides.sql in Supabase → SQL Editor.</span></div>` : null}
+        ${c && !c.pending ? html`<div style=${S('border-radius:20px;background:#10183F;color:#FFFFFF;padding:16px;display:flex;flex-direction:column;gap:10px')}>
+          <span style=${S('font-size:13px;font-weight:600;color:#C9CDE3')}>Your Guides · @${c.handle}</span>
+          <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr))')}>
+            <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px')}>${st.guides}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Published</span></div>
+            <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px')}>${st.spots}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Spots</span></div>
+            <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px;color:#FFC425')}>Jan 1</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Paid Guides Open</span></div></div></div>`
+        : v.guideSignedIn && v.guideSetup !== 'missing' ? html`<div style=${S('border-radius:20px;background:#10183F;color:#FFFFFF;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start')}>
+          <span style=${S('font-size:17px;font-weight:700')}>${c ? 'You’re On The List' : 'Make Your Own Guides'}</span>
+          <span style=${S('font-size:13px;font-weight:500;color:#C9CDE3;line-height:1.4')}>${c ? 'We’re looking at your request. You’ll be able to publish guides once you’re approved.' : 'Share your favorite spots as a guide anyone can follow. Paid guides open Jan 1.'}</span>
+          <button onClick=${v.guideApplyStart} style=${S('margin-top:4px;height:38px;padding:0 16px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>${c ? 'Edit My Request' : 'Become A Creator'}</button></div>` : null}
+        ${c && !c.pending && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline')}><span style=${S('font-size:16px;font-weight:700')}>Made By You</span><button onClick=${v.guideNew} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:13px;font-weight:700;color:#1B3DB8;cursor:pointer')}>+ New Guide</button></div>
+        ${v.guideMine.length ? v.guideMine.map((g, i) => gdRow(g.key, gdThumb(g.cover), (i + 1) + '. ' + g.title, g.price + ' · ' + g.n + ' Spots · ' + g.status, g.open)) : html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285')}>Your first guide is one tap away.</span>`}`}
+        ${v.guideGot.length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:6px')}><span style=${S('font-size:16px;font-weight:700')}>Guides You Got</span><span style=${S('font-size:13px;font-weight:600;color:#5A6285')}>${v.guideGot.length}</span></div>
+        ${v.guideGot.map((g, i) => gdRow(g.key, gdThumb(g.cover), (i + 1) + '. ' + g.title, [g.by && 'By ' + g.by, g.price].filter(Boolean).join(' · '), g.open))}
+        <div style=${S('display:flex;justify-content:center')}><button onClick=${v.guideAddAllGot} style=${S('height:40px;padding:0 16px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>Add All ${v.guideGotSpots} To My Map</button></div>`}
+        ${(v.guideAll || []).length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:6px')}><span style=${S('font-size:16px;font-weight:700')}>Guides To Try</span></div>
+        <div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${v.guideAll.map(gdCard)}</div>`}
+        ${!v.guideSetup && !(v.guideAll || []).length && !v.guideGot.length && !(c && !c.pending) && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New guides from creators will show up here.</span>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+// A guide (Guide A): cover with the title, the spots in order (tap one for the creator's tip), and the bar at the bottom.
+function GuidePage(v) {
+  const g = v.guideOpen;
+  if (g.loading) return html`<section role="dialog" aria-label="Guide" style=${S(`position:absolute;inset:0;z-index:1000;--tt:0px;background:#F7F7F8;${GRID}`)}><div style=${S(`position:absolute;top:${T(56)};left:16px`)}>${gdBack(g.close)}</div><div style=${S('position:absolute;top:45%;left:0;right:0;text-align:center;font-size:14px;font-weight:600;color:#5A6285')}>Opening the guide…</div></section>`;
+  let lastDay = 0;
+  const rows = g.spots.map(p => { const head = g.days > 1 && p.day !== lastDay ? (lastDay = p.day, html`<span key=${'d' + p.day} style=${S('font-size:13px;font-weight:700;color:#5A6285;margin-top:6px')}>Day ${p.day}</span>`) : null;
+    return html`${head}<div key=${p.key} style=${S(p.locked ? 'filter:blur(5px);opacity:.55;pointer-events:none' : '')} aria-hidden=${p.locked ? 'true' : undefined}>
+      ${gdRow(p.key, gdThumb(p.photo, p.emoji), p.n + '. ' + (p.locked ? 'Locked Spot' : p.name), p.sub + (p.tip && !p.locked ? (p.open ? '' : ' · Tap for the tip') : ''), p.toggle)}
+      ${p.open && p.tip && html`<div style=${S('margin:6px 0 2px;padding:10px 12px;border-radius:14px;background:#FBF3D9;font-size:13.5px;font-weight:500;line-height:1.45;color:#3C4466')}>${p.tip}</div>`}</div>`; });
+  const menu = g.menu === 'more' ? gdSheet(() => g.setMenu(''), 'Guide Options', html`
+      ${gdBtn('Share This Guide', () => { g.setMenu(''); g.share(); }, 'line')}
+      ${g.mine ? html`${gdBtn('Edit Guide', g.edit, 'line')}${gdBtn('Delete Guide', () => g.setMenu('del'), 'red')}` : html`${g.got && gdBtn('Remove From My Guides', () => { g.setMenu(''); g.drop(); }, 'line')}${g.signedIn && gdBtn('Report Guide', () => g.setMenu('report'), 'red')}${g.signedIn && gdBtn('Block ' + g.by, () => g.setMenu('block'), 'red')}`}
+      ${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`)
+    : g.menu === 'report' ? gdSheet(() => g.setMenu(''), 'Report Guide', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0 4px')}>What’s wrong with it?</div>
+      ${['Wrong or closed spots', 'Copied from someone else', 'Spam or ads', 'Offensive'].map(r => html`<span key=${r} style=${S('display:contents')}>${gdBtn(r, () => g.report(r), 'line')}</span>`)}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`)
+    : g.menu === 'block' ? gdSheet(() => g.setMenu(''), 'Block', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Block ${g.by}?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>You won’t see their guides or stories.</div>${gdBtn('Block', g.block, 'red')}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`)
+    : g.menu === 'del' ? gdSheet(() => g.setMenu(''), 'Delete Guide', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Delete this guide?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>People who got it will lose it too.</div>${gdBtn('Delete Guide', g.del, 'red')}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`) : null;
+  const bar = g.mine ? ['Your Guide', g.saves + ' ' + (g.saves === 1 ? 'person got' : 'people got') + ' it', 'Share', g.share]
+    : g.got ? [g.price, 'In your guides', 'Add All To My Map', g.addAll]
+    : g.free ? ['Free', g.spots.length + ' spots · ' + g.days + ' day' + (g.days > 1 ? 's' : ''), 'Get This Guide', g.get]
+    : [g.price, g.locked + ' more spots unlock', 'Get This Guide', g.get];
+  return html`
+  <section role="dialog" aria-label=${g.title} style=${S(`position:absolute;inset:0;z-index:1000;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
+    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      <div style=${S(`position:relative;height:calc(var(--st) + 284px);overflow:hidden;background:#1B3DB8`)}>
+        ${g.cover && html`<img src=${g.cover} alt="Guide Cover" style=${S('width:100%;height:100%;object-fit:cover')}/>`}
+        <div style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,30,.25),rgba(10,12,30,0) 35%,rgba(10,12,30,.78))')}></div>
+        <div style=${S('position:absolute;bottom:22px;left:18px;right:18px;color:#FFFFFF;display:flex;flex-direction:column;gap:6px')}>
+          <span style=${S('align-self:flex-start;padding:4px 10px;border-radius:999px;background:#FFC425;color:#10183F;font-size:12px;font-weight:700')}>${g.tag}</span>
+          <span style=${S('font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1')}>${g.title}</span>
+          <button onClick=${g.openCreator} style=${S('align-self:flex-start;display:flex;align-items:center;gap:8px;font-family:inherit;font-size:13px;font-weight:600;color:#FFFFFF;border:0;background:none;padding:0;cursor:pointer')}>${Avatar(g.avatar, g.initial, 26, '#1B3DB8', 'font-size:11px;font-weight:700')}By ${g.by}${g.updated ? ' · Updated ' + g.updated : ''}</button>
+        </div>
+      </div>
+      <div style=${S(`padding:16px 16px ${B(110)};display:flex;flex-direction:column;gap:8px;max-width:560px;margin:0 auto`)}>
+        ${g.intro && html`<div style=${S('font-size:13.5px;line-height:1.45;font-weight:500;color:#3C4466;white-space:pre-line')}>${g.intro}</div>`}
+        ${rows}
+      </div>
+    </div>
+    <div style=${S(`position:absolute;top:${T(56)};left:16px`)}>${gdBack(g.close, true)}</div>
+    <div style=${S(`position:absolute;top:${T(56)};right:16px`)}>${gdMore(() => g.setMenu('more'), true)}</div>
+    <div style=${S(`position:absolute;left:0;right:0;bottom:0;padding:14px 16px ${B(16)};background:#FFFFFF;border-top:1px solid rgba(16,24,63,.08);display:flex;align-items:center;gap:12px`)}>
+      <span style=${S('flex:1;display:flex;flex-direction:column;min-width:0')}><span style=${S('font-size:20px;font-weight:700')}>${bar[0]}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${bar[1]}</span></span>
+      <button onClick=${bar[3]} style=${S('height:52px;padding:0 22px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 20px rgba(27,61,184,.3);cursor:pointer')}>${bar[2]}</button>
+    </div>
+    ${menu}
+  </section>`;
+}
+
+// A creator's page (Guide C).
+function CreatorPage(v) {
+  const c = v.creatorOpen;
+  const head = html`<div style=${S(`position:absolute;top:${T(56)};left:16px;z-index:2`)}>${gdBack(c.close)}</div>`;
+  if (c.loading) return html`<section role="dialog" aria-label="Creator" style=${S(`position:absolute;inset:0;z-index:1010;--tt:0px;background:#F7F7F8;${GRID}`)}>${head}</section>`;
+  const tab = (k, l) => html`<button key=${k} role="tab" aria-selected=${c.tab === k} onClick=${() => c.setTab(k)} style=${S(`flex:1;height:34px;border-radius:999px;border:0;background:${c.tab === k ? '#FFFFFF' : 'transparent'};box-shadow:${c.tab === k ? '0 1px 4px rgba(16,24,63,.12)' : 'none'};color:#10183F;font-family:inherit;font-size:13px;font-weight:${c.tab === k ? 700 : 600};cursor:pointer`)}>${l}</button>`;
+  return html`
+  <section role="dialog" aria-label=${c.name} style=${S(`position:absolute;inset:0;z-index:1010;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
+    ${head}
+    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(92)} 16px ${B(40)};display:flex;flex-direction:column`)}>
+        <div style=${S('display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center')}>
+          ${Avatar(c.avatar, c.initial, 76, '#1B3DB8', 'font-size:32px;font-weight:700;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(16,24,63,.2);box-sizing:border-box')}
+          <span style=${S('font-size:22px;font-weight:700;margin-top:4px')}>${c.name}</span>
+          <span style=${S('font-size:13px;font-weight:600;color:#5A6285')}>${c.handle}${c.bio ? ' · ' + c.bio : ''}</span>
+          <div style=${S('display:flex;gap:22px;margin-top:6px')}>${c.stats.map(([n, l]) => html`<div key=${l} style=${S('display:flex;flex-direction:column;align-items:center;gap:1px')}><b style=${S('font-size:18px;font-variant-numeric:tabular-nums')}>${n}</b><span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>${l}</span></div>`)}</div>
+          ${!c.self && html`<div style=${S('display:flex;gap:8px;margin-top:8px')}>
+            <button onClick=${c.follow} style=${S(`height:40px;padding:0 26px;border-radius:999px;border:${c.following ? '1px solid rgba(16,24,63,.14)' : '0'};background:${c.following ? '#FFFFFF' : '#1B3DB8'};color:${c.following ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer`)}>${c.following ? 'Following' : 'Follow'}</button>
+            <button onClick=${c.share} style=${S('height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>Share</button></div>`}
+        </div>
+        <div role="tablist" style=${S('margin-top:22px;display:flex;padding:3px;border-radius:999px;background:#EAECF2')}>${tab('all', 'Guides')}${tab('free', 'Free')}${tab('paid', 'Paid')}</div>
+        ${c.guides.length ? html`<div style=${S('margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${c.guides.map(gdCard)}</div>`
+          : html`<div style=${S('margin-top:28px;text-align:center;font-size:13.5px;font-weight:600;color:#5A6285')}>${c.empty}</div>`}
+      </div>
+    </div>
+  </section>`;
+}
+
+// Make A Guide (Guide B): cover, title, a line about it, spots from your map with a tip each, days, price.
+function GuideEditor(v) {
+  const e = v.guideEd, input = 'height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%';
+  const lab = 'display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#4A5275';
+  const rowL = 'display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(16,24,63,.07)';
+  const small = (label, go, d) => html`<button onClick=${go} disabled=${!go} aria-label=${label} style=${S(`width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,24,63,.12);background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:${go ? 1 : .35}`)}>${Ico(d, 16, '#10183F', 2.2)}</button>`;
+  return html`
+  <section role="dialog" aria-label=${e.editing ? 'Edit Guide' : 'New Guide'} style=${S(`position:absolute;inset:0;z-index:1020;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
+    <div style=${S(`position:absolute;top:${T(54)};left:16px;right:16px;height:40px;display:flex;align-items:center;z-index:2`)}>
+      <button onClick=${e.close} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:15px;font-weight:700;color:#1B3DB8;cursor:pointer')}>Cancel</button>
+      <span style=${S('flex:1;text-align:center;font-size:16px;font-weight:700')}>${e.editing ? 'Edit Guide' : 'New Guide'}</span>
+      <span style=${S('width:50px')}></span></div>
+    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(100)} 16px ${B(110)};display:flex;flex-direction:column;gap:12px`)}>
+        <label style=${S('position:relative;height:120px;border-radius:20px;overflow:hidden;background:#E3E7F5;display:block;cursor:pointer')}>
+          ${e.cover ? html`<img src=${e.cover} alt="Cover" style=${S('width:100%;height:100%;object-fit:cover')}/>` : html`<span style=${S('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#5A6285')}>Add a cover photo</span>`}
+          <span style=${S('position:absolute;right:10px;bottom:10px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.9);font-size:12px;font-weight:700;display:flex;align-items:center')}>${e.coverBusy ? 'Uploading…' : e.cover ? 'Change Cover' : 'Add Cover'}</span>
+          <input type="file" accept="image/*" onChange=${e.onCover} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
+        <label style=${S(lab)}>Title<input value=${e.title} onInput=${e.onTitle} placeholder="The Perfect Matcha Day In NYC" style=${S(input)}/></label>
+        <label style=${S(lab)}>About It<textarea value=${e.intro} onInput=${e.onIntro} rows="3" placeholder="My go-to route, what to order at each stop, and when to go." style=${S(input + ';height:auto;padding:10px 12px;resize:none;font-weight:500;font-size:14px;line-height:1.4')}></textarea></label>
+        <div style=${S('display:flex;align-items:baseline;justify-content:space-between')}><span style=${S('font-size:15px;font-weight:700')}>Spots · ${e.n}</span><button onClick=${e.openPick} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:13px;font-weight:700;color:#1B3DB8;cursor:pointer')}>+ From My Map</button></div>
+        ${e.spots.map(p => html`<div key=${p.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
+          ${gdRow(p.key, gdThumb(p.photo, p.emoji), p.n + '. ' + p.name, p.tip ? 'Your note: ' + p.tip : 'Tap to add your tip', p.editTip, p.tip ? '' : ';border-color:rgba(194,42,42,.35)')}
+          ${p.tipOpen && html`<div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 4px 4px')}>
+            <textarea value=${p.tip} onInput=${p.onTip} rows="3" placeholder="What to order, when to go, what to skip…" style=${S(input + ';height:auto;padding:10px 12px;resize:none;font-weight:500;font-size:14px;line-height:1.4')}></textarea>
+            <div style=${S('display:flex;align-items:center;gap:8px')}>
+              ${e.days > 1 && html`<span style=${S('display:flex;gap:4px;flex:1;overflow-x:auto')} class="noscroll">${Array.from({ length: e.days }, (_, d) => html`<button key=${d} onClick=${() => p.setDay(d + 1)} style=${S(`flex:none;height:30px;padding:0 10px;border-radius:999px;border:0;background:${(p.day || 1) === d + 1 ? '#10183F' : '#EAECF2'};color:${(p.day || 1) === d + 1 ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer`)}>Day ${d + 1}</button>`)}</span>`}
+              ${e.days <= 1 && html`<span style=${S('flex:1')}></span>`}
+              ${small('Move Earlier', p.up, 'M6 15l6-6 6 6')}${small('Move Later', p.down, 'M6 9l6 6 6-6')}${small('Remove', p.remove, X_D)}</div></div>`}</div>`)}
+        <div style=${S('border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
+          <div style=${S(rowL)}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Days</span>
+            ${small('Fewer Days', e.days > 1 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:22px;text-align:center;font-size:15px')}>${e.days}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>
+          <div style=${S(rowL)}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Price</span><div style=${S('display:flex;padding:3px;border-radius:999px;background:#EAECF2')}><span style=${S('height:30px;padding:0 14px;border-radius:999px;background:#10183F;color:#FFFFFF;font-size:13px;font-weight:700;display:flex;align-items:center')}>Free</span><span style=${S('height:30px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;display:flex;align-items:center;color:#8A8FA8')}>Paid · Jan 1</span></div></div>
+          <div style=${S(rowL + ';border-bottom:0')}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Free Preview</span><span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>All Spots</span></div>
+        </div>
+      </div>
+    </div>
+    <button onClick=${e.publish} disabled=${e.busy} style=${S(`position:absolute;left:16px;right:16px;bottom:${B(16)};height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;opacity:${e.busy ? .6 : 1}`)}>${e.busy ? 'Publishing…' : e.editing ? 'Save Changes' : 'Publish Guide'}</button>
+    ${e.pick && gdSheet(e.closePick, 'Add Spots', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Add From Your Map</div>
+      <input value=${e.q} onInput=${e.onQ} placeholder="Search your spots" style=${S(input)}/>
+      ${e.picks.length ? e.picks.map(p => gdRow(p.key, gdThumb(p.photo), p.name, p.sub, p.add)) : html`<span style=${S('font-size:13px;color:#5A6285;text-align:center;padding:12px 0')}>No more spots to add.</span>`}
+      ${gdBtn('Done', e.closePick)}`)}
+  </section>`;
+}
+
+// Asking to become a creator.
+function GuideApply(v) {
+  const a = v.guideApply, input = 'height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%';
+  const lab = 'display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#4A5275';
+  return html`<div style=${S('position:absolute;inset:0;z-index:1030;--tt:0px')}>${gdSheet(a.close, 'Become A Creator', html`
+    <div style=${S('font-size:18px;font-weight:700;text-align:center;margin:2px 0')}>Become A Creator</div>
+    <div style=${S('font-size:13.5px;font-weight:500;color:#5A6285;text-align:center;line-height:1.4')}>${a.pending ? 'Your request is in. You can change it while we look.' : 'Tell people who you are. We look at every request, usually within a day.'}</div>
+    <label style=${S(lab)}>Your Handle<input value=${a.handle} onInput=${a.onHandle} placeholder="sonia.eats" autocapitalize="none" style=${S(input)}/></label>
+    <label style=${S(lab)}>Name<input value=${a.name} onInput=${a.onName} style=${S(input)}/></label>
+    <label style=${S(lab)}>About You<input value=${a.bio} onInput=${a.onBio} placeholder="Matcha, bakeries and cute shops in NYC" style=${S(input)}/></label>
+    ${a.err && html`<div style=${S('font-size:13px;font-weight:600;color:#C22A2A')}>${a.err}</div>`}
+    ${gdBtn(a.busy ? 'Sending…' : a.pending ? 'Save' : 'Send Request', a.send)}${gdBtn('Cancel', a.close, 'plain')}`)}</div>`;
 }
 
 // The story camera: live camera full screen, shutter in the middle, camera roll bottom left, flip top right.
@@ -2122,14 +2304,14 @@ function TabBar(v) {
   // on the map), Plans opens on Today or Lists with a switch under it, and the map keeps just the blue + at the bottom
   // right (it opens Add A Spot, which takes a search or a pasted link).
   const on = fg => fg === '#1B3DB8';
-  const plansOn = on(v.tabPlanFg) || on(v.tabListFg), frOn = !!v.frOpen;
+  const plansOn = on(v.tabPlanFg) || on(v.tabListFg) || on(v.tabGuideFg), frOn = !!v.frOpen;
   // From the Friends page, any other tab closes it first.
   const leave = go => () => { if (frOn && v.frClose) v.frClose(); if (go) go(); };
-  const goPlans = () => { const was = (on(v.tabListFg) || on(v.tabPlanFg)) && !frOn; if (frOn && v.frClose) v.frClose(); if (!was) (v.planCount > 0 ? v.goPlan() : v.goLists()); };
+  const goPlans = () => { const was = (on(v.tabListFg) || on(v.tabPlanFg) || on(v.tabGuideFg)) && !frOn; if (frOn && v.frClose) v.frClose(); if (!was) (v.planCount > 0 ? v.goPlan() : v.goLists()); };
   const goFriends = v.frAvail ? v.openFriends : v.openAcct;
   const tab = (go, active, label, badge) => html`
     <button onClick=${go} aria-current=${active ? 'page' : null} style=${S(`position:relative;height:38px;padding:0 13px;border:0;border-radius:999px;background:${active ? '#FFFFFF' : 'transparent'};color:#10183F;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:${active ? '0 1px 4px rgba(16,24,63,.14)' : 'none'}`)}>${label}${badge ? html`<span aria-label=${badge + ' New'} style=${S('position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#E5402B')}></span>` : null}</button>`;
-  const showTop = !((v.hasSel && v.onMapTab && !frOn) || v.frProf || v.routeOpen || v.hasTripSel || v.placing || v.storyNew || v.storyView || v.storyCam);
+  const showTop = !((v.hasSel && v.onMapTab && !frOn) || v.frProf || v.routeOpen || v.hasTripSel || v.placing || v.storyNew || v.storyView || v.storyCam || v.guideOpen || v.creatorOpen || v.guideEd);
   return html`
   <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;${v.onMapTab && !frOn ? 'left:16px' : 'left:50%;transform:translateX(-50%)'};top:${T(56)};z-index:950;${MDT};border-radius:999px;display:${showTop ? 'flex' : 'none'};align-items:center;gap:2px;padding:3px`)}>
     ${tab(leave(v.goMap), on(v.tabMapFg) && !frOn, 'Map')}
@@ -2139,7 +2321,7 @@ function TabBar(v) {
   </nav>
   ${plansOn && showTop && !frOn && html`
   <div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(104)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
-    ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S(`margin-left:6px;opacity:.7`)}>${v.planCount}</span>` : null}</button>`)}
+    ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)], ['Guides', v.goGuides, on(v.tabGuideFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S(`margin-left:6px;opacity:.7`)}>${v.planCount}</span>` : null}</button>`)}
   </div>`}`;
 }
 
@@ -2975,7 +3157,7 @@ function DeskApp(v) {
       </nav>
       ${v.soonCard && html`<div style=${S('flex:none;margin:0 14px 10px')}>${SoonCard(v.soonCard, true)}</div>`}
       <div style=${S('position:relative;flex:1;min-height:0;overflow:hidden;--st:0px;--sb:-70px')}>
-        ${v.tabMapFg === '#1B3DB8' ? DeskSpots(v) : html`${ExploreScreen(v)}${PlanScreen(v)}${ListsScreen(v)}`}
+        ${v.tabMapFg === '#1B3DB8' ? DeskSpots(v) : html`${ExploreScreen(v)}${PlanScreen(v)}${ListsScreen(v)}${GuidesScreen(v)}`}
       </div>
     </aside>
     <div style=${S(`position:absolute;right:${v.frDock ? 340 : 20}px;top:92px;bottom:20px;width:400px;z-index:850;pointer-events:none;--st:0px;--sb:-10px`)}>
@@ -2991,7 +3173,7 @@ function DeskApp(v) {
       ${v.myProf && MyProfile(v)}
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
-      ${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+      ${v.guideEd && GuideEditor(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}
@@ -3029,6 +3211,7 @@ function App(v) {
         ${ExploreScreen(v)}
         ${PlanScreen(v)}
         ${ListsScreen(v)}
+        ${GuidesScreen(v)}
         ${v.hasSel && PlaceCard(v)}
         ${v.hasTripSel && TripSelCard(v)}
         ${v.routeOpen && RouteSheet(v)}
@@ -3039,7 +3222,7 @@ function App(v) {
         ${v.myProf && MyProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
-        ${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+        ${v.guideEd && GuideEditor(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}
