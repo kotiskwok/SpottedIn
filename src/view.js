@@ -2013,7 +2013,7 @@ function GuidePage(v) {
     : g.menu === 'del' ? gdSheet(() => g.setMenu(''), 'Delete Guide', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Delete this guide?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>People who got it will lose it too.</div>${gdBtn('Delete Guide', g.del, 'red')}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`) : null;
   const bar = g.mine ? ['Your Guide', g.saves + ' ' + (g.saves === 1 ? 'person got' : 'people got') + ' it', 'Share', g.share]
     : g.got ? [g.price, 'In your guides', 'Add All To My Map', g.addAll]
-    : g.free ? ['Free', g.spots.length + ' spots · ' + g.days + ' day' + (g.days > 1 ? 's' : ''), 'Get This Guide', g.get]
+    : g.free ? ['Free', g.spots.length + ' spots' + (g.days > 1 ? ' · ' + g.days + ' days' : ''), 'Get This Guide', g.get]
     : [g.price, g.locked + ' more spots unlock', 'Get This Guide', g.get];
   return html`
   <section role="dialog" aria-label=${g.title} style=${S(`position:absolute;inset:0;z-index:1000;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
@@ -2078,7 +2078,8 @@ function GuideEditor(v) {
   const small = (label, go, d) => html`<button onClick=${go} disabled=${!go} aria-label=${label} style=${S(`width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,24,63,.12);background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:${go ? 1 : .35}`)}>${Ico(d, 16, '#10183F', 2.2)}</button>`;
   return html`
   <section role="dialog" aria-label=${e.editing ? 'Edit Guide' : 'New Guide'} style=${S(`position:absolute;inset:0;z-index:1020;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
-    <div style=${S(`position:absolute;top:${T(54)};left:16px;right:16px;height:40px;display:flex;align-items:center;z-index:2`)}>
+    <div style=${S(`position:absolute;top:0;left:0;right:0;height:${T(98)};background:#F7F7F8;border-bottom:1px solid rgba(16,24,63,.06);z-index:2`)}></div>
+    <div style=${S(`position:absolute;top:${T(54)};left:16px;right:16px;height:40px;display:flex;align-items:center;z-index:3`)}>
       <button onClick=${e.close} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:15px;font-weight:700;color:#1B3DB8;cursor:pointer')}>Cancel</button>
       <span style=${S('flex:1;text-align:center;font-size:16px;font-weight:700')}>${e.editing ? 'Edit Guide' : 'New Guide'}</span>
       <span style=${S('width:50px')}></span></div>
@@ -2100,8 +2101,8 @@ function GuideEditor(v) {
               ${e.days <= 1 && html`<span style=${S('flex:1')}></span>`}
               ${small('Move Earlier', p.up, 'M6 15l6-6 6 6')}${small('Move Later', p.down, 'M6 9l6 6 6-6')}${small('Remove', p.remove, X_D)}</div></div>`}</div>`)}
         <div style=${S('border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
-          <div style=${S(rowL)}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Days</span>
-            ${small('Fewer Days', e.days > 1 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:22px;text-align:center;font-size:15px')}>${e.days}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>
+          <div style=${S(rowL)}><span style=${S('flex:1;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14px;font-weight:600')}>Split Into Days</span><span style=${S('font-size:12px;font-weight:500;color:#5A6285')}>Optional, for trips over more than one day</span></span>
+            ${small('Fewer Days', e.days > 1 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:34px;text-align:center;font-size:15px')}>${e.days > 1 ? e.days : 'Off'}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>
           <div style=${S(rowL)}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Price</span><div style=${S('display:flex;padding:3px;border-radius:999px;background:#EAECF2')}><span style=${S('height:30px;padding:0 14px;border-radius:999px;background:#10183F;color:#FFFFFF;font-size:13px;font-weight:700;display:flex;align-items:center')}>Free</span><span style=${S('height:30px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;display:flex;align-items:center;color:#8A8FA8')}>Paid · Jan 1</span></div></div>
           <div style=${S(rowL + ';border-bottom:0')}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Free Preview</span><span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>All Spots</span></div>
         </div>

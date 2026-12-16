@@ -136,7 +136,7 @@ Object.assign(Component.prototype, {
     out.guideOpen = !o ? null : o.loading ? { loading: true, close: () => this.setState({ guideOpen: null }) } : (() => { const g = o.g, w = o.who || {}, sp = guideSpots(g), mine = g.owner === me, got = !!(s.guideGotIds || {})[g.id];
       const free = !g.price_cents, preview = free || mine || got ? sp.length : 3;
       return { id: g.id, title: g.title, intro: g.intro, cover: g.cover || (sp[0] || {}).photo || '', price: guidePrice(g), free, mine, got,
-        tag: 'Guide · ' + sp.length + ' Spot' + (sp.length === 1 ? '' : 's') + ' · ' + g.days + ' Day' + (g.days > 1 ? 's' : ''),
+        tag: 'Guide · ' + sp.length + ' Spot' + (sp.length === 1 ? '' : 's') + (g.days > 1 ? ' · ' + g.days + ' Days' : ''),
         by: w.handle ? '@' + w.handle : 'a creator', initial: ((w.name || w.handle || 'S').trim()[0] || 'S').toUpperCase(), avatar: w.avatar || '', updated: guideMonth(g.updated_at), saves: o.saves,
         days: g.days, menu: s.guideMenu, locked: sp.length - preview,
         spots: sp.map((p, i) => ({ key: (p.id || '') + i, n: i + 1, name: p.name, sub: [p.area, p.catName].filter(Boolean).join(' · '), tip: p.tip, photo: p.photo || placeImg(p), day: p.day || 1, emoji: p.emoji || '📍', col: p.catColor || '#8A8FA8',
