@@ -122,3 +122,54 @@ Object.assign(Component.prototype, {
         report: () => this.storyReport(x), block: () => this.storyBlock(x), del: () => this.storyDelete(x) }; }
     return out; },
 });
+
+// Badges in the feed: the first time you earn a badge, a "New Badge!" card pops up with Share (a picture of the
+// sticker for Instagram, TikTok, Messages...), and your friends see "Kotis earned Caffeineholic" in their feed.
+// When each badge was earned is kept on this device per account (nycList.badgeAt.<user id>) and shared in your
+// friend snapshot as badges: [{ k, t }]. Badges you already had before this existed start at 0 (never posted).
+const BADGE_AT = 'nycList.badgeAt.';
+const BADGE_ART = { first: 'touched-grass', hood: 'side-quests', plan: 'group-chat-planner', main: 'that-girl', hungry: 'hungry-girls', bougie: 'lowkey-bougie', bean: 'caffeineholic', matcha: 'addicted-to-matcha', budget: 'budget-baddie' };
+const BADGE_INFO = (() => { const m = {}; frBadgeRules([], [], 0, 0, {}).forEach(([, b]) => { m[b.key] = { key: b.key, label: b.label, rule: b.rule, top: b.top, bot: b.bot }; }); return m; })();
+Object.assign(Component.prototype, {
+  badgeAtGet() { const me = window.NYCLists && NYCLists.uid(); if (!me) return null; try { const v = localStorage.getItem(BADGE_AT + me); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  badgeAtPut(m) { const me = window.NYCLists && NYCLists.uid(); if (!me) return; try { localStorage.setItem(BADGE_AT + me, JSON.stringify(m)); } catch (e) {} },
+  // Run a few seconds after your spots change (from frPublish). Pops the card for a badge you just earned.
+  async badgeCheck() { const s = this.state; if (s.auth !== 'signedIn' || !s.places || s.obOpen) return;
+    const earned = this.myBadges().all.filter(b => b.ok).map(b => b.key); let m = this.badgeAtGet();
+    if (!m) { m = {}; // first time on this phone: take what your snapshot already says, the rest count as old
+      try { const k = this.frClient(), r = k && await k.c.from('nyc_friend_profiles').select('data').eq('owner', k.u.id).maybeSingle();
+        ((r && r.data && r.data.data && r.data.data.badges) || []).forEach(x => { if (x && x.k) m[x.k] = +x.t || 0; }); } catch (e) {}
+      earned.forEach(k => { if (!(k in m)) m[k] = 0; }); this.badgeAtPut(m); return; }
+    const fresh = earned.filter(k => !(k in m)); if (!fresh.length) return;
+    fresh.forEach(k => { m[k] = Date.now(); }); this.badgeAtPut(m);
+    if (!this.state.badgeNew) this.setState({ badgeNew: { key: fresh[fresh.length - 1] } }); },
+  badgeLog() { const m = this.badgeAtGet() || {}, since = Date.now() - 45 * 864e5;
+    return Object.keys(m).filter(k => m[k] > since && BADGE_INFO[k]).map(k => ({ k, t: m[k] })); },
+  // A 1080×1350 picture: the sticker on Spotted In blue, its name, and the app's name.
+  badgeImage(key) { const b = BADGE_INFO[key], c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, '#1B3DB8'); bg.addColorStop(1, '#10183F'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2; for (let x = 0; x <= 1080; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1350); g.stroke(); } for (let y = 0; y <= 1350; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(1080, y); g.stroke(); }
+    const text = (t, y, px, w, col, sp) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = 'center'; if ('letterSpacing' in g) g.letterSpacing = (sp || 0) + 'px'; g.fillText(t, 540, y); };
+    const finish = () => { text('NEW BADGE', 190, 40, 800, '#FFC425', 8); text(b.label, 1010, 92, 800, '#FFFFFF', -1); text(b.rule, 1080, 40, 600, '#C9CDE3');
+      text('Spotted In', 1250, 52, 800, '#FFFFFF'); text('spottedinapp.com', 1300, 32, 600, '#C9CDE3');
+      return new Promise(res => c.toBlob(res, 'image/png')); };
+    const art = BADGE_ART[key];
+    if (!art) { g.save(); g.translate(540, 600); g.rotate(-0.06); g.fillStyle = '#FFFFFF'; g.fillRect(-350, -170, 700, 340); g.fillStyle = '#EDECE8'; g.fillRect(-336, -156, 672, 312);
+      g.fillStyle = '#1A1A1A'; g.textAlign = 'center'; g.font = '800 64px Inter, sans-serif'; g.fillText(b.top || '', 0, -30); g.font = '900 96px Inter, sans-serif'; g.fillText(b.bot || '', 0, 70); g.restore(); return finish(); }
+    return new Promise(res => { const im = new Image(); im.onload = () => { const w = 820, h = w * im.naturalHeight / im.naturalWidth, y = 600 - h / 2;
+        g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.drawImage(im, 540 - w / 2, Math.max(250, y), w, Math.min(h, 700)); g.restore(); res(finish()); };
+      im.onerror = () => res(finish()); im.src = '/img/badges/' + art + '.webp'; }); },
+  async badgeShare(key) { const b = BADGE_INFO[key]; if (!b) return; this.setState({ badgeBusy: true });
+    const text = 'I just earned the ' + b.label + ' badge on Spotted In! ' + SITE();
+    try { const blob = await this.badgeImage(key), file = blob && new File([blob], 'spotted-in-' + key + '.png', { type: 'image/png' });
+      const ws = navigator.__webShare || (!NATIVE && navigator.share && navigator.share.bind(navigator));
+      if (file && ws && navigator.canShare && navigator.canShare({ files: [file] })) { try { await ws({ files: [file], text }); this.setState({ badgeBusy: false, badgeNew: null }); return; } catch (e) { if (e && e.name === 'AbortError') { this.setState({ badgeBusy: false }); return; } } }
+      if (file && !NATIVE) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); }
+      try { await navigator.share({ title: 'Spotted In', text, url: SITE() }); } catch (e) {}
+    } catch (e) {} this.setState({ badgeBusy: false }); },
+  badgeVals() { const n = this.state.badgeNew; if (!n || !BADGE_INFO[n.key]) return { badgeNew: null };
+    const mine = this.myBadges().all.find(b => b.key === n.key) || {}, sharing = ((this.state.frMe || {}).mode || 'none') !== 'none';
+    return { badgeNew: { ...BADGE_INFO[n.key], sub: mine.sub || BADGE_INFO[n.key].rule, fromProfile: !!n.mine, busy: !!this.state.badgeBusy,
+      note: n.mine ? '' : sharing ? 'Your friends will see it in their feed.' : '',
+      share: () => this.badgeShare(n.key), close: () => this.setState({ badgeNew: null, badgeBusy: false }) } }; },
+});

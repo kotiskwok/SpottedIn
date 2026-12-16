@@ -30,6 +30,7 @@ const NYCNative = (() => {
 
   // The iOS share sheet for invite links.
   if (Share) {
+    try { if (navigator.share) navigator.__webShare = navigator.share.bind(navigator); } catch (e) {}
     try { Object.defineProperty(navigator, 'share', { configurable: true, value: d => Share.share({ title: d.title, text: d.text, url: d.url, dialogTitle: d.title })
       .catch(e => { if (/cancel/i.test(String(e && e.message))) { const a = new Error('Share canceled'); a.name = 'AbortError'; throw a; } throw e; }) }); } catch (e) {}
   }

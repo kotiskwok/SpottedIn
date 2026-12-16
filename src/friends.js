@@ -161,9 +161,10 @@ Object.assign(Component.prototype, {
       const st = (t.data.stops || []).map(x => this.stopPlace(x)).filter(p => p && isFinite(p.lat)).slice(0, 80);
       st.forEach(p => used.add(p.cat)); return { id: t.id, name: t.name, stops: st.map(p => ({ name: p.name, cat: p.cat, area: p.area || '', lat: +p.lat, lng: +p.lng, city: p.city || CUR.id, ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}) })) }; });
     const cats = s.cats.filter(c => used.has(c.id)).map(c => ({ id: c.id, name: c.name, color: c.color, emoji: emo(c) }));
-    return { spots, cats, lists }; },
+    const badges = spotsOn ? this.badgeLog() : [];
+    return { spots, cats, lists, ...(badges.length ? { badges } : {}) }; },
   // Keep what friends see current, a few seconds after your spots or lists change.
-  async frPublish() { const k = this.frClient(), m = this.state.frMe; if (!k || !m) return;
+  async frPublish() { const k = this.frClient(), m = this.state.frMe; if (!k || !m) return; await this.badgeCheck();
     const data = this.frSnapshot(m), sig = JSON.stringify(data); if (sig === this._frPubSig) return; this._frPubSig = sig;
     await k.c.from('nyc_friend_profiles').update({ data, updated_at: new Date().toISOString() }).eq('owner', k.u.id); },
   frSpots(id) { const d = (this.state.frData || {})[id]; return (d && d.data && d.data.spots) || []; },
@@ -173,7 +174,8 @@ Object.assign(Component.prototype, {
     (s.frState.friends || []).forEach(f => { const d = (s.frData || {})[f.id]; if (!d || !d.data) return;
       (d.data.spots || []).forEach(p => {
         if (d.mode === 'all' && p.at > since) out.push({ f, p, t: p.at, verb: 'added' });
-        if (p.vat > since) out.push({ f, p, t: p.vat, verb: 'went to' }); }); });
+        if (p.vat > since) out.push({ f, p, t: p.vat, verb: 'went to' }); });
+      (d.data.badges || []).forEach(x => { if (x && x.t > since && BADGE_INFO[x.k]) out.push({ f, b: x.k, t: x.t, verb: 'earned' }); }); });
     return out.sort((a, b) => b.t - a.t).slice(0, 60); },
   circVals(friends, person, fmtSpot) { const s = this.state, me = window.NYCLists && NYCLists.uid(), byId = {}; friends.forEach(f => { byId[f.id] = f; });
     const meP = { id: me, name: 'You', initial: ((window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'Y').trim()[0].toUpperCase(), bg: '#1B3DB8', src: window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(me, 0) : null };
@@ -208,16 +210,17 @@ Object.assign(Component.prototype, {
       frNewCircle: () => this.setState({ circDraft: { name: '', letter: '', color: CIRC_COLS[(s.circles || []).length % CIRC_COLS.length], members: [] } }) }; },
   frSave(fid, p) { if (this.onMyMap(p)) { this.toast('Already on your map.'); return; }
     this.saveToMyMap({ ...p, source: 'friend' }, this.frCats(fid)); },
-  myProfVals() { const s = this.state, st = s.frState || {}, Y = window.NYCSync || {};
-    const sp = [...(s.places || []), ...(s.otherPlaces || [])].filter(p => !p.home), been = sp.filter(p => p.visited);
+  myBadges() { const s = this.state, sp = [...(s.places || []), ...(s.otherPlaces || [])].filter(p => !p.home), been = sp.filter(p => p.visited);
     const cats = Object.fromEntries((s.cats || []).map(c => [c.id, c])), lists = s.trips || [];
     const areas = new Set(been.map(p => p.area).filter(Boolean)).size;
-    const all = frBadgeRules(sp, been, lists.length, areas, cats).map(([ok, b]) => ({ ...b, ok: !!ok, sub: ok ? b.sub : b.left }));
+    return { sp, been, lists, all: frBadgeRules(sp, been, lists.length, areas, cats).map(([ok, b]) => ({ ...b, ok: !!ok, sub: ok ? b.sub : b.left })) }; },
+  myProfVals() { const s = this.state, st = s.frState || {}, Y = window.NYCSync || {};
+    const { sp, been, lists, all } = this.myBadges();
     const earned = all.filter(b => b.ok), next = all.filter(b => !b.ok).sort((a, b) => (b.have / b.need) - (a.have / a.need))[0] || null;
     const name = (Y.displayName && Y.displayName()) || 'You', user = (s.frMe || {}).username;
     return { name, handle: user ? '@' + user : '', initial: (name.trim()[0] || 'Y').toUpperCase(),
       stats: [[sp.length, 'Spots'], [been.length, 'Been'], [lists.length, 'Lists'], [(st.friends || []).length, 'Friends']],
-      badges: [...earned, ...all.filter(b => !b.ok)], nEarned: earned.length, nAll: all.length,
+      badges: [...earned, ...all.filter(b => !b.ok)].map(b => ({ ...b, share: b.ok ? () => this.setState({ badgeNew: { key: b.key, mine: 1 } }) : null })), nEarned: earned.length, nAll: all.length,
       next: next && { label: next.label, pct: Math.round(100 * Math.min(1, next.have / next.need)), left: next.left + ' to go.' },
       close: () => this.setState({ meOpen: false }),
       openAcct: () => this.setState({ meOpen: false, acctOpen: true }),
@@ -244,6 +247,9 @@ Object.assign(Component.prototype, {
     const feed = this.frFeed(), dayMs = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
     const groups = []; feed.forEach(x => { const g = x.t >= +today ? 'TODAY' : x.t >= +today - 6 * dayMs ? 'THIS WEEK' : 'EARLIER';
       let G = groups.find(y => y.label === g); if (!G) groups.push(G = { label: g, items: [] });
+      if (x.b) { const item = 'badge:' + x.b, lk = (s.likes || []).filter(l => l.owner === x.f.id && l.item === item), bi = BADGE_INFO[x.b];
+        G.items.push({ key: x.f.id + 'badge' + x.b, who: person(x.f), verb: 'earned', when: ago(x.t), badge: bi, name: bi.label, sub: bi.rule, withN: [],
+          liked: lk.some(l => l.user_id === me), likes: lk.length, like: () => this.likeToggle(x.f.id, item), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); return; }
       const item = (x.p.id || x.p.name) + '|' + x.verb, lk = (s.likes || []).filter(l => l.owner === x.f.id && l.item === item);
       const withN = x.verb === 'went to' ? (x.p.with || []).filter(w => w.id !== x.f.id).map(w => w.id === me ? 'you' : frFirst(((st.friends || []).find(f => f.id === w.id) || {}).name || w.n)) : [];
       G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t),

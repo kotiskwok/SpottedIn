@@ -1493,7 +1493,7 @@ function FriendsDrawer(v, docked) {
             <button onClick=${me.invite} style=${S('height:42px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>Share Your Invite Link</button>
             <button onClick=${v.frOpenAdd} style=${S('height:42px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>Find By Username</button></div>`
           : v.frTab === 'feed' ? html`${trending}${v.frFeedEmpty ? html`<div style=${S('font-size:14px;line-height:1.45;font-weight:600;color:#4A5275;padding:2px')}>${Lines(v.frFeedEmpty)}</div>`
-            : v.frGroups.map(g => html`<div key=${g.label} style=${S('display:flex;flex-direction:column;gap:10px')}>${fsHead(tl(g.label))}${g.items.map(card)}</div>`)}`
+            : v.frGroups.map(g => html`<div key=${g.label} style=${S('display:flex;flex-direction:column;gap:10px')}>${fsHead(tl(g.label))}${g.items.filter(x => !x.badge).map(card)}</div>`)}`
           : html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
             ${v.frPeople.map((f, i) => html`<button key=${f.id} class="fp-row" onClick=${f.open} style=${S(`animation-delay:${Math.min(i, 8) * 45}ms;border-radius:20px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);padding:10px 12px;display:flex;align-items:center;gap:12px;color:#10183F;font-family:inherit;cursor:pointer;text-align:left`)}>${fsRing(f, 40)}
               <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:4px')}><span style=${S('font-size:15px;font-weight:900')}>${f.name}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${f.last ? 'Active ' + f.last : f.sub}</span>
@@ -1839,9 +1839,9 @@ function MyProfile(v) {
         <div style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;padding:12px 4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))')}>
           ${p.stats.map(([n, l], i) => html`<div key=${l} style=${S(`display:flex;flex-direction:column;align-items:center;gap:2px;${i ? 'border-left:1px solid rgba(16,24,63,.07)' : ''}`)}><b style=${S('font-size:20px;font-weight:700;color:#10183F')}>${n}</b><span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>${l}</span></div>`)}
         </div>
-        <div style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:0 4px')}><span style=${S('font-size:17px;font-weight:700;color:#10183F')}>Your Badges</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${p.nEarned} Of ${p.nAll} Earned</span></div>
+        <div style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:0 4px')}><span style=${S('font-size:17px;font-weight:700;color:#10183F')}>Your Badges <span style=${S('font-size:12px;font-weight:500;color:#5A6285')}>· Tap one to share</span></span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${p.nEarned} Of ${p.nAll} Earned</span></div>
         <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;margin:-4px -6px 0')}>
-          ${p.badges.map(b => html`<div key=${b.key} role="img" aria-label=${b.label + (b.ok ? ', Earned: ' : ', Not Yet: ') + b.sub} style=${S('display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center')}>
+          ${p.badges.map(b => html`<div key=${b.key} role=${b.ok ? 'button' : 'img'} tabindex=${b.ok ? 0 : null} onClick=${b.share} aria-label=${b.label + (b.ok ? ', Earned: ' + b.sub + '. Tap to share.' : ', Not Yet: ' + b.sub)} style=${S(`display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;cursor:${b.ok ? 'pointer' : 'default'}`)}>
             <svg viewBox="0 0 120 90" width="104" height="78" aria-hidden="true" style=${S(`overflow:visible;filter:${b.ok ? 'drop-shadow(0 4px 6px rgba(16,24,63,.18))' : 'grayscale(1)'};opacity:${b.ok ? 1 : .32}`)}>${fbPin(b)}</svg>
             <span style=${S(`font-size:12px;font-weight:700;line-height:1.2;color:${b.ok ? '#10183F' : '#8A8FA8'}`)}>${b.label}</span>
             <span style=${S('font-size:10.5px;font-weight:600;color:#5A6285')}>${b.sub}</span></div>`)}
@@ -1870,7 +1870,20 @@ function FriendsPage(v) {
   const b = t => html`<b style=${S('color:#10183F;font-weight:700')}>${t}</b>`;
   const heart = 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z';
   const tab = (k, label) => { const on = v.frTab === k; return html`<button role="tab" aria-selected=${on} onClick=${() => v.frSetTab(k)} style=${S(`flex:1;height:34px;border-radius:999px;border:0;background:${on ? '#FFFFFF' : 'transparent'};box-shadow:${on ? '0 1px 4px rgba(16,24,63,.12)' : 'none'};color:#10183F;font-family:inherit;font-size:13px;font-weight:${on ? 700 : 600};cursor:pointer`)}>${label}</button>`; };
-  const card = (x, i) => html`<div key=${x.key} class="fp-row" style=${S(`animation-delay:${Math.min(i, 8) * 45}ms;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px`)}>
+  const likeBtn = x => html`<button onClick=${x.like} aria-label=${x.liked ? 'Unlike' : 'Like'} aria-pressed=${x.liked} style=${S(`flex:none;height:38px;min-width:38px;padding:0 ${x.likes ? 11 : 0}px;box-sizing:border-box;border-radius:999px;border:1px solid ${x.liked ? 'rgba(229,64,43,.3)' : 'rgba(16,24,63,.12)'};background:${x.liked ? '#FDECEA' : '#FFFFFF'};display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;color:#E5402B;font-family:inherit;font-size:13px;font-weight:700`)}><svg width="18" height="18" viewBox="0 0 24 24" fill=${x.liked ? '#E5402B' : 'none'} stroke="#E5402B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${heart}></path></svg>${x.likes ? x.likes : ''}</button>`;
+  const badgeCard = (x, i) => html`<div key=${x.key} class="fp-row" style=${S(`animation-delay:${Math.min(i, 8) * 45}ms;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px`)}>
+    <div style=${S('display:flex;align-items:center;gap:10px')}>
+      <button onClick=${x.open} aria-label=${'Open ' + x.who.name + '’s Profile'} style=${S('flex:none;border:0;background:none;padding:0;cursor:pointer;display:flex')}>${Avatar(x.who.src, x.who.initial, 34, x.who.bg, 'font-size:14px;font-weight:700')}</button>
+      <span style=${S('flex:1;min-width:0;font-size:13.5px;font-weight:500;color:#4A5275;line-height:1.3')}>${b(x.who.name)} earned a badge</span>
+      <span style=${S('flex:none;font-size:11.5px;font-weight:600;color:#8A8FA8')}>${x.when}</span>
+    </div>
+    <div style=${S('height:150px;border-radius:14px;background:linear-gradient(150deg,#EEF1FC,#FFF6DC);display:flex;align-items:center;justify-content:center')}><svg viewBox="0 0 120 90" width="170" height="128" role="img" aria-label=${x.name} style=${S('overflow:visible;filter:drop-shadow(0 6px 10px rgba(16,24,63,.2))')}>${fbPin(x.badge)}</svg></div>
+    <div style=${S('display:flex;align-items:center;gap:8px')}>
+      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column')}><span style=${S('font-size:15px;font-weight:700;color:#10183F')}>${x.name}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${x.sub}</span></span>
+      ${likeBtn(x)}
+    </div>
+  </div>`;
+  const card = (x, i) => x.badge ? badgeCard(x, i) : html`<div key=${x.key} class="fp-row" style=${S(`animation-delay:${Math.min(i, 8) * 45}ms;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px`)}>
     <div style=${S('display:flex;align-items:center;gap:10px')}>
       <button onClick=${x.open} aria-label=${'Open ' + x.who.name + '’s Profile'} style=${S('flex:none;border:0;background:none;padding:0;cursor:pointer;display:flex')}>${Avatar(x.who.src, x.who.initial, 34, x.who.bg, 'font-size:14px;font-weight:700')}</button>
       <span style=${S('flex:1;min-width:0;font-size:13.5px;font-weight:500;color:#4A5275;line-height:1.3')}>${b(x.who.name)} ${x.verb === 'added' ? 'saved' : x.withN.length ? html`went with ${x.withN.map((n, j) => html`${j ? (j === x.withN.length - 1 ? ' and ' : ', ') : ''}${n === 'you' ? b('you') : b(n)}`)}` : 'went to'}</span>
@@ -1931,6 +1944,25 @@ function FriendsPage(v) {
 }
 
 // Posting a story: your photo full screen, the spot it's tagged to (nearest of yours first) and an optional line.
+// "New Badge!": pops up the first time you earn one (and when you tap an earned badge on Your Profile),
+// with Share for a picture of the sticker to post anywhere.
+function BadgeEarned(v) {
+  const b = v.badgeNew;
+  return html`
+  <div style=${S('position:absolute;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:20px')}>
+    <div onClick=${b.close} style=${S('position:absolute;inset:0;background:rgba(10,14,36,.55);animation:frFade .2s ease')}></div>
+    <section role="dialog" aria-modal="true" aria-label=${'New Badge: ' + b.label} style=${S('position:relative;width:100%;max-width:360px;background:#FFFFFF;border-radius:28px;padding:22px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:fpUp .3s cubic-bezier(.2,.9,.3,1);box-shadow:0 24px 60px rgba(10,14,36,.35)')}>
+      <span style=${S('font-size:12px;font-weight:800;letter-spacing:1.6px;color:#1B3DB8')}>${b.fromProfile ? 'YOUR BADGE' : 'NEW BADGE!'}</span>
+      <svg viewBox="0 0 120 90" width="230" height="172" role="img" aria-label=${b.label} style=${S('overflow:visible;margin:6px 0;filter:drop-shadow(0 8px 14px rgba(16,24,63,.22))')}>${fbPin(b)}</svg>
+      <h2 style=${S('margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;color:#10183F')}>${b.label}</h2>
+      <span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>${b.sub}</span>
+      ${b.note && html`<span style=${S('font-size:12.5px;font-weight:500;color:#5A6285')}>${b.note}</span>`}
+      <button onClick=${b.share} disabled=${b.busy} class=${b.busy ? 'ai-busy' : ''} style=${S('margin-top:10px;align-self:stretch;height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}>${Ico('M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 19, 'currentColor', 2.3)}${b.busy ? 'Getting It Ready…' : 'Share'}</button>
+      <button onClick=${b.close} style=${S('align-self:stretch;height:46px;border-radius:999px;border:0;background:transparent;color:#10183F;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button>
+    </section>
+  </div>`;
+}
+
 function StoryComposer(v) {
   const n = v.storyNew;
   return html`
@@ -2900,7 +2932,7 @@ function DeskApp(v) {
       ${v.myProf && MyProfile(v)}
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
-      ${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}
+      ${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}
@@ -2948,7 +2980,7 @@ function App(v) {
         ${v.myProf && MyProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
-        ${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}
+        ${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}
