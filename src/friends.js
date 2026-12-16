@@ -65,10 +65,10 @@ Object.assign(Component.prototype, {
   async frRefresh() { const k = this.frClient(); if (!k) return;
     try { const { data, error } = await k.c.rpc('nyc_friends_state'); if (error || !data) return;
       this.setState({ frState: data });
-      const ids = (data.friends || []).map(f => f.id); if (!ids.length) { this.setState({ frData: {} }); return; }
+      const ids = (data.friends || []).map(f => f.id); if (!ids.length) { this.setState({ frData: {} }); this.storiesLoad(); this.likesLoad(); return; }
       const r = await k.c.from('nyc_friend_profiles').select('owner,name,mode,data,updated_at').in('owner', ids.slice(0, 300));
       if (r.error || !r.data) return; const m = {}; r.data.forEach(x => { m[x.owner] = x; }); this.setState({ frData: m, frAt: Date.now() }); } catch (e) {}
-    this.circLoad(); },
+    this.circLoad(); this.storiesLoad(); this.likesLoad(); },
   // Circles (supabase/circles.sql): small groups of friends with a letter and colour, like a subway line.
   async circLoad() { const k = this.frClient(); if (!k) return;
     try { const { data, error } = await k.c.from('nyc_circles').select('*').order('created_at');
@@ -155,7 +155,7 @@ Object.assign(Component.prototype, {
     const spots = pick.map(p => ({ id: p.id, name: p.name, cat: p.cat, area: p.area || '', lat: +p.lat, lng: +p.lng, city: p.city || 'nyc', been: !!p.visited,
       ...(addedAt(p) ? { at: addedAt(p) } : {}), ...(p.vat ? { vat: p.vat } : {}), ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}),
       ...(p.gid ? { gid: p.gid } : {}), ...((p.order || []).length ? { order: p.order.slice(0, 3) } : {}), ...(p.price ? { price: p.price } : {}),
-      ...(p.visited && VERDICTS[p.verdict] ? { v: p.verdict } : {}) }));
+      ...(p.visited && VERDICTS[p.verdict] ? { v: p.verdict } : {}), ...(p.visited && (p.with || []).length ? { with: p.with.slice(0, 8).map(w => ({ id: w.id, n: String(w.n || '').slice(0, 40) })) } : {}) }));
     const want = new Set(m.lists || []), me = window.NYCLists && NYCLists.uid();
     const lists = (s.trips || []).filter(t => want.has(t.id) && t.owner === me).slice(0, 20).map(t => {
       const st = (t.data.stops || []).map(x => this.stopPlace(x)).filter(p => p && isFinite(p.lat)).slice(0, 80);
@@ -244,7 +244,10 @@ Object.assign(Component.prototype, {
     const feed = this.frFeed(), dayMs = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
     const groups = []; feed.forEach(x => { const g = x.t >= +today ? 'TODAY' : x.t >= +today - 6 * dayMs ? 'THIS WEEK' : 'EARLIER';
       let G = groups.find(y => y.label === g); if (!G) groups.push(G = { label: g, items: [] });
-      G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); });
+      const item = (x.p.id || x.p.name) + '|' + x.verb, lk = (s.likes || []).filter(l => l.owner === x.f.id && l.item === item);
+      const withN = x.verb === 'went to' ? (x.p.with || []).filter(w => w.id !== x.f.id).map(w => w.id === me ? 'you' : frFirst(((st.friends || []).find(f => f.id === w.id) || {}).name || w.n)) : [];
+      G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t),
+        withN, liked: lk.some(l => l.user_id === me), likes: lk.length, like: () => this.likeToggle(x.f.id, item), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); });
     const friends = (st.friends || []).map(f => { const d = (s.frData || {})[f.id], sp = this.frSpots(f.id);
       return { ...person(f), sub: !d || d.mode === 'none' || !d.data || !d.data.spots ? 'Not sharing spots yet' : sp.length + (sp.length === 1 ? ' spot' : ' spots') + ' · ' + sp.filter(p => p.been).length + ' been',
         open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }),
