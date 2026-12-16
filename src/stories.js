@@ -12,7 +12,7 @@ const storySeenPut = m => { try { localStorage.setItem(STORY_SEEN, JSON.stringif
 const storyId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
 
 // The story editor (like Instagram or Snapchat): filters, words you can drag, drawing, and a spot sticker, all on a
-// 9:16 photo. Positions are fractions of the frame (0 to 1) so the preview and the 1080×1920 picture match.
+// full-screen photo (the phone's shape, storyAR). Positions are fractions of the frame (0 to 1) so the preview and the picture match.
 const STORY_FILTERS = [['none', 'Original', ''], ['bright', 'Bright', 'brightness(1.12) contrast(1.05) saturate(1.1)'], ['warm', 'Warm', 'sepia(.28) saturate(1.3) brightness(1.03)'],
   ['cool', 'Cool', 'saturate(1.1) hue-rotate(-14deg) brightness(1.04)'], ['vivid', 'Vivid', 'saturate(1.6) contrast(1.12)'], ['film', 'Film', 'contrast(.9) saturate(.8) sepia(.2) brightness(1.05)'], ['bw', 'B&W', 'grayscale(1) contrast(1.1)']];
 const STORY_COLS = ['#FFFFFF', '#10183F', '#FFC425', '#1B3DB8', '#E5402B', '#F45FA0', '#1F9D6B'];
@@ -21,11 +21,14 @@ const STORY_K = .08;
 const STK_PIN = 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z';
 // Spot sticker looks; tap the sticker to go to the next one. bg/name/sub colors, pin circle and pin colors.
 const STICKER_LOOKS = [
+  { key: 'glass', glass: true, bg: 'rgba(255,255,255,.2)', name: '#FFFFFF', sub: 'rgba(255,255,255,.9)', dot: ['#FFFFFF', '#E4E9FF'], pin: '#1B3DB8' },
   { key: 'white', bg: '#FFFFFF', name: '#10183F', sub: '#6B7190', dot: ['#3D63F0', '#1B3DB8'], pin: '#FFFFFF' },
   { key: 'yellow', bg: '#FFC425', name: '#10183F', sub: 'rgba(16,24,63,.68)', dot: ['#10183F', '#10183F'], pin: '#FFC425' },
   { key: 'navy', bg: 'rgba(16,24,63,.82)', name: '#FFFFFF', sub: '#C9CEE8', dot: ['#FFC425', '#FFC425'], pin: '#10183F' },
   { key: 'clear', bg: '', name: '#FFFFFF', sub: 'rgba(255,255,255,.9)', dot: ['#FFFFFF', '#FFFFFF'], pin: '#1B3DB8' },
 ];
+// The glass look blurs what's behind it by this much (hundredths of the picture's width).
+const STK_BLUR = 2;
 // Sticker size, in hundredths of the picture's width (before pinching): height, pin circle, padding, gap, fonts.
 const STK = { h: 13.4, dot: 9.4, pl: 2, pr: 4.4, gap: 2.6, name: 4.6, sub: 3.1, r: 4.2, max: 78 };   // a new text's size, as a share of the picture's width (pinch to change it, .03 to .3)
 // Filters drawn by hand where the canvas can't (older Safari): the same CSS steps, done on the pixels.
@@ -47,6 +50,9 @@ function storyPixels(g, w, h, css) {
   g.putImageData(im, 0, 0); }
 // The sticker's second line: neighborhood and category.
 const storySub = (p, cats) => { const c = p.cat && (cats || []).find(x => x.id === p.cat); return [p.area, c && c.name].filter(Boolean).join(' · '); };
+// The story's shape: the phone's own screen shape, so the photo fills it edge to edge (between 9:16 and 9:21.6;
+// a computer window gets 9:16). The picture is 1080 wide and this many times as tall.
+const storyAR = () => { const w = window.innerWidth || 390, h = window.innerHeight || 844, r = h / w; return r < 1.2 ? 16 / 9 : Math.max(16 / 9, Math.min(2.4, r)); };
 // Rounded rectangle path (for the text backgrounds and the spot sticker).
 const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
@@ -77,7 +83,7 @@ Object.assign(Component.prototype, {
       filter: 'none', texts: [], strokes: [], mode: '', col: '#FFFFFF', tdraft: '', tbg: false, editId: null, sticker: { x: .5, y: .78, k: 1, r: 0, look: 0 }, stickerOn: true } }); },
   storyEd(patch) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, ...(typeof patch === 'function' ? patch(st.storyNew) : patch) } })); },
   // The finished picture: the photo (cover-cropped to 9:16) with its filter, the drawing, the words and the spot sticker.
-  storyRender() { const n = this.state.storyNew, s = this.state, W = 1080, H = 1920;
+  storyRender() { const n = this.state.storyNew, s = this.state, W = 1080, H = Math.round(1080 * storyAR());
     const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
     return new Promise((res, rej) => { const im = new Image(); im.onload = () => { try {
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), css = (STORY_FILTERS.find(f => f[0] === n.filter) || [])[2] || '';
@@ -100,11 +106,24 @@ Object.assign(Component.prototype, {
         const maxT = (STK.max - STK.pl - STK.dot - STK.gap - STK.pr) * u, nm = fit(p.name, STK.name * u, 800, maxT), sb = sub ? fit(sub, STK.sub * u, 600, maxT) : '';
         g.font = `800 ${STK.name * u}px Inter, system-ui, sans-serif`; let tw = g.measureText(nm).width; if (sb) { g.font = `600 ${STK.sub * u}px Inter, system-ui, sans-serif`; tw = Math.max(tw, g.measureText(sb).width); }
         const bw = (STK.pl + STK.dot + STK.gap + STK.pr) * u + tw, bh = STK.h * u, x0 = -bw / 2;
-        if (L.bg) { g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3 * u; g.shadowOffsetY = .8 * u; g.fillStyle = L.bg; rrect(g, x0, -bh / 2, bw, bh, STK.r * u); g.fill(); g.shadowColor = 'transparent'; }
+        if (L.glass) { // liquid glass: the picture behind it, blurred, then a light tint, a top sheen and a bright rim
+          const bl = document.createElement('canvas'); bl.width = W; bl.height = H; const bg = bl.getContext('2d'), r = STK_BLUR * W / 100; let ok = false;
+          try { bg.filter = `blur(${r}px) saturate(1.5)`; ok = bg.filter !== 'none' && bg.filter !== ''; } catch (e) {}
+          if (ok) { bg.drawImage(c, 0, 0); } else { // no canvas filters (older iPhones): shrink and grow back, which blurs
+            let src = c; [4, 12, 28].forEach(f => { const t = document.createElement('canvas'); t.width = Math.ceil(W / f); t.height = Math.ceil(H / f); const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(src, 0, 0, t.width, t.height); src = t; });
+            [12, 4].forEach(f => { const t = document.createElement('canvas'); t.width = Math.ceil(W / f); t.height = Math.ceil(H / f); const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(src, 0, 0, t.width, t.height); src = t; });
+            bg.imageSmoothingQuality = 'high'; bg.drawImage(src, 0, 0, W, H); }
+          g.save(); g.shadowColor = 'rgba(0,0,0,.2)'; g.shadowBlur = 3 * u; g.shadowOffsetY = .8 * u; g.fillStyle = 'rgba(0,0,0,.01)'; rrect(g, x0, -bh / 2, bw, bh, STK.r * u); g.fill(); g.restore();
+          g.save(); rrect(g, x0, -bh / 2, bw, bh, STK.r * u); g.clip(); const m = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bl, 0, 0); g.setTransform(m);
+          g.fillStyle = L.bg; g.fillRect(x0, -bh / 2, bw, bh);
+          const sh = g.createLinearGradient(0, -bh / 2, 0, bh / 2); sh.addColorStop(0, 'rgba(255,255,255,.32)'); sh.addColorStop(.5, 'rgba(255,255,255,.06)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x0, -bh / 2, bw, bh); g.restore();
+          g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .28 * u; rrect(g, x0 + .14 * u, -bh / 2 + .14 * u, bw - .28 * u, bh - .28 * u, STK.r * u - .14 * u); g.stroke(); }
+        else if (L.bg) { g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3 * u; g.shadowOffsetY = .8 * u; g.fillStyle = L.bg; rrect(g, x0, -bh / 2, bw, bh, STK.r * u); g.fill(); g.shadowColor = 'transparent'; }
         const dx = x0 + (STK.pl + STK.dot / 2) * u, dr = STK.dot / 2 * u, dg = g.createLinearGradient(dx, -dr, dx, dr); dg.addColorStop(0, L.dot[0]); dg.addColorStop(1, L.dot[1]);
-        if (!L.bg) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 2.4 * u; } g.fillStyle = dg; g.beginPath(); g.arc(dx, 0, dr, 0, Math.PI * 2); g.fill();
+        if (!L.bg || L.glass) { g.shadowColor = 'rgba(0,0,0,' + (L.glass ? .18 : .35) + ')'; g.shadowBlur = 2.4 * u; } g.fillStyle = dg; g.beginPath(); g.arc(dx, 0, dr, 0, Math.PI * 2); g.fill();
         g.save(); const ps = dr * 1.25 / 24; g.translate(dx - 12 * ps, -12 * ps - .1 * u); g.scale(ps, ps); g.shadowColor = 'transparent'; g.fillStyle = L.pin; g.fill(new Path2D(STK_PIN), 'evenodd'); g.restore();
-        const tx = x0 + (STK.pl + STK.dot + STK.gap) * u; g.textAlign = 'left'; g.textBaseline = 'middle';
+        const tx = x0 + (STK.pl + STK.dot + STK.gap) * u; g.textAlign = 'left'; g.textBaseline = 'middle'; g.shadowColor = 'transparent';
+        if (L.glass) { g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 1.2 * u; g.shadowOffsetY = .15 * u; }
         g.fillStyle = L.name; g.font = `800 ${STK.name * u}px Inter, system-ui, sans-serif`; g.fillText(nm, tx, sb ? -STK.sub * .62 * u : 0);
         if (sb) { g.fillStyle = L.sub; g.font = `600 ${STK.sub * u}px Inter, system-ui, sans-serif`; g.fillText(sb, tx, STK.name * .62 * u); }
         g.restore(); }
@@ -205,9 +224,9 @@ Object.assign(Component.prototype, {
         return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
       const css = (STORY_FILTERS.find(f => f[0] === n.filter) || [])[2] || '';
       out.storyNew = { url: n.url, busy: n.busy, q: n.q, picking: n.pick, spot: sel ? fmt(sel) : null, spots: list.map(fmt), empty: !mine.length,
-        css, mode: n.mode, col: n.col, cols: STORY_COLS, editId: n.editId, tdraft: n.tdraft, tbg: n.tbg, editing: !!n.editId, k0: STORY_K,
+        css, ar: storyAR(), H: Math.round(1080 * storyAR()), mode: n.mode, col: n.col, cols: STORY_COLS, editId: n.editId, tdraft: n.tdraft, tbg: n.tbg, editing: !!n.editId, k0: STORY_K,
         filters: STORY_FILTERS.map(([k, label, c]) => ({ key: k, label, css: c, on: n.filter === k, pick: () => ed({ filter: k }) })),
-        texts: n.texts, strokes: n.strokes, sticker: sel && n.stickerOn ? { ...n.sticker, name: sel.name, sub: storySub(sel, s.cats), L: STICKER_LOOKS[(n.sticker.look || 0) % STICKER_LOOKS.length], S: STK, pinD: STK_PIN } : null,
+        texts: n.texts, strokes: n.strokes, sticker: sel && n.stickerOn ? { ...n.sticker, name: sel.name, sub: storySub(sel, s.cats), L: STICKER_LOOKS[(n.sticker.look || 0) % STICKER_LOOKS.length], S: STK, pinD: STK_PIN, blur: STK_BLUR } : null,
         onQ: e => ed({ q: e.target.value }), changeSpot: () => ed({ pick: true, mode: '' }), closePick: () => ed({ pick: false }),
         setMode: m => ed(st => ({ mode: st.mode === m ? '' : m })), setCol: c => ed({ col: c }),
         openText: () => ed({ mode: 'text', tdraft: '', editId: null, tbg: false }),
