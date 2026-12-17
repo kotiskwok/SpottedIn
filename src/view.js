@@ -29,14 +29,21 @@ if (_mq) { const onSys = () => { if (THEME.pref === 'system') { applyTheme(); _t
 const DK_TEXT = { '#10183f': '#EEF0FA', '#4a5275': '#A3A9C6', '#3c4466': '#C9CDE2', '#6a7090': '#9CA2C0', '#8a8fa8': '#8E94B2', '#1b3db8': '#8FA6FF' };
 const DK_FILL = { '#ffffff': '#1C2033', '#fff3df': '#0B0E1A', '#f7f7f8': '#0B0E1A', '#10183f': '#2E3C96', '#ffe2df': 'rgba(232,36,44,.2)', '#f2efe9': '#1A1F3A' };
 const rgbaRe = /rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g;
+// Any other solid grey: light ones (tab tracks, wells) become a dark well, dark ones (text greys) a light grey,
+// so a hard-coded shade never leaves white-on-light or navy-on-navy in dark mode.
+const hexRGB = h => { h = String(h).trim().toLowerCase(); if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(h)) return null;
+  if (h.length === 4) h = '#' + [...h.slice(1)].map(c => c + c).join(''); const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const greyish = c => { const r = hexRGB(c); if (!r) return null; const mx = Math.max(...r), mn = Math.min(...r); return mx - mn <= 64 ? (r[0] * .3 + r[1] * .59 + r[2] * .11) / 255 : null; };
 const darkVal = (k, v) => {
   if (typeof v !== 'string') return v;
   if (k === 'color' || k === 'caretColor') {
     const h = DK_TEXT[v.toLowerCase()]; if (h) return h;
+    { const L = greyish(v); if (L != null && L < .55) return L < .2 ? '#EEF0FA' : '#A3A9C6'; }
     return v.replace(rgbaRe, (m, r, g, b, a) => r === '16' && g === '24' && b === '63' ? `rgba(238,240,250,${a})` : m);
   }
   if (k === 'background' || k === 'backgroundColor') {
     const h = DK_FILL[v.toLowerCase()]; if (h) return h;
+    { const L = greyish(v); if (L != null && L > .82) return L > .97 ? '#1C2033' : 'rgba(255,255,255,.09)'; }
     // A plain navy tint (chips, wells) turns into a light tint; navy inside gradients (photo scrims) stays.
     if (/^rgba\(16,\s*24,\s*63,[\d.\s]+\)$/.test(v)) return v.replace(rgbaRe, (m, r, g, b, a) => `rgba(255,255,255,${Math.min(.16, +a * 1.1)})`);
     return v.replace(rgbaRe, (m, r, g, b, a) => +r >= 235 && +g >= 235 && +b >= 220 ? `rgba(30,37,76,${Math.min(.92, +a + .08)})` : m).replace(/#fff\b/gi, 'rgba(30,37,76,.9)');
@@ -81,7 +88,7 @@ const S = str => {
   island(o);
   if (THEME.dark) { const bg = String(o.background || o.backgroundColor || '').trim();
     // Text sitting on a colored fill (a yellow pill, a list's color card) keeps its own color.
-    const colored = /#[0-9a-f]{3,8}\b/i.test(bg) && !/^#(fff|ffffff|fff3df|f2f2f7|10183f|f2efe9)$/i.test(bg);
+    const colored = /#[0-9a-f]{3,8}\b/i.test(bg) && !/^#(fff|ffffff|fff3df|f2f2f7|10183f|f2efe9)$/i.test(bg) && !(greyish(bg) > .82);
     for (const k in o) if (!(colored && (k === 'color' || k === 'caretColor'))) o[k] = darkVal(k, o[k]); }
   if (_css.size > 4000) _css.clear(); _css.set(str, o); return o;
 };
@@ -1844,7 +1851,7 @@ function MyProfile(v) {
         <div style=${S('background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;padding:12px 4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))')}>
           ${p.stats.map(([n, l], i) => html`<div key=${l} style=${S(`display:flex;flex-direction:column;align-items:center;gap:2px;${i ? 'border-left:1px solid rgba(16,24,63,.07)' : ''}`)}><b style=${S('font-size:20px;font-weight:700;color:#10183F')}>${n}</b><span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>${l}</span></div>`)}
         </div>
-        <div style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:0 4px')}><span style=${S('font-size:17px;font-weight:700;color:#10183F')}>Your Badges <span style=${S('font-size:12px;font-weight:500;color:#5A6285')}>· Tap one to share</span></span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${p.nEarned} Of ${p.nAll} Earned</span></div>
+        <div style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:0 4px')}><span style=${S('font-size:17px;font-weight:700;color:#10183F')}>Your Badges <span style=${S('font-size:12px;font-weight:500;color:#5A6285')}>· Tap one to see it</span></span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${p.nEarned} Of ${p.nAll} Earned</span></div>
         <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;margin:-4px -6px 0')}>
           ${p.badges.map(b => html`<div key=${b.key} role=${b.ok ? 'button' : 'img'} tabindex=${b.ok ? 0 : null} onClick=${b.share} aria-label=${b.label + (b.ok ? ', Earned: ' + b.sub + '. Tap to share.' : ', Not Yet: ' + b.sub)} style=${S(`display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;cursor:${b.ok ? 'pointer' : 'default'}`)}>
             <svg viewBox="0 0 120 90" width="104" height="78" aria-hidden="true" style=${S(`overflow:visible;filter:${b.ok ? 'drop-shadow(0 4px 6px rgba(16,24,63,.18))' : 'grayscale(1)'};opacity:${b.ok ? 1 : .32}`)}>${fbPin(b)}</svg>
@@ -2000,10 +2007,10 @@ const priceWheel = e => html`<div style=${S('position:relative;height:' + WHEEL_
 </div>`;
 
 // Plans → Guides (Your Guides G3): the blue glass earnings card, Made By You / Guides You Got, then Guides To Try.
-const GD_BLOBS = html`<div aria-hidden="true" style=${S('position:absolute;inset:0;overflow:hidden;background:#F7F7F8;pointer-events:none')}>
-  <div style=${S('position:absolute;top:-60px;left:-80px;width:300px;height:300px;border-radius:50%;background:#FFD970;filter:blur(70px);opacity:.7')}></div>
-  <div style=${S('position:absolute;top:260px;right:-120px;width:320px;height:320px;border-radius:50%;background:#7C95FF;filter:blur(80px);opacity:.45')}></div>
-  <div style=${S('position:absolute;bottom:-80px;left:-40px;width:300px;height:280px;border-radius:50%;background:#FFB3C7;filter:blur(80px);opacity:.45')}></div></div>`;
+const GD_BLOBS_ = () => html`<div aria-hidden="true" style=${S('position:absolute;inset:0;overflow:hidden;background:#F7F7F8;pointer-events:none')}>
+  <div style=${S(`position:absolute;top:-60px;left:-80px;width:300px;height:300px;border-radius:50%;background:#FFD970;filter:blur(70px);opacity:${FD(.7, .22)}`)}></div>
+  <div style=${S(`position:absolute;top:260px;right:-120px;width:320px;height:320px;border-radius:50%;background:#7C95FF;filter:blur(80px);opacity:${FD(.45, .3)}`)}></div>
+  <div style=${S(`position:absolute;bottom:-80px;left:-40px;width:300px;height:280px;border-radius:50%;background:#FFB3C7;filter:blur(80px);opacity:${FD(.45, .16)}`)}></div></div>`;
 const GD_BLUE = 'position:relative;overflow:hidden;border-radius:26px;padding:16px;color:#FFFFFF;background:linear-gradient(135deg,rgba(27,61,184,.82),rgba(16,24,63,.78));-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 34px rgba(16,24,63,.25),inset 0 1px 0 rgba(255,255,255,.35)';
 const gdGlowY = html`<div aria-hidden="true" style=${S('position:absolute;top:-50px;right:-40px;width:160px;height:160px;border-radius:50%;background:#FFC425;filter:blur(50px);opacity:.35;pointer-events:none')}></div>`;
 const gdGlassRow = (key, cover, title, line, right, onClick) => html`<button key=${key} onClick=${onClick} style=${S(`display:flex;align-items:center;gap:12px;padding:9px;border-radius:18px;${GLC};width:100%;text-align:left;font-family:inherit;color:#10183F;cursor:pointer`)}>
@@ -2019,7 +2026,7 @@ function GuidesScreen(v) {
       : html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center')}>Guides you get show up here.</span>`}`;
   return html`
   <div data-screen-label="Guides" style=${S(`position:absolute;inset:0;--tt:0px;display:${v.guidesDisplay};color:#10183F`)}>
-    ${GD_BLOBS}
+    ${GD_BLOBS_()}
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
       <div style=${S(`max-width:560px;margin:0 auto;padding:${T(166)} 16px ${B(40)};display:flex;flex-direction:column;gap:10px`)}>
         ${v.guideSetup === 'missing' ? html`<div style=${S(GD_ROW + ';flex-direction:column;align-items:flex-start;gap:4px;padding:14px')}><b>Guides need one setup step</b><span style=${S('font-size:13px;color:#5A6285')}>Run supabase/guides.sql in Supabase → SQL Editor.</span></div>` : null}
@@ -2200,7 +2207,7 @@ function GuideEditor(v) {
   const label = step === 0 ? 'Next: Spots' : step === 1 ? 'Next: Price' : e.busy ? 'Publishing…' : e.editing ? 'Save Changes' : 'Publish Guide';
   return html`
   <section role="dialog" aria-label=${e.editing ? 'Edit Guide' : 'New Guide'} style=${S('position:absolute;inset:0;z-index:1020;--tt:0px;color:#10183F')}>
-    ${GD_BLOBS}
+    ${GD_BLOBS_()}
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
       <div style=${S(`max-width:560px;margin:0 auto;padding:${T(160)} 16px ${B(110)};display:flex;flex-direction:column;gap:12px`)}>${body}</div>
     </div>
@@ -2217,6 +2224,29 @@ function GuideEditor(v) {
       <input value=${e.q} onInput=${e.onQ} placeholder="Search your spots" style=${S('height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%')}/>
       ${e.picks.length ? e.picks.map(p => gdRow(p.key, gdThumb(p.photo), p.name, p.sub, p.add)) : html`<span style=${S('font-size:13px;color:#5A6285;text-align:center;padding:12px 0')}>No more spots to add.</span>`}
       ${gdBtn('Done', e.closePick)}`)}
+  </section>`;
+}
+
+// A badge, big: tapping one on Your Profile (or earning a new one) opens it full screen, with Share for Instagram,
+// TikTok, Messages and the rest (a story-size picture, see badgeImage in stories.js). New badges get confetti.
+function BadgeEarned(v) {
+  const b = v.badgeNew;
+  return html`
+  <section role="dialog" aria-modal="true" aria-label=${(b.fromProfile ? 'Your Badge: ' : 'New Badge: ') + b.label} style=${S('position:absolute;inset:0;z-index:1250;overflow:hidden;color:#FFFFFF;background:radial-gradient(120% 70% at 50% 38%,#2A3A9E 0%,#141B4A 55%,#0B0E1A 100%);animation:frFade .2s ease')}>
+    <div aria-hidden="true" style=${S('position:absolute;left:50%;top:38%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(255,196,37,.42),rgba(255,196,37,0) 65%);pointer-events:none')}></div>
+    <button onClick=${b.close} aria-label="Close" style=${S(`position:absolute;top:${T(54)};right:16px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}>${Ico(X_D, 19, '#FFFFFF', 2.3)}</button>
+    <div style=${S(`position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:${T(96)} 24px ${B(24)};text-align:center`)}>
+      <span style=${S('font-size:13px;font-weight:800;color:#FFC425')}>${b.fromProfile ? 'Your Badge' : 'New Badge!'}</span>
+      <svg viewBox="0 0 120 90" role="img" aria-label=${b.label} style=${S('width:min(86vw,360px);height:auto;overflow:visible;margin:8px 0 14px;transform:rotate(-4deg);filter:drop-shadow(0 18px 28px rgba(0,0,0,.45));animation:fpUp .45s cubic-bezier(.2,1.3,.3,1)')}>${fbPin(b)}</svg>
+      <h2 style=${S('margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;color:#FFFFFF')}>${b.label}</h2>
+      <span style=${S('font-size:15px;font-weight:600;color:rgba(255,255,255,.78)')}>${b.sub}</span>
+      ${b.note && html`<span style=${S('font-size:13px;font-weight:500;color:rgba(255,255,255,.62)')}>${b.note}</span>`}
+      <div style=${S('flex:1;min-height:20px;max-height:90px')}></div>
+      <button onClick=${b.share} disabled=${b.busy} class=${b.busy ? 'ai-busy' : ''} style=${S('align-self:stretch;max-width:420px;width:100%;margin:0 auto;height:54px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:16.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 28px rgba(255,196,37,.35)')}>${Ico('M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 19, 'currentColor', 2.4)}${b.busy ? 'Getting It Ready…' : 'Share To Your Socials'}</button>
+      <span style=${S('font-size:12.5px;font-weight:500;color:rgba(255,255,255,.6)')}>Makes a story-size picture for Instagram, TikTok and more.</span>
+      <button onClick=${b.close} style=${S('align-self:stretch;max-width:420px;width:100%;margin:0 auto;height:46px;border-radius:999px;border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button>
+    </div>
+    ${!b.fromProfile && html`<canvas ref=${gdConfetti} aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2')}></canvas>`}
   </section>`;
 }
 
