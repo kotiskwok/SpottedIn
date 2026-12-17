@@ -127,26 +127,29 @@ Object.assign(Component.prototype, {
     return Promise.all([load(g.cover || (sp[0] && sp[0].photo)), load('/icons/icon-192.png')]).then(([cov, ic]) => {
       x.fillStyle = '#10183F'; x.fillRect(0, 0, W, H);
       if (cov) { const ch = 1180, k = Math.max(W / cov.naturalWidth, ch / cov.naturalHeight), w = cov.naturalWidth * k, h = cov.naturalHeight * k; x.drawImage(cov, (W - w) / 2, (ch - h) / 2, w, h); }
-      const fade = x.createLinearGradient(0, 420, 0, 1170); fade.addColorStop(0, 'rgba(16,24,63,0)'); fade.addColorStop(.7, 'rgba(16,24,63,.88)'); fade.addColorStop(1, 'rgba(16,24,63,1)'); x.fillStyle = fade; x.fillRect(0, 0, W, 1182);
-      const top = x.createLinearGradient(0, 0, 0, 300); top.addColorStop(0, 'rgba(16,24,63,.75)'); top.addColorStop(1, 'rgba(16,24,63,0)'); x.fillStyle = top; x.fillRect(0, 0, W, 260);
+      // Margins keep everything inside the safe area of Instagram, Threads and other story viewers
+      // (their name bar on top, the reply bar on the bottom, and a little room at the sides).
+      const M = 128, CW = W - M * 2, TOP = 236, BOT = H - 300;
+      const fade = x.createLinearGradient(0, 360, 0, 1100); fade.addColorStop(0, 'rgba(16,24,63,0)'); fade.addColorStop(.7, 'rgba(16,24,63,.88)'); fade.addColorStop(1, 'rgba(16,24,63,1)'); x.fillStyle = fade; x.fillRect(0, 0, W, 1182);
+      const top = x.createLinearGradient(0, 0, 0, 420); top.addColorStop(0, 'rgba(16,24,63,.8)'); top.addColorStop(1, 'rgba(16,24,63,0)'); x.fillStyle = top; x.fillRect(0, 0, W, 420);
       // App mark, top left.
-      if (ic) { x.save(); rr(72, 86, 72, 72, 18); x.clip(); x.drawImage(ic, 72, 86, 72, 72); x.restore(); }
-      x.font = F(800, 40); x.fillStyle = '#FFFFFF'; x.textAlign = 'left'; x.fillText('Spotted In', 164, 136);
+      if (ic) { x.save(); rr(M, TOP, 64, 64, 16); x.clip(); x.drawImage(ic, M, TOP, 64, 64); x.restore(); }
+      x.font = F(800, 36); x.fillStyle = '#FFFFFF'; x.textAlign = 'left'; x.fillText('Spotted In', M + 82, TOP + 45);
       // Tag, title, creator.
-      let y = 740; const tag = 'GUIDE · ' + n + ' SPOT' + (n === 1 ? '' : 'S') + (g.days > 1 ? ' · ' + g.days + ' DAYS' : '');
-      x.font = F(800, 27); if ('letterSpacing' in x) x.letterSpacing = '3px'; const tw = x.measureText(tag).width + 48;
-      x.fillStyle = '#FFC425'; rr(72, y, tw, 54, 27); x.fill(); x.fillStyle = '#10183F'; x.fillText(tag, 96, y + 37); if ('letterSpacing' in x) x.letterSpacing = '0px';
-      y += 176; const tl = wrap(g.title || 'A Spotted In Guide', W - 144, 74, 800).slice(0, 3); x.fillStyle = '#FFFFFF'; tl.forEach(l => { x.fillText(l, 72, y); y += 86; });
-      if (who.handle) { y += 2; x.font = F(600, 32); x.fillStyle = '#C9CDE3'; x.fillText('By @' + who.handle, 72, y); y += 40; }
-      // The first three spots, as a numbered list.
-      y += 56; sp.slice(0, 3).forEach((p, i) => { const bw = W - 144, bh = 118; x.save(); rr(72, y, bw, bh, 34); x.clip(); if ('filter' in x) { x.filter = 'blur(18px)'; x.drawImage(c, 0, 0); x.filter = 'none'; } let gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,.07)'); x.fillStyle = gr; x.fillRect(72, y, bw, bh); gr = x.createRadialGradient(72 + bw * .2, y, 0, 72 + bw * .2, y, bw * .6); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(72, y, bw, bh); x.restore(); gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.28)'); x.strokeStyle = gr; x.lineWidth = 2.5; rr(73, y + 1, bw - 2, bh - 2, 33); x.stroke();
-        x.fillStyle = '#FFC425'; x.beginPath(); x.arc(136, y + 59, 30, 0, Math.PI * 2); x.fill(); x.fillStyle = '#10183F'; x.font = F(800, 34); x.textAlign = 'center'; x.fillText(String(i + 1), 136, y + 71); x.textAlign = 'left';
-        x.fillStyle = '#FFFFFF'; x.font = F(700, 40); x.fillText(p.name || '', 192, y + 56, W - 144 - 160); x.fillStyle = '#A3A9C6'; x.font = F(600, 30); x.fillText(p.area || '', 192, y + 96, W - 144 - 160); y += 136; });
-      if (n > 3) { x.fillStyle = '#C9CDE3'; x.font = F(600, 34); x.fillText('+ ' + (n - 3) + ' more on Spotted In', 72, y + 34); }
-      // Price and where to get it.
-      const pr = guidePrice(g); x.font = F(800, 44); const pw = x.measureText(pr).width + 72;
-      x.fillStyle = g.price_cents ? '#FFC425' : '#1E9E5A'; rr(72, 1724, pw, 96, 48); x.fill(); x.fillStyle = g.price_cents ? '#10183F' : '#FFFFFF'; x.fillText(pr, 108, 1787);
-      x.fillStyle = '#FFFFFF'; x.font = F(700, 38); x.textAlign = 'right'; x.fillText('Get it on Spotted In', W - 72, 1768); x.fillStyle = '#A3A9C6'; x.font = F(600, 30); x.fillText(SITE().replace(/^https?:\/\//, ''), W - 72, 1808); x.textAlign = 'left';
+      let y = 620; const tag = 'GUIDE · ' + n + ' SPOT' + (n === 1 ? '' : 'S') + (g.days > 1 ? ' · ' + g.days + ' DAYS' : '');
+      x.font = F(800, 26); if ('letterSpacing' in x) x.letterSpacing = '3px'; const tw = x.measureText(tag).width + 46;
+      x.fillStyle = '#FFC425'; rr(M, y, tw, 52, 26); x.fill(); x.fillStyle = '#10183F'; x.fillText(tag, M + 23, y + 36); if ('letterSpacing' in x) x.letterSpacing = '0px';
+      y += 168; const tl = wrap(g.title || 'A Spotted In Guide', CW, 70, 800).slice(0, 3); x.fillStyle = '#FFFFFF'; tl.forEach(l => { x.fillText(l, M, y); y += 82; });
+      if (who.handle) { y += 2; x.font = F(600, 30); x.fillStyle = '#C9CDE3'; x.fillText('By @' + who.handle, M, y); y += 38; }
+      // The first three spots, as a numbered list of glass rows.
+      y += 50; sp.slice(0, 3).forEach((p, i) => { const bh = 104; x.save(); rr(M, y, CW, bh, 30); x.clip(); if ('filter' in x) { x.filter = 'blur(18px)'; x.drawImage(c, 0, 0); x.filter = 'none'; } let gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,.07)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); gr = x.createRadialGradient(M + CW * .2, y, 0, M + CW * .2, y, CW * .6); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); x.restore(); gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.28)'); x.strokeStyle = gr; x.lineWidth = 2.5; rr(M + 1, y + 1, CW - 2, bh - 2, 29); x.stroke();
+        x.fillStyle = '#FFC425'; x.beginPath(); x.arc(M + 56, y + 52, 27, 0, Math.PI * 2); x.fill(); x.fillStyle = '#10183F'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(String(i + 1), M + 56, y + 63); x.textAlign = 'left';
+        x.fillStyle = '#FFFFFF'; x.font = F(700, 36); x.fillText(p.name || '', M + 106, y + 49, CW - 130); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(p.area || '', M + 106, y + 84, CW - 130); y += 118; });
+      if (n > 3) { x.fillStyle = '#C9CDE3'; x.font = F(600, 30); x.fillText('+ ' + (n - 3) + ' more on Spotted In', M, y + 32); }
+      // Price and where to get it, above the reply bar.
+      const pr = guidePrice(g); x.font = F(800, 40); const pw = x.measureText(pr).width + 64, py = BOT - 88;
+      x.fillStyle = g.price_cents ? '#FFC425' : '#1E9E5A'; rr(M, py, pw, 88, 44); x.fill(); x.fillStyle = g.price_cents ? '#10183F' : '#FFFFFF'; x.fillText(pr, M + 32, py + 58);
+      x.fillStyle = '#FFFFFF'; x.font = F(700, 34); x.textAlign = 'right'; x.fillText('Get it on Spotted In', W - M, py + 40); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(SITE().replace(/^https?:\/\//, ''), W - M, py + 76); x.textAlign = 'left';
       return new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (e) { res(null); } }); }); },
   async guideReport(g, reason) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign in to report a guide.'); return; }
     await k.c.from('nyc_guide_reports').insert({ guide_id: g.id, reason: reason || '' });
