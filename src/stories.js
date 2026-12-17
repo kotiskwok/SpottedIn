@@ -300,7 +300,7 @@ Object.assign(Component.prototype, {
 // friend snapshot as badges: [{ k, t }]. Badges you already had before this existed start at 0 (never posted).
 const BADGE_AT = 'nycList.badgeAt.';
 const BADGE_ART = { first: 'touched-grass', hood: 'side-quests', plan: 'group-chat-planner', main: 'that-girl', hungry: 'hungry-girls', bougie: 'lowkey-bougie', bean: 'caffeineholic', matcha: 'addicted-to-matcha', budget: 'budget-baddie' };
-const BADGE_LOOK = 'rays';
+const BADGE_LOOK = 'paper';
 const BADGE_LOOKS = {
   rays: { tagBg: '#FFC425', tagInk: '#10183F', ink: '#FFFFFF', sub: '#C9CDE3', pill: 'rgba(255,255,255,.14)', pillInk: '#FFFFFF', shadow: 'rgba(0,0,0,.4)' },
   // The app's look: light grey squared paper, navy type, a yellow marker swipe under the name.
