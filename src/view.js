@@ -48,6 +48,8 @@ const darkVal = (k, v) => {
     if (/^rgba\(16,\s*24,\s*63,[\d.\s]+\)$/.test(v)) return v.replace(rgbaRe, (m, r, g, b, a) => `rgba(255,255,255,${Math.min(.16, +a * 1.1)})`);
     return v.replace(rgbaRe, (m, r, g, b, a) => +r >= 235 && +g >= 235 && +b >= 220 ? `rgba(30,37,76,${Math.min(.92, +a + .08)})` : m).replace(/#fff\b/gi, 'rgba(30,37,76,.9)');
   }
+  // The squared-paper grid: navy lines turn into faint white lines on the dark background.
+  if (k === 'backgroundImage' && /^linear-gradient/.test(v)) return v.replace(rgbaRe, (m, r, g, b, a) => r === '16' && g === '24' && b === '63' ? `rgba(255,255,255,${Math.min(.06, +a * 1.25).toFixed(3)})` : m);
   if (k.startsWith('border') && !/radius/i.test(k)) return v.replace(rgbaRe, (m, r, g, b, a) => r === '255' && g === '255' && b === '255' ? `rgba(255,255,255,${Math.min(.16, +a)})`
     : r === '16' && g === '24' && b === '63' ? `rgba(255,255,255,${Math.min(.22, +a * 1.2)})` : m).replace(/#ffffff\b|#fff\b/gi, 'rgba(255,255,255,.16)');
   if (k === 'boxShadow') return v.replace(rgbaRe, (m, r, g, b, a) => r === '255' && g === '255' && b === '255' ? `rgba(255,255,255,${(+a * .14).toFixed(3)})`
@@ -85,6 +87,9 @@ const S = str => {
   });
   // Glass look: plain white surfaces turn frosted. Use #FFFFFF where solid white is needed (e.g. on a colored button).
   if (o.background === '#fff') o.background = 'rgba(255,255,255,.66)';
+  // A plain color plus a pattern (the squared-paper grid): use backgroundColor, so a re-render (light ↔ dark)
+  // never resets the pattern's size through the background shorthand.
+  if (o.backgroundImage && o.background && !/gradient|url\(/.test(o.background)) { o.backgroundColor = o.background; delete o.background; }
   island(o);
   if (THEME.dark) { const bg = String(o.background || o.backgroundColor || '').trim();
     // Text sitting on a colored fill (a yellow pill, a list's color card) keeps its own color.
@@ -463,7 +468,7 @@ function ExploreScreen(v) {
     </div>`;
   const pill = (label, onClick, dark) => html`<button onClick=${onClick} style=${S(`height:44px;padding:0 18px;border-radius:999px;border:${dark ? '0' : '1.5px solid rgba(16,24,63,.14)'};background:${dark ? '#10183F' : 'rgba(255,255,255,.7)'};color:${dark ? '#fff' : '#10183F'};font-weight:800;font-size:14px;cursor:pointer`)}>${label}</button>`;
   return html`
-  <div data-screen-label="Explore" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 52}px;display:${v.exDisplay}`)}>
+  <div data-screen-label="Explore" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 52}px;display:${v.exDisplay};background:#F7F7F8;${GRID}`)}>
     ${FeedScreen(v, endCard, pill)}
     <div style=${S(`position:absolute;inset:0;display:${v.exResDisplay};flex-direction:column`)}>
       <div class="lg" style=${S(`flex:none;margin:${T(52)} 16px 0;${GL};border-radius:28px;padding:12px;display:flex;flex-direction:column;gap:10px;z-index:5`)}>
@@ -1077,7 +1082,7 @@ function ListsScreen(v) {
   <div data-screen-label="Lists" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.listsDisplay}`)}>
     <div ref=${v.tripMapRef} style=${S(`position:absolute;inset:0;z-index:0;isolation:isolate;visibility:${mapOn ? 'visible' : 'hidden'}`)}></div>
     ${v.listsIndex ? html`
-    <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(36)};display:flex;flex-direction:column;gap:12px`)}>
+    <div class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(82)} 16px ${B(36)};display:flex;flex-direction:column;gap:12px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px')}>
         <h1 style=${S('margin:0;min-width:0;font-size:38px;line-height:1.02;letter-spacing:-1.5px;color:#10183F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><span style=${S('font-weight:900;font-style:italic')}>${v.listsTitle ? v.listsTitle + (/s$/i.test(v.listsTitle) ? '’' : '’s') : 'My'}</span> <span style=${S('font-weight:200')}>Lists</span></h1>
         ${v.listsSignedIn && !v.listsMissing && html`<button onClick=${v.openNewTrip} aria-label="New List" style=${S('flex:none;height:44px;padding:0 16px 0 12px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:650;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:none')}>${Ico('M12 5v14M5 12h14', 18, '#FFFFFF', 2.6)}New List</button>`}
@@ -3188,7 +3193,7 @@ function Tour(v) {
   const bullet = (s, k, px) => html`<span aria-hidden="true" style=${S(`width:${px}px;height:${px}px;flex:none;border-radius:50%;background:${s.col};color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:${Math.round(px * .5)}px;font-weight:900;line-height:1`)}>${k + 1}</span>`;
   return html`
   <div data-screen-label="How To" role="dialog" aria-modal="true" aria-label="How To Use Spotted In" class="noscroll" onPointerDown=${down} onPointerUp=${up}
-    style=${S(`position:absolute;inset:0;z-index:1270;background:#FFF3DF;overflow-y:auto;padding:${T(52)} 16px ${B(24)};display:flex;flex-direction:column;gap:14px;color:#10183F;touch-action:pan-y`)}>
+    style=${S(`position:absolute;inset:0;z-index:1270;background:#FFF3DF;${GRID};background-attachment:local;overflow-y:auto;padding:${T(52)} 16px ${B(24)};display:flex;flex-direction:column;gap:14px;color:#10183F;touch-action:pan-y`)}>
     <div style=${S('width:100%;max-width:520px;margin:0 auto;flex:1 0 auto;display:flex;flex-direction:column;gap:14px')}>
       <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
         <div style=${S('display:flex;flex-direction:column;gap:4px;min-width:0')}>

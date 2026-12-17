@@ -300,6 +300,26 @@ Object.assign(Component.prototype, {
 // friend snapshot as badges: [{ k, t }]. Badges you already had before this existed start at 0 (never posted).
 const BADGE_AT = 'nycList.badgeAt.';
 const BADGE_ART = { first: 'touched-grass', hood: 'side-quests', plan: 'group-chat-planner', main: 'that-girl', hungry: 'hungry-girls', bougie: 'lowkey-bougie', bean: 'caffeineholic', matcha: 'addicted-to-matcha', budget: 'budget-baddie' };
+const BADGE_LOOK = 'rays';
+const BADGE_LOOKS = {
+  rays: { tagBg: '#FFC425', tagInk: '#10183F', ink: '#FFFFFF', sub: '#C9CDE3', pill: 'rgba(255,255,255,.14)', pillInk: '#FFFFFF', shadow: 'rgba(0,0,0,.4)' },
+  // The app's look: light grey squared paper, navy type, a yellow marker swipe under the name.
+  paper: { tagBg: '#10183F', tagInk: '#FFC425', ink: '#10183F', sub: '#4A5275', pill: '#10183F', pillInk: '#FFFFFF', shadow: 'rgba(16,24,63,.22)',
+    bg: (g, W, H) => { g.fillStyle = '#F7F7F8'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(16,24,63,.07)';
+      for (let x = 0; x <= W; x += 54) g.fillRect(x, 0, 2, H); for (let y = 0; y <= H; y += 54) g.fillRect(0, y, W, 2);
+      const v = g.createRadialGradient(W / 2, 860, 60, W / 2, 860, 640); v.addColorStop(0, 'rgba(255,196,37,.28)'); v.addColorStop(1, 'rgba(255,196,37,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H); },
+    under: (g, W) => { g.save(); g.fillStyle = 'rgba(255,196,37,.75)'; g.translate(W / 2, 1486); g.rotate(-0.015); rrect(g, -340, -16, 680, 40, 20); g.fill(); g.restore(); } },
+  // Liquid glass at night: dark, soft yellow, blue and pink glow, and a frosted card behind the name.
+  glass: { tagBg: 'rgba(255,255,255,.14)', tagInk: '#FFC425', ink: '#FFFFFF', sub: '#C9CDE3', pill: 'rgba(255,255,255,.14)', pillInk: '#FFFFFF', shadow: 'rgba(0,0,0,.55)',
+    bg: (g, W, H) => { g.fillStyle = '#0B0E1A'; g.fillRect(0, 0, W, H);
+      [[200, 420, 620, 'rgba(255,196,37,.42)'], [960, 1000, 640, 'rgba(91,124,255,.45)'], [180, 1620, 600, 'rgba(255,120,170,.32)']].forEach(([x, y, r, col]) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(11,14,26,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); });
+      g.fillStyle = 'rgba(255,255,255,.09)'; rrect(g, 90, 1310, W - 180, 330, 56); g.fill(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.stroke(); } },
+  // A loud poster: Spotted In yellow, huge navy NEW BADGE behind the sticker.
+  poster: { tagBg: '#10183F', tagInk: '#FFFFFF', ink: '#10183F', sub: 'rgba(16,24,63,.72)', pill: '#10183F', pillInk: '#FFFFFF', shadow: 'rgba(16,24,63,.35)',
+    bg: (g, W, H, cy) => { g.fillStyle = '#FFC425'; g.fillRect(0, 0, W, H);
+      g.save(); g.translate(W / 2, cy); g.fillStyle = '#10183F'; g.beginPath(); for (let i = 0; i < 48; i++) { const r = i % 2 ? 410 : 470, t = i * Math.PI / 24; g.lineTo(Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,196,37,.5)'; g.lineWidth = 4; g.setLineDash([14, 14]); g.beginPath(); g.arc(0, 0, 375, 0, Math.PI * 2); g.stroke(); g.restore(); } }
+};
 const BADGE_INFO = (() => { const m = {}; frBadgeRules([], [], 0, 0, {}).forEach(([, b]) => { m[b.key] = { key: b.key, label: b.label, rule: b.rule, top: b.top, bot: b.bot }; }); return m; })();
 Object.assign(Component.prototype, {
   badgeAtGet() { const me = window.NYCLists && NYCLists.uid(); if (!me) return null; try { const v = localStorage.getItem(BADGE_AT + me); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
@@ -319,36 +339,41 @@ Object.assign(Component.prototype, {
   // A 1080×1920 story-size picture (fits Instagram, TikTok and Snapchat stories): a big tilted sticker on Spotted In blue
   // with rays and sparkles, "Kotis just earned", the badge name and the app's name. Everything sits inside the
   // area that story apps don't cover (roughly 250px top, 340px bottom).
-  badgeImage(key) { const b = BADGE_INFO[key], W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  // look: 'rays' (Spotted In blue with rays), 'paper' (the app's squared paper), 'glass' (dark with colored glow and a
+  // glass card) or 'poster' (bold yellow). BADGE_LOOK picks the one people share.
+  badgeImage(key, look) { look = look || BADGE_LOOK; const b = BADGE_INFO[key], W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     const Y = window.NYCSync || {}, who = ((Y.displayName && Y.displayName()) || '').trim().split(/\s+/)[0];
+    const L = BADGE_LOOKS[look] || BADGE_LOOKS.rays, cy = 860;
+    if (look !== 'rays') { L.bg(g, W, H, cy); } else {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2449D6'); bg.addColorStop(.55, '#1B3DB8'); bg.addColorStop(1, '#0E1640'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const cy = 860; g.save(); g.translate(W / 2, cy); g.fillStyle = 'rgba(255,255,255,.07)';   // light rays behind the sticker
+    g.save(); g.translate(W / 2, cy); g.fillStyle = 'rgba(255,255,255,.07)';   // light rays behind the sticker
     for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -1400); g.lineTo(90, -1400); g.closePath(); g.fill(); } g.restore();
     const glow = g.createRadialGradient(W / 2, cy, 40, W / 2, cy, 620); glow.addColorStop(0, 'rgba(255,196,37,.45)'); glow.addColorStop(1, 'rgba(255,196,37,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
     const spark = (x, y, r, col) => { g.save(); g.translate(x, y); g.fillStyle = col; g.beginPath(); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.quadraticCurveTo(r * .18, -r * .18, 0, -r); g.quadraticCurveTo(-r * .18, -r * .18, 0, 0); } g.fill(); g.restore(); };
-    [[170, 470, 54, '#FFC425'], [905, 420, 38, '#FFFFFF'], [960, 1190, 58, '#FFC425'], [120, 1230, 34, '#FFFFFF'], [820, 1300, 26, '#FFFFFF'], [250, 1340, 22, '#FFC425']].forEach(a => spark(...a));
+    [[170, 470, 54, '#FFC425'], [905, 420, 38, '#FFFFFF'], [960, 1190, 58, '#FFC425'], [120, 1230, 34, '#FFFFFF'], [820, 1300, 26, '#FFFFFF'], [250, 1340, 22, '#FFC425']].forEach(a => spark(...a)); }
     const text = (t, y, px, w, col, sp) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if ('letterSpacing' in g) g.letterSpacing = (sp || 0) + 'px'; g.fillText(t, W / 2 + (sp > 0 ? sp / 2 : 0), y, W - 120); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
     const finish = () => {
       g.font = '800 40px Inter, system-ui, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; const tag = 'NEW BADGE UNLOCKED', tw = g.measureText(tag).width + 80;   // yellow tag
-      g.fillStyle = '#FFC425'; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, '#10183F', 6);
-      if (who) text(who + ' just earned', 1400, 52, 700, '#D5DBF5');
-      text(b.label, 1500, b.label.length > 14 ? 78 : 92, 800, '#FFFFFF', -1); text(b.rule, 1572, 40, 600, '#C9CDE3');
+      g.fillStyle = L.tagBg; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, L.tagInk, 6);
+      if (L.under) L.under(g, W);
+      if (who) text(who + ' just earned', 1400, 52, 700, L.sub);
+      text(b.label, 1500, b.label.length > 14 ? 78 : 92, 800, L.ink, -1); text(b.rule, 1572, 40, 600, L.sub);
       // App pill: the Spotted In app icon and name, centered.
       g.font = '800 44px Inter, system-ui, sans-serif'; const nw = g.measureText('Spotted In').width, pw = 64 + 20 + nw + 64, px = W / 2 - pw / 2;
-      g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, px, 1660, pw, 96, 48); g.fill();
-      const done = () => { g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.fillText('Spotted In', px + 48 + 64 + 18, 1724);
+      g.fillStyle = L.pill; rrect(g, px, 1660, pw, 96, 48); g.fill();
+      const done = () => { g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = L.pillInk; g.fillText('Spotted In', px + 48 + 64 + 18, 1724);
         return new Promise(res => c.toBlob(res, 'image/png')); };
       return new Promise(res => { const ic = new Image(); ic.onload = () => { g.save(); rrect(g, px + 30, 1676, 64, 64, 16); g.clip(); g.drawImage(ic, px + 30, 1676, 64, 64); g.restore(); res(done()); };
         ic.onerror = () => { g.fillStyle = '#FFC425'; g.beginPath(); g.arc(px + 62, 1708, 30, 0, Math.PI * 2); g.fill(); res(done()); }; ic.src = '/icons/icon-192.png'; }); };
     const art = BADGE_ART[key], svgEl = !art && document.querySelector('svg[role="img"][aria-label="' + (b.label || '').replace(/"/g, '') + '"]');
     if (!art && svgEl) return new Promise(res => { const cl = svgEl.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', '960'); cl.setAttribute('height', '720'); cl.removeAttribute('style');
         const im = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: 'image/svg+xml' }));
-        im.onload = () => { g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -480, -360, 960, 720); g.restore(); URL.revokeObjectURL(url); res(finish()); };
+        im.onload = () => { g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = L.shadow; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -480, -360, 960, 720); g.restore(); URL.revokeObjectURL(url); res(finish()); };
         im.onerror = () => { URL.revokeObjectURL(url); res(finish()); }; im.src = url; });
-    if (!art) { g.save(); g.translate(W / 2, cy); g.rotate(-0.07); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.fillStyle = '#FFFFFF'; g.fillRect(-440, -220, 880, 440); g.shadowBlur = 0; g.shadowOffsetY = 0;
+    if (!art) { g.save(); g.translate(W / 2, cy); g.rotate(-0.07); g.shadowColor = L.shadow; g.shadowBlur = 50; g.shadowOffsetY = 24; g.fillStyle = '#FFFFFF'; g.fillRect(-440, -220, 880, 440); g.shadowBlur = 0; g.shadowOffsetY = 0;
       g.fillStyle = '#EDECE8'; g.fillRect(-420, -200, 840, 400); g.fillStyle = '#1A1A1A'; g.textAlign = 'center'; g.font = '800 84px Inter, sans-serif'; g.fillText(b.top || '', 0, -40, 780); g.font = '900 124px Inter, sans-serif'; g.fillText(b.bot || '', 0, 100, 780); g.restore(); return finish(); }
     return new Promise(res => { const im = new Image(); im.onload = () => { let w = 940, h = w * im.naturalHeight / im.naturalWidth; if (h > 820) { w *= 820 / h; h = 820; }
-        g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); res(finish()); };
+        g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = L.shadow; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); res(finish()); };
       im.onerror = () => res(finish()); im.src = '/img/badges/' + art + '.webp'; }); },
   async badgeShare(key) { const b = BADGE_INFO[key]; if (!b) return; this.setState({ badgeBusy: true });
     const text = 'I just earned the ' + b.label + ' badge on Spotted In! ' + SITE();
