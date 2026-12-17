@@ -176,7 +176,7 @@ grant execute on function public.nyc_guide_report_count(uuid), public.nyc_guide_
 
 alter table public.nyc_guides drop constraint if exists nyc_guides_price_cents_check;
 alter table public.nyc_guides add constraint nyc_guides_price_cents_check
-  check (price_cents in (0, 99, 199, 299, 399, 499, 599, 699, 799, 899, 999, 1499, 1999));
+  check (price_cents = 0 or (price_cents between 99 and 4999 and price_cents % 100 = 99));
 alter table public.nyc_guides add column if not exists spot_count integer generated always as (jsonb_array_length(spots)) stored;
 
 alter table public.nyc_creators add column if not exists stripe_account text not null default '';

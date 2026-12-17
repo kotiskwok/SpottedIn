@@ -10,7 +10,7 @@ const GUIDE_LINK = 'nycList.guideLink';
 // Spots aren't read with the guide: nyc_guide_spots() hands them back, cut to a preview for a paid guide you haven't got.
 const GUIDE_COLS = 'id,owner,title,intro,city,cover,days,price_cents,status,created_at,updated_at,spot_count';
 // The store prices a creator can pick (each is a store product "guide_<cents>"; keep in step with guides.sql).
-const GUIDE_PRICES = [99, 199, 299, 399, 499, 599, 699, 799, 899, 999, 1499, 1999];
+const GUIDE_PRICES = Array.from({ length: 50 }, (_, i) => i * 100 + 99); // $0.99 … $49.99, one store product each (guide_100 … guide_5000)
 const GUIDE_CLAIMS = 'nycList.guideClaims';
 const gMoney = c => '$' + ((c || 0) / 100).toFixed(2);
 const gNum = g => g && g.spot_count != null ? g.spot_count : guideSpots(g).length;
@@ -226,7 +226,8 @@ Object.assign(Component.prototype, {
       const payOn = !!(pay && pay.paid), ready = !!(pay && pay.stripe && pay.stripe.ready), cut = (pay && pay.share || .75) * (1 - (pay && pay.fee != null ? pay.fee : .15));
       out.guideEd = { ...e, editing: !!e.id, n: e.spots.length,
         payOn, payReady: ready, paid: e.price > 0, priceLabel: gMoney(e.price), youGet: e.price ? 'You get about ' + gMoney(Math.round(e.price * cut)) + ' a sale' : '',
-        prices: GUIDE_PRICES.map(c => ({ key: c, label: gMoney(c), on: e.price === c, pick: () => this.gEd({ price: c }) })),
+        priceDown: e.price > GUIDE_PRICES[0] ? () => this.gEd(st => ({ price: GUIDE_PRICES[Math.max(0, GUIDE_PRICES.indexOf(st.price) - 1)] })) : null,
+        priceUp: e.price < GUIDE_PRICES[GUIDE_PRICES.length - 1] ? () => this.gEd(st => ({ price: GUIDE_PRICES[Math.min(GUIDE_PRICES.length - 1, GUIDE_PRICES.indexOf(st.price) + 1)] })) : null,
         setFree: () => this.gEd({ price: 0 }), setPaid: () => { if (!payOn) return; if (!ready) { this.toast('Set up payouts first, from Plans → Guides.'); return; } this.gEd(st => ({ price: st.price || 499 })); },
         spots: e.spots.map((p, i) => ({ ...p, key: p.id + i, n: i + 1, photo: p.photo || placeImg(p), tipOpen: e.tipFor === i,
           up: i > 0 ? () => this.gEd(st => { const a = st.spots.slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; return { spots: a }; }) : null,
