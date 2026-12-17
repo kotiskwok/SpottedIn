@@ -66,7 +66,7 @@ Object.assign(Component.prototype, {
     if (this.state.guideBuying) return;
     this.setState({ guideBuying: g.id });
     try {
-      const prod = await NYCPlus.guideProduct(k.u.id, 'guide_' + g.price_cents);
+      const prod = await NYCPlus.guideProduct(k.u.id, 'guide_' + (g.price_cents + 1));
       if (!prod) { this.toast('This guide can’t be bought yet. Try again soon.'); return; }
       let tx = '';
       try { tx = await NYCPlus.buyGuide(k.u.id, prod); } catch (e) { if (!(e && (e.userCancelled || /cancel/i.test(e.message || e.code || '')))) this.toast('The purchase didn’t go through.'); return; }

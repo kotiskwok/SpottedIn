@@ -571,7 +571,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
 
 ### Paid Creator Guides
-- Buying: `NYCPlus.guideProduct/buyGuide` (src/plus.js) buy the consumable store product `guide_<cents>`; then `/api/guides` `claim` checks the purchase with RevenueCat, records it in `nyc_guide_sales` and adds the guide to `nyc_guide_saves`. A claim that fails is kept in localStorage (`nycList.guideClaims`) and retried.
+- Buying: `NYCPlus.guideProduct/buyGuide` (src/plus.js) buy the consumable store product `guide_<cents + 1>` ($4.99 is `guide_500`; Apple never reuses ids, and the first `guide_499` set was deleted); then `/api/guides` `claim` checks the purchase with RevenueCat, records it in `nyc_guide_sales` and adds the guide to `nyc_guide_saves`. A claim that fails is kept in localStorage (`nycList.guideClaims`) and retried.
 - Prices: `GUIDE_PRICES` in src/guides.js and the check in supabase/guides.sql (99…1999 cents). Each needs a consumable product in App Store Connect and Google Play, added to RevenueCat.
 - Spots of a paid guide are only readable through `nyc_guide_spots()` (first 3 for people who haven't bought it).
 - Payouts: creators connect Stripe Express from Plans → Guides. A Vercel cron on the 15th builds a draft (sales from before the 1st of last month, $10 minimum); the admin (GUIDES_ADMIN) sends it from Plans → Guides → Creator Payouts after adding funds to the Stripe balance.

@@ -164,7 +164,7 @@ grant execute on function public.nyc_guide_report_count(uuid), public.nyc_guide_
   public.nyc_creator_follower_count(uuid), public.nyc_is_creator(uuid), public.nyc_guide_hidden_for_me(uuid, uuid) to anon, authenticated;
 
 -- ── Paid guides (Jan 1, 2027) ──────────────────────────────────────────────────────────────────────────────────────
--- Buyers pay with an in-app purchase: one consumable store product per price ("guide_499" = $4.99), set up in App Store
+-- Buyers pay with an in-app purchase: one consumable store product per price ("guide_500" = $4.99; the id is the price plus one cent), set up in App Store
 -- Connect, Google Play Console and RevenueCat. /api/guides checks each purchase with RevenueCat, then records it here
 -- and unlocks the guide. Creators get 75% of what Spotted In receives, paid monthly on the 15th (through Stripe Connect)
 -- for sales from two months before, once they're owed $10 or more. Kotis approves each month's payouts in the app.

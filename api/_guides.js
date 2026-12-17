@@ -67,7 +67,9 @@ async function rcPurchases(userId) {
   return (((await r.json()) || {}).subscriber || {}).non_subscriptions || {};
 }
 
-const productOf = cents => 'guide_' + cents;
+// Store products are named by the whole dollar just above the price: $4.99 is guide_500 (the first set, guide_499 and so on,
+// was deleted in App Store Connect and Apple never lets a product id be used again).
+const productOf = cents => 'guide_' + (cents + 1);
 const isUuid = s => /^[0-9a-f-]{36}$/i.test(String(s || ''));
 // The 15th of the month after next: when a sale from this month is paid.
 const payDate = t => { const d = new Date(t); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 2, 15)).toISOString().slice(0, 10); };
