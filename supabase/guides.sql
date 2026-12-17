@@ -164,7 +164,7 @@ grant execute on function public.nyc_guide_report_count(uuid), public.nyc_guide_
   public.nyc_creator_follower_count(uuid), public.nyc_is_creator(uuid), public.nyc_guide_hidden_for_me(uuid, uuid) to anon, authenticated;
 
 -- ── Paid guides (Jan 1, 2027) ──────────────────────────────────────────────────────────────────────────────────────
--- Buyers pay with an in-app purchase: one consumable store product per price ("guide_500" = $5), set up in App Store
+-- Buyers pay with an in-app purchase: one consumable store product per price ("guide_499" = $4.99), set up in App Store
 -- Connect, Google Play Console and RevenueCat. /api/guides checks each purchase with RevenueCat, then records it here
 -- and unlocks the guide. Creators get 75% of what Spotted In receives, paid monthly on the 15th (through Stripe Connect)
 -- for sales from two months before, once they're owed $10 or more. Kotis approves each month's payouts in the app.
@@ -176,7 +176,7 @@ grant execute on function public.nyc_guide_report_count(uuid), public.nyc_guide_
 
 alter table public.nyc_guides drop constraint if exists nyc_guides_price_cents_check;
 alter table public.nyc_guides add constraint nyc_guides_price_cents_check
-  check (price_cents in (0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000));
+  check (price_cents in (0, 99, 199, 299, 399, 499, 599, 699, 799, 899, 999, 1499, 1999));
 alter table public.nyc_guides add column if not exists spot_count integer generated always as (jsonb_array_length(spots)) stored;
 
 alter table public.nyc_creators add column if not exists stripe_account text not null default '';
