@@ -1963,6 +1963,20 @@ const gdSheet = (close, label, body) => html`<div onClick=${close} style=${S('po
     <span aria-hidden="true" style=${S('align-self:center;width:38px;height:5px;border-radius:999px;background:#D9DCE6')}></span>${body}</div>`;
 const gdBtn = (label, onClick, kind) => html`<button onClick=${onClick} style=${S(`height:48px;border-radius:999px;border:${kind === 'line' ? '1px solid rgba(16,24,63,.14)' : '0'};background:${kind === 'line' ? '#FFFFFF' : kind === 'red' ? '#FBE6E6' : kind === 'plain' ? 'transparent' : '#1B3DB8'};color:${kind === 'red' ? '#C22A2A' : kind === 'line' || kind === 'plain' ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:0 18px`)}>${label}</button>`;
 
+// Creator payouts, only for Kotis (GUIDES_ADMIN): the month's draft from the 15th, Stripe's balance, and Send.
+function GuideAdmin(a) {
+  return html`<div style=${S('margin-top:10px;border-radius:20px;background:#FFFFFF;border:1.5px solid rgba(27,61,184,.25);padding:14px;display:flex;flex-direction:column;gap:8px')}>
+    <div style=${S('display:flex;justify-content:space-between;align-items:baseline')}><span style=${S('font-size:16px;font-weight:700')}>Creator Payouts</span><span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>Only you see this</span></div>
+    <span style=${S('font-size:13px;font-weight:500;color:#5A6285')}>Stripe balance ${a.balance}${a.last ? ' · Last sent ' + a.last : ''}</span>
+    ${a.draft ? html`<span style=${S('font-size:14px;font-weight:700')}>${a.draft.total} for ${a.draft.date}</span>
+      ${a.draft.empty ? html`<span style=${S('font-size:13px;color:#5A6285')}>No creator is owed $10 or more this month.</span>` : a.draft.items.map(i => html`<div key=${i.key} style=${S('display:flex;justify-content:space-between;font-size:13.5px;font-weight:600')}><span>${i.who}</span><span style=${S(i.status === 'sent' ? 'color:#1E9E5A' : i.status === 'failed' ? 'color:#C22A2A' : '')}>${i.amount}${i.status === 'sent' ? ' · Sent' : i.status === 'failed' ? ' · Failed' : ''}</span></div>`)}
+      ${a.short && html`<span style=${S('font-size:12.5px;font-weight:600;color:#C22A2A;line-height:1.4')}>Add money to your Stripe balance first: Stripe → Balances → Add funds.</span>`}
+      ${!a.draft.empty && (a.ask ? html`<div style=${S('display:flex;gap:8px')}>${gdBtn('Cancel', a.cancel, 'line')}<button onClick=${a.send} disabled=${a.busy} style=${S('flex:1;height:48px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>${a.busy ? 'Sending…' : 'Send ' + a.draft.total}</button></div>`
+        : gdBtn('Send Payouts', a.askSend))}` : html`<span style=${S('font-size:13px;color:#5A6285')}>The next draft appears on the 15th.</span>`}
+    <button onClick=${a.build} disabled=${a.busy} style=${S('align-self:flex-start;border:0;background:none;padding:0;font-family:inherit;font-size:12.5px;font-weight:700;color:#1B3DB8;cursor:pointer')}>${a.busy ? 'Working…' : 'Rebuild Draft Now'}</button>
+  </div>`;
+}
+
 // Plans → Guides (Guide D): your creator card, the guides you made, the ones you got, and new guides to try.
 function GuidesScreen(v) {
   const c = v.guideCreator, st = v.guideStats;
@@ -1976,7 +1990,13 @@ function GuidesScreen(v) {
           <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr))')}>
             <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px')}>${st.guides}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Published</span></div>
             <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px')}>${st.spots}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Spots</span></div>
-            <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px;color:#FFC425')}>Jan 1</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Paid Guides Open</span></div></div></div>`
+            ${v.guidePay && v.guidePay.on ? html`<div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px;color:#FFC425')}>${v.guidePay.owed}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>${v.guidePay.next ? 'Paid ' + v.guidePay.next : 'Earned'}</span></div>`
+              : html`<div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px;color:#FFC425')}>Jan 1</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Paid Guides Open</span></div>`}</div>
+          ${v.guidePay && v.guidePay.on && html`<div style=${S('display:flex;align-items:center;gap:10px;margin-top:2px')}>
+            ${v.guidePay.ready ? html`<span style=${S('flex:1;font-size:12.5px;font-weight:500;color:#C9CDE3')}>${v.guidePay.sales} sale${v.guidePay.sales === 1 ? '' : 's'} · ${v.guidePay.paidOut} paid to you</span>
+              <button onClick=${v.guidePay.dash} style=${S('height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer')}>Payouts</button>`
+            : html`<span style=${S('flex:1;font-size:12.5px;font-weight:500;color:#C9CDE3;line-height:1.35')}>To sell guides, tell Stripe where to send your money.</span>
+              <button onClick=${v.guidePay.start} disabled=${v.guidePay.busy} style=${S('height:34px;padding:0 14px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;flex:none')}>${v.guidePay.busy ? 'Opening…' : v.guidePay.started ? 'Finish Setup' : 'Set Up Payouts'}</button>`}</div>`}</div>`
         : v.guideSignedIn && v.guideSetup !== 'missing' ? html`<div style=${S('border-radius:20px;background:#10183F;color:#FFFFFF;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start')}>
           <span style=${S('font-size:17px;font-weight:700')}>${c ? 'You’re On The List' : 'Make Your Own Guides'}</span>
           <span style=${S('font-size:13px;font-weight:500;color:#C9CDE3;line-height:1.4')}>${c ? 'We’re looking at your request. You’ll be able to publish guides once you’re approved.' : 'Share your favorite spots as a guide anyone can follow. Paid guides open Jan 1.'}</span>
@@ -1988,6 +2008,7 @@ function GuidesScreen(v) {
         <div style=${S('display:flex;justify-content:center')}><button onClick=${v.guideAddAllGot} style=${S('height:40px;padding:0 16px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>Add All ${v.guideGotSpots} To My Map</button></div>`}
         ${(v.guideAll || []).length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:6px')}><span style=${S('font-size:16px;font-weight:700')}>Guides To Try</span></div>
         <div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${v.guideAll.map(gdCard)}</div>`}
+        ${v.guideAdmin && GuideAdmin(v.guideAdmin)}
         ${!v.guideSetup && !(v.guideAll || []).length && !v.guideGot.length && !(c && !c.pending) && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New guides from creators will show up here.</span>`}
       </div>
     </div>
@@ -2005,16 +2026,17 @@ function GuidePage(v) {
       ${p.open && p.tip && html`<div style=${S('margin:6px 0 2px;padding:10px 12px;border-radius:14px;background:#FBF3D9;font-size:13.5px;font-weight:500;line-height:1.45;color:#3C4466;white-space:pre-line')}>${p.tip.trim().split(/(?<=[.!?])\s+(?=\S)/).join('\n')}</div>`}</div>`; });
   const menu = g.menu === 'more' ? gdSheet(() => g.setMenu(''), 'Guide Options', html`
       ${gdBtn('Share This Guide', () => { g.setMenu(''); g.share(); }, 'line')}
-      ${g.mine ? html`${gdBtn('Edit Guide', g.edit, 'line')}${gdBtn('Delete Guide', () => g.setMenu('del'), 'red')}` : html`${g.got && gdBtn('Remove From My Guides', () => { g.setMenu(''); g.drop(); }, 'line')}${g.signedIn && gdBtn('Report Guide', () => g.setMenu('report'), 'red')}${g.signedIn && gdBtn('Block ' + g.by, () => g.setMenu('block'), 'red')}`}
+      ${g.mine ? html`${gdBtn('Edit Guide', g.edit, 'line')}${gdBtn('Delete Guide', () => g.setMenu('del'), 'red')}` : html`${g.got && g.free && gdBtn('Remove From My Guides', () => { g.setMenu(''); g.drop(); }, 'line')}${g.signedIn && gdBtn('Report Guide', () => g.setMenu('report'), 'red')}${g.signedIn && gdBtn('Block ' + g.by, () => g.setMenu('block'), 'red')}`}
       ${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`)
     : g.menu === 'report' ? gdSheet(() => g.setMenu(''), 'Report Guide', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0 4px')}>What’s wrong with it?</div>
       ${['Wrong or closed spots', 'Copied from someone else', 'Spam or ads', 'Offensive'].map(r => html`<span key=${r} style=${S('display:contents')}>${gdBtn(r, () => g.report(r), 'line')}</span>`)}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`)
     : g.menu === 'block' ? gdSheet(() => g.setMenu(''), 'Block', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Block ${g.by}?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>You won’t see their guides or stories.</div>${gdBtn('Block', g.block, 'red')}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`)
+    : g.menu === 'app' ? gdSheet(() => g.setMenu(''), 'Get The App', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Get it in the Spotted In app</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center;line-height:1.4')}>Paid guides can be bought in the iPhone and Android apps for now. Buying on the web is coming soon.</div>${gdBtn('OK', () => g.setMenu(''))}`)
     : g.menu === 'del' ? gdSheet(() => g.setMenu(''), 'Delete Guide', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Delete this guide?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>People who got it will lose it too.</div>${gdBtn('Delete Guide', g.del, 'red')}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`) : null;
   const bar = g.mine ? ['Your Guide', g.saves + ' ' + (g.saves === 1 ? 'person got' : 'people got') + ' it', 'Share', g.share]
-    : g.got ? [g.price, 'In your guides', 'Add All To My Map', g.addAll]
+    : g.got ? [g.price, g.free ? 'In your guides' : 'Yours to keep', 'Add All To My Map', g.addAll]
     : g.free ? ['Free', g.spots.length + ' spots' + (g.days > 1 ? ' · ' + g.days + ' days' : ''), 'Get This Guide', g.get]
-    : [g.price, g.locked + ' more spots unlock', 'Get This Guide', g.get];
+    : [g.price, g.locked ? g.locked + ' more spot' + (g.locked === 1 ? '' : 's') + ' unlock' : 'One-time purchase', g.buying ? 'Opening…' : 'Get This Guide', g.get];
   return html`
   <section role="dialog" aria-label=${g.title} style=${S(`position:absolute;inset:0;z-index:1000;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
@@ -2103,8 +2125,13 @@ function GuideEditor(v) {
         <div style=${S('border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
           <div style=${S(rowL)}><span style=${S('flex:1;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14px;font-weight:600')}>Split Into Days</span><span style=${S('font-size:12px;font-weight:500;color:#5A6285')}>Optional, for trips over more than one day</span></span>
             ${small('Fewer Days', e.days > 1 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:34px;text-align:center;font-size:15px')}>${e.days > 1 ? e.days : 'Off'}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>
-          <div style=${S(rowL)}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Price</span><div style=${S('display:flex;padding:3px;border-radius:999px;background:#EAECF2')}><span style=${S('height:30px;padding:0 14px;border-radius:999px;background:#10183F;color:#FFFFFF;font-size:13px;font-weight:700;display:flex;align-items:center')}>Free</span><span style=${S('height:30px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;display:flex;align-items:center;color:#8A8FA8')}>Paid · Jan 1</span></div></div>
-          <div style=${S(rowL + ';border-bottom:0')}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Free Preview</span><span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>All Spots</span></div>
+          <div style=${S(rowL + (e.paid ? ';border-bottom:0' : ''))}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Price</span><div role="radiogroup" aria-label="Price" style=${S('display:flex;padding:3px;border-radius:999px;background:#EAECF2')}>
+            <button role="radio" aria-checked=${!e.paid} onClick=${e.setFree} style=${S(`height:30px;padding:0 14px;border-radius:999px;border:0;background:${!e.paid ? '#10183F' : 'transparent'};color:${!e.paid ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer`)}>Free</button>
+            <button role="radio" aria-checked=${e.paid} aria-disabled=${!e.payOn} onClick=${e.setPaid} style=${S(`height:30px;padding:0 14px;border-radius:999px;border:0;background:${e.paid ? '#10183F' : 'transparent'};color:${e.paid ? '#FFFFFF' : e.payOn ? '#10183F' : '#8A8FA8'};font-family:inherit;font-size:13px;font-weight:${e.paid ? 700 : 600};cursor:${e.payOn ? 'pointer' : 'default'}`)}>${e.payOn ? (e.paid ? e.priceLabel : 'Paid') : 'Paid · Jan 1'}</button></div></div>
+          ${e.paid && html`<div style=${S('padding:0 14px 12px;border-bottom:1px solid rgba(16,24,63,.07);display:flex;flex-direction:column;gap:8px')}>
+            <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -14px;padding:0 14px')}>${e.prices.map(x => html`<button key=${x.key} onClick=${x.pick} aria-pressed=${x.on} style=${S(`flex:none;height:32px;padding:0 12px;border-radius:999px;border:${x.on ? '0' : '1px solid rgba(16,24,63,.12)'};background:${x.on ? '#FFC425' : '#FFFFFF'};color:#10183F;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer`)}>${x.label}</button>`)}</div>
+            <span style=${S('font-size:12.5px;font-weight:600;color:#1E9E5A')}>${e.youGet}, paid monthly.</span></div>`}
+          <div style=${S(rowL + ';border-bottom:0')}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Free Preview</span><span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>${e.paid ? 'First 3 Spots' : 'All Spots'}</span></div>
         </div>
       </div>
     </div>

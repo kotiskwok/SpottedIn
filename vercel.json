@@ -142,5 +142,11 @@
       "source": "/zh/",
       "destination": "/home-zh.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/guides?do=draft",
+      "schedule": "0 14 15 * *"
+    }
   ]
 }

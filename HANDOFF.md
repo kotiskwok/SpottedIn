@@ -569,3 +569,11 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
 - Guides are free for now (`price_cents` is checked = 0). Paid guides (Jan 1, 2027) use one store product per price point; creators get 75%, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum.
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
+
+### Paid Creator Guides
+- Buying: `NYCPlus.guideProduct/buyGuide` (src/plus.js) buy the consumable store product `guide_<cents>`; then `/api/guides` `claim` checks the purchase with RevenueCat, records it in `nyc_guide_sales` and adds the guide to `nyc_guide_saves`. A claim that fails is kept in localStorage (`nycList.guideClaims`) and retried.
+- Prices: `GUIDE_PRICES` in src/guides.js and the check in supabase/guides.sql (99…1999 cents). Each needs a consumable product in App Store Connect and Google Play, added to RevenueCat.
+- Spots of a paid guide are only readable through `nyc_guide_spots()` (first 3 for people who haven't bought it).
+- Payouts: creators connect Stripe Express from Plans → Guides. A Vercel cron on the 15th builds a draft (sales from before the 1st of last month, $10 minimum); the admin (GUIDES_ADMIN) sends it from Plans → Guides → Creator Payouts after adding funds to the Stripe balance.
+- Refunds: RevenueCat webhook → `/api/guides?do=rc`.
+- Env: SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, REVENUECAT_WEBHOOK_AUTH, GUIDES_PAID=1, GUIDES_ADMIN, CRON_SECRET (see api/guides.js).

@@ -57,6 +57,18 @@ const NYCPlus = (() => {
       const r = await P.restorePurchases();
       return active(r && r.customerInfo);
     },
+    // Creator Guides: one consumable store product per price ("guide_499" = $4.99). Returns the store's product
+    // (with its local price) or null when the store doesn't have it yet.
+    async guideProduct(uid, id) {
+      if (!(await ready(uid))) return null;
+      try { const r = await P.getProducts({ productIdentifiers: [id], type: 'NON_SUBSCRIPTION' }); return ((r && r.products) || [])[0] || null; } catch (e) { return null; }
+    },
+    // Buys it. Returns the store's transaction id, or throws { userCancelled } when the person backs out.
+    async buyGuide(uid, product) {
+      if (!(await ready(uid))) throw new Error('setup');
+      const r = await P.purchaseStoreProduct({ product });
+      return (r && r.transaction && (r.transaction.transactionIdentifier || r.transaction.transactionId)) || '';
+    },
     async signOut() { if (P && configured) { try { await P.logOut(); } catch (e) {} configured = null; } }
   };
 })();
