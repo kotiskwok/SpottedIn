@@ -332,7 +332,7 @@ Object.assign(Component.prototype, {
       g.font = '800 40px Inter, system-ui, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; const tag = 'NEW BADGE UNLOCKED', tw = g.measureText(tag).width + 80;   // yellow tag
       g.fillStyle = '#FFC425'; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, '#10183F', 6);
       if (who) text(who + ' just earned', 1420, 52, 700, '#D5DBF5');
-      text(b.label, 1530, b.label.length > 14 ? 104 : 128, 900, '#FFFFFF', -2); text(b.rule, 1600, 44, 600, '#C9CDE3');
+      text(b.label, 1525, b.label.length > 14 ? 78 : 92, 800, '#FFFFFF', -1); text(b.rule, 1588, 40, 600, '#C9CDE3');
       // App pill: the Spotted In app icon and name, centered.
       g.font = '800 44px Inter, system-ui, sans-serif'; const nw = g.measureText('Spotted In').width, pw = 64 + 20 + nw + 64, px = W / 2 - pw / 2;
       g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, px, 1650, pw, 96, 48); g.fill();
