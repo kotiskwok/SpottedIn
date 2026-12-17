@@ -2243,9 +2243,10 @@ function BadgeEarned(v) {
       <span style=${S('font-size:15px;font-weight:600;color:rgba(255,255,255,.78)')}>${b.sub}</span>
       ${b.note && html`<span style=${S('font-size:13px;font-weight:500;color:rgba(255,255,255,.62)')}>${b.note}</span>`}
       <div style=${S('flex:1;min-height:20px;max-height:90px')}></div>
+      <div style=${S('display:flex;flex-direction:column;align-items:center')}>
       <button onClick=${b.share} disabled=${b.busy} class=${b.busy ? 'ai-busy' : ''} style=${S('align-self:center;padding:0 24px;margin:0 auto;height:46px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(255,196,37,.3)')}>${Ico('M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 17, 'currentColor', 2.4)}${b.busy ? 'Getting It Ready…' : 'Share To Your Socials'}</button>
-      <span style=${S('font-size:12.5px;font-weight:500;color:rgba(255,255,255,.6)')}>Makes a story-size picture for Instagram, TikTok and more.</span>
-      <button onClick=${b.close} style=${S('align-self:center;padding:0 24px;margin:0 auto;height:42px;border-radius:999px;border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button>
+      <span style=${S('font-size:12px;font-weight:500;color:rgba(255,255,255,.6);margin-top:8px')}>A story-size picture for Instagram, TikTok and more.</span>
+      <button onClick=${b.close} style=${S('align-self:center;padding:0 24px;margin:18px auto 0;height:42px;border-radius:999px;border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button></div>
     </div>
     ${!b.fromProfile && html`<canvas ref=${gdConfetti} aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2')}></canvas>`}
   </section>`;
