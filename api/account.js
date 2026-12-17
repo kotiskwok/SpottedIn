@@ -62,6 +62,8 @@ async function notify(req, res, user, body) {
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
+  // /api/guides (Creator Guides: purchases, payouts, refunds webhook, monthly cron) is rewritten here by vercel.json.
+  if (new URL(req.url, 'http://x').searchParams.get('g') === '1') return require('./_guides')(req, res);
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
   const user = await requireUser(req, res);
   if (!user) return;

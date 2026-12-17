@@ -576,4 +576,4 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - Spots of a paid guide are only readable through `nyc_guide_spots()` (first 3 for people who haven't bought it).
 - Payouts: creators connect Stripe Express from Plans → Guides. A Vercel cron on the 15th builds a draft (sales from before the 1st of last month, $10 minimum); the admin (GUIDES_ADMIN) sends it from Plans → Guides → Creator Payouts after adding funds to the Stripe balance.
 - Refunds: RevenueCat webhook → `/api/guides?do=rc`.
-- Env: SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, REVENUECAT_WEBHOOK_AUTH, GUIDES_PAID=1, GUIDES_ADMIN, CRON_SECRET (see api/guides.js).
+- Env: SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, REVENUECAT_WEBHOOK_AUTH, GUIDES_PAID=1, GUIDES_ADMIN, CRON_SECRET (see api/_guides.js; /api/guides is rewritten to /api/account?g=1 because the Hobby plan allows 12 functions).

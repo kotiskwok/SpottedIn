@@ -127,6 +127,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/api/guides",
+      "destination": "/api/account?g=1"
+    },
+    {
       "source": "/api/delete-account",
       "destination": "/api/account?do=delete"
     },
