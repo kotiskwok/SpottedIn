@@ -1950,6 +1950,11 @@ function FriendsPage(v) {
 
 // ── Creator Guides (src/guides.js). Screens follow the canvas: Guide A (guide page), B (Make A Guide), C (creator page),
 // D (Plans → Guides). Free for now; paid guides arrive Jan 1, 2027.
+const GLC = 'background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px rgba(16,24,63,.12),inset 0 1px 0 rgba(255,255,255,.9)';
+const GLD = 'background:rgba(16,24,63,.32);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.28)';
+// A soft blurred copy of the cover behind the lower half, so the glass rows have color to frost.
+const gdGlow = (src, top) => src ? html`<div aria-hidden="true" style=${S(`position:absolute;top:${top};left:-40px;right:-40px;bottom:-40px;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 140px);mask-image:linear-gradient(transparent,#000 140px)`)}><img src=${src} alt="" style=${S('width:100%;height:100%;object-fit:cover;filter:blur(46px) saturate(1.4);opacity:.4')}/></div>` : null;
+const gdThumbG = (src, emoji, px) => html`<span style=${S(`width:${px}px;height:${px}px;flex:none;border-radius:${px > 50 ? 14 : 13}px;overflow:hidden;background:#EEF1FC;display:flex;align-items:center;justify-content:center;font-size:20px`)}>${src ? html`<img src=${src} alt="" onError=${e => { e.currentTarget.style.display = 'none'; }} style=${S('width:100%;height:100%;object-fit:cover')}/>` : (emoji || '📍')}</span>`;
 const GD_ROW = 'display:flex;align-items:center;gap:12px;padding:10px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:16px';
 const gdThumb = (src, emoji) => html`<span style=${S('width:44px;height:44px;flex:none;border-radius:12px;overflow:hidden;background:#EEF1FC;display:flex;align-items:center;justify-content:center;font-size:20px')}>${src ? html`<img src=${src} alt="" onError=${e => { e.currentTarget.style.display = 'none'; }} style=${S('width:100%;height:100%;object-fit:cover')}/>` : (emoji || '📍')}</span>`;
 const gdRow = (key, thumb, title, sub, onClick, extra) => html`<button key=${key} onClick=${onClick} style=${S(GD_ROW + ';width:100%;text-align:left;font-family:inherit;color:#10183F;cursor:pointer' + (extra || ''))}>${thumb}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${title}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${sub}</span></span></button>`;
@@ -2038,7 +2043,7 @@ function GuidePage(v) {
   let lastDay = 0;
   const rows = g.spots.map(p => { const head = g.days > 1 && p.day !== lastDay ? (lastDay = p.day, html`<span key=${'d' + p.day} style=${S('font-size:13px;font-weight:700;color:#5A6285;margin-top:6px')}>Day ${p.day}</span>`) : null;
     return html`${head}<div key=${p.key} style=${S(p.locked ? 'filter:blur(5px);opacity:.55;pointer-events:none' : '')} aria-hidden=${p.locked ? 'true' : undefined}>
-      ${gdRow(p.key, gdThumb(p.photo, p.emoji), p.n + '. ' + (p.locked ? 'Locked Spot' : p.name), p.sub + (p.tip && !p.locked ? (p.open ? '' : ' · Tap for the tip') : ''), p.toggle)}
+      ${gdRow(p.key, gdThumbG(p.photo, p.emoji, 48), p.n + '. ' + (p.locked ? 'Locked Spot' : p.name), p.sub + (p.tip && !p.locked ? (p.open ? '' : ' · Tap for the tip') : ''), p.toggle, ';' + GLC + ';border-radius:18px;padding:9px')}
       ${p.open && p.tip && html`<div style=${S('margin:6px 0 2px;padding:10px 12px;border-radius:14px;background:#FBF3D9;font-size:13.5px;font-weight:500;line-height:1.45;color:#3C4466;white-space:pre-line')}>${p.tip.trim().split(/(?<=[.!?])\s+(?=\S)/).join('\n')}</div>`}</div>`; });
   const menu = g.menu === 'more' ? gdSheet(() => g.setMenu(''), 'Guide Options', html`
       ${gdBtn('Share This Guide', () => { g.setMenu(''); g.share(); }, 'line')}
@@ -2054,7 +2059,8 @@ function GuidePage(v) {
     : g.free ? ['Free', g.spots.length + ' spots' + (g.days > 1 ? ' · ' + g.days + ' days' : ''), 'Get This Guide', g.get]
     : [g.price, g.locked ? g.locked + ' more spot' + (g.locked === 1 ? '' : 's') + ' unlock' : 'One-time purchase', g.buying ? 'Opening…' : 'Get This Guide', g.get];
   return html`
-  <section role="dialog" aria-label=${g.title} style=${S(`position:absolute;inset:0;z-index:1000;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
+  <section role="dialog" aria-label=${g.title} style=${S(`position:absolute;inset:0;z-index:1000;--tt:0px;background:#F7F7F8;${GRID};color:#10183F;overflow:hidden`)}>
+    ${gdGlow(g.cover, 'calc(var(--st) + 254px)')}
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
       <div style=${S(`position:relative;height:calc(var(--st) + 284px);overflow:hidden;background:#1B3DB8`)}>
         ${g.cover && html`<img src=${g.cover} alt="Guide Cover" style=${S('width:100%;height:100%;object-fit:cover')}/>`}
@@ -2072,39 +2078,65 @@ function GuidePage(v) {
     </div>
     <div style=${S(`position:absolute;top:${T(56)};left:16px`)}>${gdBack(g.close, true)}</div>
     <div style=${S(`position:absolute;top:${T(56)};right:16px`)}>${gdMore(() => g.setMenu('more'), true)}</div>
-    <div style=${S(`position:absolute;left:0;right:0;bottom:0;padding:14px 16px ${B(16)};background:#FFFFFF;border-top:1px solid rgba(16,24,63,.08);display:flex;align-items:center;gap:12px`)}>
-      <span style=${S('flex:1;display:flex;flex-direction:column;min-width:0')}><span style=${S('font-size:20px;font-weight:700')}>${bar[0]}</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${bar[1]}</span></span>
-      <button onClick=${bar[3]} style=${S('height:52px;padding:0 22px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 20px rgba(27,61,184,.3);cursor:pointer')}>${bar[2]}</button>
+    <div style=${S(`position:absolute;left:16px;right:16px;bottom:${B(12)};max-width:528px;margin:0 auto;border-radius:999px;padding:8px 8px 8px 20px;${GLC};display:flex;align-items:center;gap:10px;z-index:3`)}>
+      <span style=${S('flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.15')}><span style=${S('font-size:19px;font-weight:800')}>${bar[0]}</span><span style=${S('font-size:11.5px;font-weight:600;color:#4A5275;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${bar[1]}</span></span>
+      <button onClick=${bar[3]} style=${S('flex:none;height:48px;padding:0 22px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15.5px;font-weight:700;box-shadow:0 8px 20px rgba(27,61,184,.3);cursor:pointer')}>${bar[2]}</button>
     </div>
     ${menu}
   </section>`;
 }
 
-// A creator's page (Guide C).
+// A creator's page (Creator A): cover that fades out, avatar, Follow, Most Popular in glass, All Guides as glass rows.
 function CreatorPage(v) {
   const c = v.creatorOpen;
-  const head = html`<div style=${S(`position:absolute;top:${T(56)};left:16px;z-index:2`)}>${gdBack(c.close)}</div>`;
-  if (c.loading) return html`<section role="dialog" aria-label="Creator" style=${S(`position:absolute;inset:0;z-index:1010;--tt:0px;background:#F7F7F8;${GRID}`)}>${head}</section>`;
-  const tab = (k, l) => html`<button key=${k} role="tab" aria-selected=${c.tab === k} onClick=${() => c.setTab(k)} style=${S(`flex:1;height:34px;border-radius:999px;border:0;background:${c.tab === k ? '#FFFFFF' : 'transparent'};box-shadow:${c.tab === k ? '0 1px 4px rgba(16,24,63,.12)' : 'none'};color:#10183F;font-family:inherit;font-size:13px;font-weight:${c.tab === k ? 700 : 600};cursor:pointer`)}>${l}</button>`;
+  const glassBtn = (label, onClick, icon) => html`<button onClick=${onClick} aria-label=${label} style=${S(`width:40px;height:40px;border-radius:50%;${GL};display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}>${icon}</button>`;
+  const back = html`<div style=${S(`position:absolute;top:${T(54)};left:16px;z-index:4`)}>${glassBtn('Back', c.close, Ico('M15 6l-6 6 6 6', 20, '#10183F', 2.2))}</div>`;
+  if (c.loading) return html`<section role="dialog" aria-label="Creator" style=${S(`position:absolute;inset:0;z-index:1010;--tt:0px;background:#F7F7F8;${GRID}`)}>${back}</section>`;
+  const link = Ico('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', 18, '#10183F', 2.2);
+  const dots = html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="#10183F"/><circle cx="12" cy="12" r="2" fill="#10183F"/><circle cx="19" cy="12" r="2" fill="#10183F"/></svg>`;
+  const pill = g => html`<span style=${S(`flex:none;padding:4px 10px;border-radius:999px;background:${g.free ? 'rgba(30,158,90,.9)' : '#FFC425'};color:${g.free ? '#FFFFFF' : '#10183F'};font-size:12.5px;font-weight:700`)}>${g.price}</span>`;
+  const t = c.top;
+  const menu = c.menu === 'more' ? gdSheet(() => c.setMenu(''), 'Creator Options', html`
+      ${gdBtn('Share', () => { c.setMenu(''); c.share(); }, 'line')}
+      ${!c.self && gdBtn('Block ' + c.handle, () => c.setMenu('block'), 'red')}
+      ${gdBtn('Cancel', () => c.setMenu(''), 'plain')}`)
+    : c.menu === 'block' ? gdSheet(() => c.setMenu(''), 'Block', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Block ${c.handle}?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>You won’t see their guides or stories.</div>${gdBtn('Block', () => { c.setMenu(''); c.block(); }, 'red')}${gdBtn('Cancel', () => c.setMenu(''), 'plain')}`) : null;
   return html`
-  <section role="dialog" aria-label=${c.name} style=${S(`position:absolute;inset:0;z-index:1010;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
-    ${head}
+  <section role="dialog" aria-label=${c.name} style=${S(`position:absolute;inset:0;z-index:1010;--tt:0px;background:#F7F7F8;${GRID};color:#10183F;overflow:hidden`)}>
+    ${gdGlow(c.cover, 'calc(var(--st) + 254px)')}
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(92)} 16px ${B(40)};display:flex;flex-direction:column`)}>
-        <div style=${S('display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center')}>
-          ${Avatar(c.avatar, c.initial, 76, '#1B3DB8', 'font-size:32px;font-weight:700;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(16,24,63,.2);box-sizing:border-box')}
-          <span style=${S('font-size:22px;font-weight:700;margin-top:4px')}>${c.name}</span>
-          <span style=${S('font-size:13px;font-weight:600;color:#5A6285')}>${c.handle}${c.bio ? ' · ' + c.bio : ''}</span>
-          <div style=${S('display:flex;gap:22px;margin-top:6px')}>${c.stats.map(([n, l]) => html`<div key=${l} style=${S('display:flex;flex-direction:column;align-items:center;gap:1px')}><b style=${S('font-size:18px;font-variant-numeric:tabular-nums')}>${n}</b><span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>${l}</span></div>`)}</div>
-          ${!c.self && html`<div style=${S('display:flex;gap:8px;margin-top:8px')}>
-            <button onClick=${c.follow} style=${S(`height:40px;padding:0 26px;border-radius:999px;border:${c.following ? '1px solid rgba(16,24,63,.14)' : '0'};background:${c.following ? '#FFFFFF' : '#1B3DB8'};color:${c.following ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer`)}>${c.following ? 'Following' : 'Follow'}</button>
-            <button onClick=${c.share} style=${S('height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>Share</button></div>`}
+      <div style=${S('position:relative;min-height:100%')}>
+        <div aria-hidden="true" style=${S('position:absolute;top:0;left:0;right:0;height:calc(var(--st) + 224px);overflow:hidden;background:#1B3DB8;-webkit-mask-image:linear-gradient(#000 45%,rgba(0,0,0,.55) 68%,transparent);mask-image:linear-gradient(#000 45%,rgba(0,0,0,.55) 68%,transparent)')}>${c.cover && html`<img src=${c.cover} alt="" style=${S('width:100%;height:100%;object-fit:cover')}/>`}</div>
+        <div style=${S(`position:relative;max-width:560px;margin:0 auto;padding:${T(150)} 16px ${B(40)};display:flex;flex-direction:column`)}>
+          <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:8px')}>
+            ${Avatar(c.avatar, c.initial, 80, '#1B3DB8', 'font-size:34px;font-weight:700;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(16,24,63,.2);box-sizing:border-box')}
+            <div style=${S('display:flex;gap:8px;padding-bottom:10px')}>
+              ${!c.self && html`<button onClick=${c.follow} style=${S(`height:40px;padding:0 24px;border-radius:999px;border:${c.following ? '1px solid rgba(16,24,63,.14)' : '0'};background:${c.following ? '#FFFFFF' : '#1B3DB8'};color:${c.following ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer`)}>${c.following ? 'Following' : 'Follow'}</button>`}
+              <button onClick=${c.share} aria-label="Share" style=${S('width:40px;height:40px;border-radius:50%;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer')}>${link}</button>
+            </div>
+          </div>
+          <span style=${S('font-size:23px;font-weight:800;margin-top:14px')}>${c.name}</span>
+          <span style=${S('font-size:13.5px;font-weight:600;color:#5A6285;margin-top:4px')}>${c.handle}${c.bio ? ' · ' + c.bio : ''}</span>
+          <div style=${S('display:flex;gap:16px;margin-top:8px;font-size:13px;font-weight:600;color:#5A6285')}>${c.stats.map(([n, l]) => html`<span key=${l}><b style=${S('color:#10183F;font-variant-numeric:tabular-nums')}>${n}</b> ${l}</span>`)}</div>
+          ${t ? html`
+            <span style=${S('font-size:16px;font-weight:700;margin-top:26px')}>Most Popular</span>
+            <button onClick=${t.open} style=${S('margin-top:10px;position:relative;height:180px;border-radius:24px;overflow:hidden;padding:0;border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px rgba(16,24,63,.14);background:#1B3DB8;text-align:left;font-family:inherit;cursor:pointer')}>
+              ${t.cover && html`<img src=${t.cover} alt="" style=${S('width:100%;height:100%;object-fit:cover;display:block')}/>`}
+              <span style=${S(`position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:999px;background:${t.free ? '#1E9E5A' : '#FFC425'};color:${t.free ? '#FFFFFF' : '#10183F'};font-size:12.5px;font-weight:700`)}>${t.price}</span>
+              <span style=${S(`position:absolute;left:10px;right:10px;bottom:10px;border-radius:18px;padding:10px 12px;color:#FFFFFF;display:flex;flex-direction:column;gap:2px;${GLD}`)}><span style=${S('font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${t.title}</span><span style=${S('font-size:12.5px;font-weight:600;opacity:.92')}>${t.n} Spots${t.got ? ' · ' + guideCount(t.got) + ' Got It' : ''}</span></span>
+            </button>
+            ${c.rest.length > 0 && html`<span style=${S('font-size:16px;font-weight:700;margin-top:18px')}>All Guides</span>
+            <div style=${S('margin-top:10px;display:flex;flex-direction:column;gap:10px')}>${c.rest.map(g => html`<button key=${g.key} onClick=${g.open} style=${S(`display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;${GLC};text-align:left;font-family:inherit;color:#10183F;cursor:pointer`)}>
+              ${gdThumbG(g.cover, '', 60)}
+              <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${g.title}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${g.n} Spots${g.area ? ' · ' + g.area : ''}</span></span>
+              ${pill(g)}</button>`)}</div>`}`
+          : html`<div style=${S('margin-top:40px;text-align:center;font-size:13.5px;font-weight:600;color:#5A6285')}>No guides yet.</div>`}
         </div>
-        <div role="tablist" style=${S('margin-top:22px;display:flex;padding:3px;border-radius:999px;background:#EAECF2')}>${tab('all', 'Guides')}${tab('free', 'Free')}${tab('paid', 'Paid')}</div>
-        ${c.guides.length ? html`<div style=${S('margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${c.guides.map(gdCard)}</div>`
-          : html`<div style=${S('margin-top:28px;text-align:center;font-size:13.5px;font-weight:600;color:#5A6285')}>${c.empty}</div>`}
       </div>
     </div>
+    ${back}
+    <div style=${S(`position:absolute;top:${T(54)};right:16px;z-index:4`)}>${glassBtn('More', () => c.setMenu('more'), dots)}</div>
+    ${menu}
   </section>`;
 }
 

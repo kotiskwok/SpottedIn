@@ -129,7 +129,9 @@ Object.assign(Component.prototype, {
         k.c.rpc('nyc_creator_follower_count', { c: uid }),
         k.u ? k.c.from('nyc_creator_follows').select('creator').eq('creator', uid).eq('user_id', k.u.id).maybeSingle() : Promise.resolve({ data: null })]);
       if (!cr.data) { this.setState({ creatorOpen: null }); this.toast('That creator isn’t available.'); return; }
-      this.setState({ creatorOpen: { uid, c: cr.data, guides: gs.data || [], followers: +fc.data || 0, following: !!mf.data } });
+      const list = gs.data || [], ns = await Promise.all(list.map(g => k.c.rpc('nyc_guide_save_count', { g: g.id }).then(r => +r.data || 0, () => 0)));
+      const got = {}; list.forEach((g, i) => { got[g.id] = ns[i]; });
+      this.setState({ creatorOpen: { uid, c: cr.data, guides: list, got, followers: +fc.data || 0, following: !!mf.data } });
     } catch (e) { this.setState({ creatorOpen: null }); } },
   async creatorFollow() { const k = this.gClient(), o = this.state.creatorOpen; if (!o || !o.c) return; if (!k || !k.u) { this.toast('Sign in to follow creators.'); return; }
     if (o.uid === k.u.id) return;
@@ -214,10 +216,14 @@ Object.assign(Component.prototype, {
     const c = s.creatorOpen;
     out.creatorOpen = !c ? null : c.loading ? { loading: true, close: () => this.setState({ creatorOpen: null }) } : (() => { const t = s.creatorTab || 'all';
       const list = c.guides.filter(g => t === 'all' || (t === 'free' ? !g.price_cents : !!g.price_cents)).map(g => ({ ...card(g), by: '' }));
+      const got = c.got || {}, ranked = c.guides.slice().sort((a, b) => (got[b.id] || 0) - (got[a.id] || 0));
+      const row = g => ({ ...card(g), by: '', got: got[g.id] || 0, area: (CITIES[g.city] || {}).name || '' });
+      const top = ranked[0] ? row(ranked[0]) : null;
       return { name: c.c.name || '@' + c.c.handle, handle: '@' + c.c.handle, bio: c.c.bio, initial: ((c.c.name || c.c.handle || 'S').trim()[0] || 'S').toUpperCase(), avatar: c.c.avatar || '',
         stats: [[c.guides.length, 'Guides'], [guideCount(c.followers), 'Followers'], [c.guides.reduce((a, g) => a + gNum(g), 0), 'Spots']],
         following: c.following, self: c.uid === me, follow: () => this.creatorFollow(), share: () => c.guides[0] && this.guideShare(c.guides[0]),
-        tab: t, setTab: x => this.setState({ creatorTab: x }), guides: list, empty: t === 'paid' ? (pay && pay.paid ? 'No paid guides yet.' : 'Paid guides arrive Jan 1.') : 'No guides yet.',
+        tab: t, setTab: x => this.setState({ creatorTab: x }), guides: list, top, rest: ranked.slice(1).map(row), cover: top ? top.cover : '',
+        menu: s.creatorMenu || '', setMenu: x => this.setState({ creatorMenu: x }), empty: t === 'paid' ? (pay && pay.paid ? 'No paid guides yet.' : 'Paid guides arrive Jan 1.') : 'No guides yet.',
         block: () => this.guideBlock(c.uid), close: () => this.setState({ creatorOpen: null }) }; })();
     // Make A Guide.
     const e = s.guideEd;
