@@ -134,9 +134,9 @@ Object.assign(Component.prototype, {
       x.font = F(800, 40); x.fillStyle = '#FFFFFF'; x.textAlign = 'left'; x.fillText('Spotted In', 164, 136);
       // Tag, title, creator.
       let y = 740; const tag = 'GUIDE · ' + n + ' SPOT' + (n === 1 ? '' : 'S') + (g.days > 1 ? ' · ' + g.days + ' DAYS' : '');
-      x.font = F(800, 34); if ('letterSpacing' in x) x.letterSpacing = '3px'; const tw = x.measureText(tag).width + 56;
-      x.fillStyle = '#FFC425'; rr(72, y, tw, 66, 33); x.fill(); x.fillStyle = '#10183F'; x.fillText(tag, 100, y + 45); if ('letterSpacing' in x) x.letterSpacing = '0px';
-      y += 150; const tl = wrap(g.title || 'A Spotted In Guide', W - 144, 92, 800).slice(0, 3); x.fillStyle = '#FFFFFF'; tl.forEach(l => { x.fillText(l, 72, y); y += 104; });
+      x.font = F(800, 27); if ('letterSpacing' in x) x.letterSpacing = '3px'; const tw = x.measureText(tag).width + 48;
+      x.fillStyle = '#FFC425'; rr(72, y, tw, 54, 27); x.fill(); x.fillStyle = '#10183F'; x.fillText(tag, 96, y + 37); if ('letterSpacing' in x) x.letterSpacing = '0px';
+      y += 176; const tl = wrap(g.title || 'A Spotted In Guide', W - 144, 74, 800).slice(0, 3); x.fillStyle = '#FFFFFF'; tl.forEach(l => { x.fillText(l, 72, y); y += 86; });
       if (who.handle) { y += 6; x.font = F(600, 40); x.fillStyle = '#C9CDE3'; x.fillText('By @' + who.handle, 72, y); y += 40; }
       // The first three spots, as a numbered list.
       y += 56; sp.slice(0, 3).forEach((p, i) => { x.fillStyle = 'rgba(255,255,255,.1)'; rr(72, y, W - 144, 118, 30); x.fill();
