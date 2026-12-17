@@ -327,18 +327,24 @@ Object.assign(Component.prototype, {
     const glow = g.createRadialGradient(W / 2, cy, 40, W / 2, cy, 620); glow.addColorStop(0, 'rgba(255,196,37,.45)'); glow.addColorStop(1, 'rgba(255,196,37,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
     const spark = (x, y, r, col) => { g.save(); g.translate(x, y); g.fillStyle = col; g.beginPath(); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.quadraticCurveTo(r * .18, -r * .18, 0, -r); g.quadraticCurveTo(-r * .18, -r * .18, 0, 0); } g.fill(); g.restore(); };
     [[170, 470, 54, '#FFC425'], [905, 420, 38, '#FFFFFF'], [960, 1190, 58, '#FFC425'], [120, 1230, 34, '#FFFFFF'], [820, 1300, 26, '#FFFFFF'], [250, 1340, 22, '#FFC425']].forEach(a => spark(...a));
-    const text = (t, y, px, w, col, sp) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if ('letterSpacing' in g) g.letterSpacing = (sp || 0) + 'px'; g.fillText(t, W / 2, y, W - 120); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
+    const text = (t, y, px, w, col, sp) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if ('letterSpacing' in g) g.letterSpacing = (sp || 0) + 'px'; g.fillText(t, W / 2 + (sp > 0 ? sp / 2 : 0), y, W - 120); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
     const finish = () => {
       g.font = '800 40px Inter, system-ui, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; const tag = 'NEW BADGE UNLOCKED', tw = g.measureText(tag).width + 80;   // yellow tag
       g.fillStyle = '#FFC425'; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, '#10183F', 6);
       if (who) text(who + ' just earned', 1420, 52, 700, '#D5DBF5');
       text(b.label, 1530, b.label.length > 14 ? 104 : 128, 900, '#FFFFFF', -2); text(b.rule, 1600, 44, 600, '#C9CDE3');
-      g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, W / 2 - 230, 1650, 460, 96, 48); g.fill();   // app pill
-      g.fillStyle = '#FFC425'; g.beginPath(); g.arc(W / 2 - 170, 1698, 30, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(W / 2 - 170 - 15, 1698 - 17); g.scale(1.25, 1.25); g.fillStyle = '#10183F'; g.fill(new Path2D(STK_PIN), 'evenodd'); g.restore();
-      g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.fillText('Spotted In', W / 2 - 128, 1714);
-      return new Promise(res => c.toBlob(res, 'image/png')); };
-    const art = BADGE_ART[key];
+      // App pill: the Spotted In app icon and name, centered.
+      g.font = '800 44px Inter, system-ui, sans-serif'; const nw = g.measureText('Spotted In').width, pw = 64 + 20 + nw + 64, px = W / 2 - pw / 2;
+      g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, px, 1650, pw, 96, 48); g.fill();
+      const done = () => { g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.fillText('Spotted In', px + 48 + 64 + 18, 1714);
+        return new Promise(res => c.toBlob(res, 'image/png')); };
+      return new Promise(res => { const ic = new Image(); ic.onload = () => { g.save(); rrect(g, px + 30, 1666, 64, 64, 16); g.clip(); g.drawImage(ic, px + 30, 1666, 64, 64); g.restore(); res(done()); };
+        ic.onerror = () => { g.fillStyle = '#FFC425'; g.beginPath(); g.arc(px + 62, 1698, 30, 0, Math.PI * 2); g.fill(); res(done()); }; ic.src = '/icons/icon-192.png'; }); };
+    const art = BADGE_ART[key], svgEl = !art && document.querySelector('svg[role="img"][aria-label="' + (b.label || '').replace(/"/g, '') + '"]');
+    if (!art && svgEl) return new Promise(res => { const cl = svgEl.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', '960'); cl.setAttribute('height', '720'); cl.removeAttribute('style');
+        const im = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: 'image/svg+xml' }));
+        im.onload = () => { g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -480, -360, 960, 720); g.restore(); URL.revokeObjectURL(url); res(finish()); };
+        im.onerror = () => { URL.revokeObjectURL(url); res(finish()); }; im.src = url; });
     if (!art) { g.save(); g.translate(W / 2, cy); g.rotate(-0.07); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.fillStyle = '#FFFFFF'; g.fillRect(-440, -220, 880, 440); g.shadowBlur = 0; g.shadowOffsetY = 0;
       g.fillStyle = '#EDECE8'; g.fillRect(-420, -200, 840, 400); g.fillStyle = '#1A1A1A'; g.textAlign = 'center'; g.font = '800 84px Inter, sans-serif'; g.fillText(b.top || '', 0, -40, 780); g.font = '900 124px Inter, sans-serif'; g.fillText(b.bot || '', 0, 100, 780); g.restore(); return finish(); }
     return new Promise(res => { const im = new Image(); im.onload = () => { let w = 940, h = w * im.naturalHeight / im.naturalWidth; if (h > 820) { w *= 820 / h; h = 820; }
