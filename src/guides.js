@@ -226,8 +226,8 @@ Object.assign(Component.prototype, {
       const payOn = !!(pay && pay.paid), ready = !!(pay && pay.stripe && pay.stripe.ready), cut = (pay && pay.share || .75) * (1 - (pay && pay.fee != null ? pay.fee : .15));
       out.guideEd = { ...e, editing: !!e.id, n: e.spots.length,
         payOn, payReady: ready, paid: e.price > 0, priceLabel: gMoney(e.price), youGet: e.price ? 'You get about ' + gMoney(Math.round(e.price * cut)) + ' a sale' : '',
-        priceDown: e.price > GUIDE_PRICES[0] ? () => this.gEd(st => ({ price: GUIDE_PRICES[Math.max(0, GUIDE_PRICES.indexOf(st.price) - 1)] })) : null,
-        priceUp: e.price < GUIDE_PRICES[GUIDE_PRICES.length - 1] ? () => this.gEd(st => ({ price: GUIDE_PRICES[Math.min(GUIDE_PRICES.length - 1, GUIDE_PRICES.indexOf(st.price) + 1)] })) : null,
+        priceList: GUIDE_PRICES.map(c => guidePrice({ price_cents: c })), priceIdx: Math.max(0, GUIDE_PRICES.indexOf(e.price)),
+        setPriceIdx: i => { const c = GUIDE_PRICES[Math.max(0, Math.min(GUIDE_PRICES.length - 1, i))]; if (c !== e.price) this.gEd({ price: c }); },
         setFree: () => this.gEd({ price: 0 }), setPaid: () => { if (!payOn) return; if (!ready) { this.toast('Set up payouts first, from Plans → Guides.'); return; } this.gEd(st => ({ price: st.price || 499 })); },
         spots: e.spots.map((p, i) => ({ ...p, key: p.id + i, n: i + 1, photo: p.photo || placeImg(p), tipOpen: e.tipFor === i,
           up: i > 0 ? () => this.gEd(st => { const a = st.spots.slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; return { spots: a }; }) : null,

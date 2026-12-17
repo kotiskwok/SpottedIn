@@ -1978,6 +1978,22 @@ function GuideAdmin(a) {
 }
 
 // Plans → Guides (Guide D): your creator card, the guides you made, the ones you got, and new guides to try.
+// The paid-guide price wheel: scrolls up and down and snaps to each price, like the iPhone's own pickers.
+const WHEEL_ROW = 38;
+const priceWheel = e => html`<div style=${S('position:relative;height:' + WHEEL_ROW * 5 + 'px;margin:2px 0')}>
+  <div style=${S(`position:absolute;left:0;right:0;top:${WHEEL_ROW * 2}px;height:${WHEEL_ROW}px;border-radius:12px;background:#FFF4D1;pointer-events:none`)}></div>
+  <div class="noscroll" role="listbox" aria-label="Price"
+    ref=${el => { if (el && el.__idx !== e.priceIdx && !el.__moving) { el.__idx = e.priceIdx; el.scrollTop = e.priceIdx * WHEEL_ROW; } }}
+    onScroll=${ev => { const el = ev.currentTarget; el.__moving = 1; clearTimeout(el.__t); el.__t = setTimeout(() => { el.__moving = 0; const i = Math.round(el.scrollTop / WHEEL_ROW); el.__idx = i; e.setPriceIdx(i); }, 120); }}
+    style=${S(`position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 35%,#000 65%,transparent)`)}>
+    <div style=${S(`height:${WHEEL_ROW * 2}px`)}></div>
+    ${e.priceList.map((label, i) => html`<div key=${label} role="option" aria-selected=${i === e.priceIdx}
+      onClick=${ev => ev.currentTarget.parentNode.scrollTo({ top: i * WHEEL_ROW, behavior: 'smooth' })}
+      style=${S(`height:${WHEEL_ROW}px;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;font-size:${i === e.priceIdx ? 21 : 17}px;font-weight:${i === e.priceIdx ? 800 : 600};color:${i === e.priceIdx ? '#10183F' : '#8A8FA8'};cursor:pointer`)}>${label}</div>`)}
+    <div style=${S(`height:${WHEEL_ROW * 2}px`)}></div>
+  </div>
+</div>`;
+
 function GuidesScreen(v) {
   const c = v.guideCreator, st = v.guideStats;
   return html`
@@ -2129,8 +2145,7 @@ function GuideEditor(v) {
             <button role="radio" aria-checked=${!e.paid} onClick=${e.setFree} style=${S(`height:30px;padding:0 14px;border-radius:999px;border:0;background:${!e.paid ? '#10183F' : 'transparent'};color:${!e.paid ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer`)}>Free</button>
             <button role="radio" aria-checked=${e.paid} aria-disabled=${!e.payOn} onClick=${e.setPaid} style=${S(`height:30px;padding:0 14px;border-radius:999px;border:0;background:${e.paid ? '#10183F' : 'transparent'};color:${e.paid ? '#FFFFFF' : e.payOn ? '#10183F' : '#8A8FA8'};font-family:inherit;font-size:13px;font-weight:${e.paid ? 700 : 600};cursor:${e.payOn ? 'pointer' : 'default'}`)}>${e.payOn ? (e.paid ? e.priceLabel : 'Paid') : 'Paid · Jan 1'}</button></div></div>
           ${e.paid && html`<div style=${S('padding:0 14px 12px;border-bottom:1px solid rgba(16,24,63,.07);display:flex;flex-direction:column;gap:8px')}>
-            <div style=${S('display:flex;align-items:center;gap:10px')}><span style=${S('flex:1;font-size:13px;font-weight:600;color:#5A6285')}>Pick from $0.99 to $49.99</span>
-              ${small('Lower Price', e.priceDown, 'M6 12h12')}<b style=${S('min-width:64px;text-align:center;font-size:17px')}>${e.priceLabel}</b>${small('Higher Price', e.priceUp, 'M12 6v12M6 12h12')}</div>
+            ${priceWheel(e)}
             <span style=${S('font-size:12.5px;font-weight:600;color:#1E9E5A')}>${e.youGet}, paid monthly.</span></div>`}
           <div style=${S(rowL + ';border-bottom:0')}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Free Preview</span><span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>${e.paid ? 'First 3 Spots' : 'All Spots'}</span></div>
         </div>
