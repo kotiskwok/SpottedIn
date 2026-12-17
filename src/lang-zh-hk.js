@@ -357,3 +357,4 @@ I18N.add('zh-HK', {
   'Get one and add every spot to your map in one tap. Find them in Plans → Guides.': '攞一本，一撳就將所有 spot 加落你個地圖。喺「行程 → 攻略」搵到。',
   'Love making lists? Apply to be a creator and share your own guides.': '鍾意整 list？申請做創作者，分享你自己嘅攻略。'
 });
+I18N.add('zh-HK', { 'Change Home': '改屋企位置', 'Not set': '未設定', 'Set': '設定' });

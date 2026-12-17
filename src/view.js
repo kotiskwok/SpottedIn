@@ -530,7 +530,7 @@ function PlanScreen(v) {
   return html`
   <div data-screen-label="Plan" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.planDisplay}`)}>
     <div ref=${v.planMapRef} style=${S('position:absolute;inset:0')}></div>
-    <div style=${S(`position:absolute;top:${T(54)};left:14px;right:14px;z-index:600;display:flex;flex-direction:column;gap:8px`)}>
+    <div style=${S(`position:absolute;top:${T(74)};left:14px;right:14px;z-index:600;display:flex;flex-direction:column;gap:8px`)}>
       <div class="lg" style=${S(`${GL};min-height:56px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 20px`)}>
         ${v.planHas ? html`<span style=${S('display:flex;align-items:baseline;white-space:nowrap')}>${v.planHr > 0 && html`<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planHr}</span><span style=${S('font-size:13px;font-weight:300;margin:0 5px 0 2px')}>hr</span>`}<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planMin}</span><span style=${S('font-size:13px;font-weight:300;margin-left:2px')}>min</span></span>
           <span aria-hidden="true" style=${S('width:1px;height:26px;background:rgba(16,24,63,.15);flex:none')}></span>
@@ -544,6 +544,10 @@ function PlanScreen(v) {
           ${v.planStartChips.map((c, i) => html`<button key=${i} onClick=${c.onClick} aria-pressed=${c.bg !== '#fff'} style=${S(`height:34px;padding:0 6px;border-radius:999px;border:0;background:${c.bg !== '#fff' ? '#10183F' : 'transparent'};color:${c.bg !== '#fff' ? '#FFC425' : '#10183F'};font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${c.label}</button>`)}
         </div>
         ${v.planStartMsg && html`<div style=${S('font-size:12px;font-weight:700;color:#E8242C;padding:0 4px')}>${v.planStartMsgText}</div>`}
+        ${v.planChangeHome && html`<div style=${S('display:flex;align-items:center;gap:10px;min-height:36px;padding:0 4px')}>
+          <span style=${S('flex:1;min-width:0;font-size:13px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>Home · ${v.homeArea}</span>
+          <button onClick=${v.changeHomePlan} style=${S('height:32px;padding:0 14px;border-radius:999px;border:0;background:rgba(27,61,184,.12);color:#1B3DB8;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer')}>Change Home</button>
+        </div>`}
         ${v.planHas && html`<label style=${S('display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px')}>
           <span style=${S('flex:1;font-size:14px;font-weight:800')}>Leave At</span>
           <span style=${S('position:relative')}><span style=${S(`height:32px;padding:0 12px;border-radius:999px;background:#10183F;color:#FFC425;${MONO};font-size:11px;font-weight:700;display:flex;align-items:center`)}>${v.leaveClock}</span><input type="time" value=${v.planLeave} onChange=${v.onPlanLeave} aria-label="Leave At" style=${S('position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer')}/></span>
@@ -912,7 +916,7 @@ const dragHandle = (onDown, onUp) => el => {
   const end = () => {
     if (y0 == null) return; y0 = null; if (!on) return; on = false; just = Date.now();
     const sh = sheet(), vel = dy / Math.max(1, Date.now() - t0);
-    sh.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)'; sh.style.transform = '';
+    sh.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1)'; sh.style.transform = '';
     if ((dy > 70 || (vel > .5 && dy > 30)) && el._down) el._down();
     else if ((dy < -40 || (vel < -.5 && dy < -20)) && el._up) el._up();
   };
@@ -944,9 +948,9 @@ function RouteSheet(v) {
     </div>
   </div>`;
   return html`
-  <div class="lg" data-sheet="" data-screen-label="Get There" style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:980;max-height:60%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
-    <div ref=${dragHandle(v.routeCollapse, null)} style=${S('flex:none;display:flex;flex-direction:column;touch-action:none')}>${Grab()}<div style=${S('height:6px')}></div></div>
-    <div ref=${dragHandle(v.routeCollapse, null)} style=${S('flex:none;padding:4px 18px 10px;display:flex;flex-direction:column;gap:10px')}>
+  <div class="lg" data-sheet="" data-screen-label="Get There" style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:980;${v.routeFull ? 'height:calc(100% - var(--st) - 12px)' : 'max-height:60%'};transition:height .28s cubic-bezier(.2,.8,.2,1);${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
+    <div ref=${dragHandle(v.routeCollapse, v.routeGrow)} onClick=${v.routeGrabTap} role="button" aria-label=${v.routeFull ? 'Show Less' : 'Show More'} style=${S('flex:none;display:flex;flex-direction:column;touch-action:none;cursor:pointer')}>${Grab()}<div style=${S('height:6px')}></div></div>
+    <div ref=${dragHandle(v.routeCollapse, v.routeGrow)} style=${S('flex:none;padding:4px 18px 10px;display:flex;flex-direction:column;gap:10px')}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
         <div style=${S('min-width:0')}><div style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;color:#1B3DB8;line-height:1')}>Get There</div><div style=${S('font-size:13px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>To ${v.routeDest}</div></div>
         <button onClick=${v.closeRoute} aria-label="Close" style=${S('flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#10183F;font-weight:800;font-size:15px;cursor:pointer')}>${XI()}</button>
@@ -982,6 +986,10 @@ function RouteSheet(v) {
         <div style=${S('font-size:14px;font-weight:700')}>${v.routeMsg}</div>
         ${v.routeNeedsHere && html`<button onClick=${v.setHereRoute} style=${S('height:42px;border-radius:12px;border:0;background:#FF6B1A;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>Tap Where I Am On The Map</button>`}
         ${v.routeNeedsHome && html`<button onClick=${v.setHome} style=${S('height:42px;border-radius:12px;border:0;background:#10183F;color:#fff;font-weight:800;font-size:14px;cursor:pointer')}>Set Home On The Map</button>`}
+      </div>`}
+      ${v.routeChangeHome && html`<div style=${S('display:flex;align-items:center;gap:10px;min-height:36px;padding:0 4px')}>
+        <span style=${S('flex:1;min-width:0;font-size:13px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>From Home · ${v.homeArea}</span>
+        <button onClick=${v.setHome} style=${S('height:32px;padding:0 14px;border-radius:999px;border:0;background:rgba(27,61,184,.12);color:#1B3DB8;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer')}>Change Home</button>
       </div>`}
       ${v.routeOpts.length > 1 && html`
       <div role="tablist" aria-label="How To Get There" style=${S(`display:grid;grid-template-columns:repeat(${v.routeOpts.length},minmax(0,1fr));gap:6px`)}>
@@ -2922,6 +2930,8 @@ function AccountSheet(v) {
             <span style=${S('font-size:15px;font-weight:800')}>Nearby Nudges</span>
             <span style=${S('font-size:11.5px;font-weight:600;color:#6A7090')}>A heads-up when you’re a few minutes from a spot you haven’t tried.</span>
           </span>${frSw(v.nudgesOn)}</button>`,
+        acHair(),
+        acRow('Home', v.homeArea || 'Not set', acAct(v.homeArea ? 'Change' : 'Set'), v.changeHomeAcct),
         acHair(),
         acRow('How To Use Spotted In', '', acChev(), v.openTour)
       )}
