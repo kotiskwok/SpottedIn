@@ -2220,6 +2220,26 @@ function GuideEditor(v) {
   </section>`;
 }
 
+// Confetti over "Your guide is live!": app-colored pieces burst up from the card, flutter down and fade (about 3 s).
+// Runs once per canvas; skipped when the phone asks for reduced motion.
+const gdConfetti = cv => {
+  if (!cv || cv._on) return; cv._on = 1;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, g = cv.getContext('2d');
+  cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr);
+  const cols = ['#FFC425', '#1B3DB8', '#FF6B9A', '#3DBE7A', '#FF8A1F', '#7FA6FF'], R = Math.random;
+  const ps = Array.from({ length: 150 }, (_, i) => { const a = -Math.PI / 2 + (R() - .5) * 1.9, v = 7 + R() * 9;
+    return { x: W / 2 + (R() - .5) * 60, y: H * .42, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + R() * 6, h: 9 + R() * 8,
+      r: R() * 6.3, vr: (R() - .5) * .35, f: R() * 6.3, c: cols[i % cols.length], round: R() < .25, d: R() * 8 }; });
+  const t0 = performance.now(), step = t => { if (!cv.isConnected) return; const k = (t - t0) / 1000; g.clearRect(0, 0, W, H);
+    for (const p of ps) { if (p.d > 0) { p.d--; continue; }
+      p.vx *= .985; p.vy = p.vy * .985 + .32; p.x += p.vx + Math.sin(p.f) * .6; p.y += p.vy; p.r += p.vr; p.f += .12;
+      g.save(); g.globalAlpha = Math.max(0, Math.min(1, 3.2 - k)); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, Math.cos(p.f)); g.fillStyle = p.c;
+      if (p.round) { g.beginPath(); g.arc(0, 0, p.w / 2, 0, 6.3); g.fill(); } else g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
+    if (k < 3.3) requestAnimationFrame(step); else g.clearRect(0, 0, W, H); };
+  requestAnimationFrame(step);
+};
+
 // "Your guide is live!" after publishing a new guide.
 function GuideDone(v) {
   const d = v.guideDone, wide = 'width:100%;box-sizing:border-box;height:52px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer';
@@ -2238,6 +2258,7 @@ function GuideDone(v) {
         <button onClick=${d.share} style=${S(wide + ';border:0;background:#1B3DB8;color:#FFFFFF;box-shadow:0 10px 24px rgba(27,61,184,.32)')}>Share Guide</button>
         <button onClick=${d.see} style=${S(wide + ';border:1px solid rgba(16,24,63,.12);background:rgba(255,255,255,.7);color:#10183F')}>See My Guide</button>
       </div></div>
+    <canvas ref=${gdConfetti} aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2')}></canvas>
   </section>`;
 }
 
