@@ -2171,7 +2171,7 @@ function GuideEditor(v) {
       <label style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:4px`)}><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>Title</span><input value=${e.title} onInput=${e.onTitle} placeholder="The Perfect Matcha Day In NYC" style=${S(field + ';font-size:18px;font-weight:800;height:26px')}/></label>
       <label style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:4px`)}><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>About It</span><textarea value=${e.intro} onInput=${e.onIntro} rows="3" placeholder="My go-to route, what to order at each stop, and when to go." style=${S(field + ';font-size:14px;font-weight:500;line-height:1.45;resize:none;color:#2E3657')}></textarea><span style=${S('align-self:flex-end;font-size:11.5px;font-weight:600;color:#8A90AA')}>${e.intro.length} / 400</span></label>`
     : step === 1 ? html`
-      ${h1('Pick your spots', 'Tips are optional. You can add or change them anytime.')}
+      ${h1('Pick your spots', html`Tips are optional.<br/>You can add or change them anytime.`)}
       <div style=${S('display:flex;gap:8px')}><button onClick=${e.openPick} style=${S('flex:1;height:42px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>+ From My Map</button>
         <button onClick=${() => e.setDays(e.days > 1 ? 1 : 2)} aria-pressed=${e.days > 1} style=${S(`display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:999px;${GLC};font-family:inherit;font-size:13px;font-weight:700;color:#10183F;cursor:pointer`)}>Split Into Days${sw(e.days > 1)}</button></div>
       ${e.days > 1 && html`<div style=${S(`display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:18px;${GLC}`)}><span style=${S('flex:1;font-size:13.5px;font-weight:600')}>Days</span>${small('Fewer Days', e.days > 2 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:24px;text-align:center')}>${e.days}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>`}
@@ -2185,12 +2185,12 @@ function GuideEditor(v) {
           : html`<div style=${S(`margin-top:6px;font-size:12.5px;font-weight:600;color:${p.tip ? '#4A5275' : '#8A90AA'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${p.tip ? 'Tip: ' + p.tip : 'Add a tip (optional)'}</div>`}</div>`)}
       <span style=${S('text-align:center;font-size:12.5px;font-weight:600;color:#4A5275')}>${e.n} spot${e.n === 1 ? '' : 's'}${e.n < 3 ? ' · add at least 3' : ' · paid guides need at least 5'}</span>`
     : html`
-      ${h1('How much is it?', 'Free guides get more people. Paid ones pay you monthly.')}
+      ${h1('How much is it?', html`Free guides get more people.<br/>Paid ones pay you monthly.`)}
       <div style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:8px`)}>
         <div style=${S('display:flex;align-items:center;gap:10px')}><span style=${S('flex:1;font-size:15px;font-weight:700')}>Price</span>
           <div role="radiogroup" aria-label="Price" style=${S('width:170px;display:flex;padding:3px;border-radius:999px;background:rgba(16,24,63,.07)')}>
             ${[['Free', !e.paid, e.setFree], [e.payOn ? 'Paid' : 'Paid · Jan 1', e.paid, e.setPaid]].map(([l, on, go]) => html`<button key=${l} role="radio" aria-checked=${on} onClick=${go} style=${S(`flex:1;height:32px;border-radius:999px;border:0;background:${on ? '#FFFFFF' : 'transparent'};box-shadow:${on ? '0 2px 6px rgba(16,24,63,.12)' : 'none'};font-family:inherit;font-size:13.5px;font-weight:${on ? 700 : 600};color:${!e.payOn && l !== 'Free' ? '#8A8FA8' : '#10183F'};cursor:pointer`)}>${l}</button>`)}</div></div>
-        ${e.paid ? html`<div style=${S('display:flex;align-items:center;gap:10px')}><div style=${S('flex:1;min-width:0')}>${priceWheel(e)}</div><span style=${S('width:150px;font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.4')}>${e.youGet}. First 3 spots are a free preview.</span></div>`
+        ${e.paid ? html`<div style=${S('display:flex;align-items:center;gap:10px')}><div style=${S('flex:1;min-width:0')}>${priceWheel(e)}</div><span style=${S('width:150px;font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.4')}>${e.youGet}.<br/>First 3 spots are a free preview.</span></div>`
           : html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.4')}>Everyone can see every spot.</span>`}
       </div>
       <span style=${S('font-size:13px;font-weight:700;color:#4A5275;padding:0 4px;margin-top:4px')}>How It Looks In Explore</span>
