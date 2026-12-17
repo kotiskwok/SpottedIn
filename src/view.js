@@ -2245,8 +2245,8 @@ function BadgeEarned(v) {
       <div style=${S('flex:1;min-height:20px;max-height:90px')}></div>
       <div style=${S('display:flex;flex-direction:column;align-items:center')}>
       <button onClick=${b.share} disabled=${b.busy} class=${b.busy ? 'ai-busy' : ''} style=${S('align-self:center;padding:0 24px;margin:0 auto;height:46px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(255,196,37,.3)')}>${Ico('M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 17, 'currentColor', 2.4)}${b.busy ? 'Getting It Ready…' : 'Share To Your Socials'}</button>
-      <span style=${S('font-size:12px;font-weight:500;color:rgba(255,255,255,.6);margin-top:8px')}>A story-size picture for Instagram, TikTok and more.</span>
-      <button onClick=${b.close} style=${S('align-self:center;padding:0 24px;margin:18px auto 0;height:42px;border-radius:999px;border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button></div>
+      
+      <button onClick=${b.close} style=${S('align-self:center;padding:0 24px;margin:12px auto 0;height:42px;border-radius:999px;border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer')}>${b.fromProfile ? 'Close' : 'Not Now'}</button></div>
     </div>
     ${!b.fromProfile && html`<canvas ref=${gdConfetti} aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2')}></canvas>`}
   </section>`;
@@ -3155,22 +3155,30 @@ const TOUR = [
     lines: [['M7 17L17 7M9 7h8v8', 'Share a TikTok, Instagram, Threads or Google Maps post to Spotted In, or tap + and paste the link.'],
       ['M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z', 'AI reads the post, even the video, and fills in the name, address and neighborhood.'],
       ['M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z', 'Check it, pick a category, and it’s pinned on your map.']] },
-  { key: 'map', col: '#1B3DB8', label: 'Map', title: 'Your Map', img: '/img/tour/map.webp', at: 'top', alt: 'The map of New York with saved spots pinned and category filters on top',
-    lines: [['M4 6h16M7 12h10M10 18h4', 'Filter by category, or tap Open Now to see what’s open right now.'],
+  { key: 'map', col: '#1B3DB8', label: 'Map', title: 'Your Map', img: '/img/tour/map.webp', at: 'top', alt: 'The map of New York with saved spots pinned and category chips under the tabs',
+    lines: [['M4 6h16M7 12h10M10 18h4', 'Pick a category chip, or tap Open Now to see what’s open right now.'],
       ['M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'Tap a pin for travel time, the nearest subway, hours, price and your notes.'],
-      ['M5 12h14M13 6l6 6-6 6', 'Get There shows routes; restaurants get Reserve A Table.']] },
-  { key: 'explore', col: '#7A4FD6', label: 'Explore', title: 'Where To Today?', img: '/img/tour/explore.webp', at: 'top', alt: 'The Explore deck showing a saved cafe card with skip and plan buttons',
-    lines: [['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-3.5-3.5', 'Search your spots, or type a vibe like “cozy cafe to work” and tap Vibe Search.'],
-      ['M5 12h14M13 6l6 6-6 6', 'Swipe the deck: right adds a spot to today’s plan, left skips it.'],
-      ['M5 12l5 5 9-10', 'Hide spots you’ve visited, and filter by price or neighborhood.']] },
-  { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.webp', at: 'bottom', alt: 'Get There showing the subway ride and walking times to a spot',
-    lines: [['M12 5v14M5 12h14', 'Tap + Plan on any spot to add it to your day.'],
+      ['M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0', 'Tap your photo up top for your profile and the badges you’ve earned.']] },
+  { key: 'explore', col: '#7A4FD6', label: 'Explore', title: 'Where To Today?', img: '/img/tour/explore.webp', at: 'top', alt: 'The Explore deck showing a saved spot as a big swipeable card',
+    lines: [['M5 12h14M13 6l6 6-6 6', 'Swipe the deck: right adds a spot to today’s plan, left skips it.'],
+      ['M4 6h16M7 12h10M10 18h4', 'Tap Filters to search your spots, or type a vibe like “cozy cafe to work”.'],
+      ['M5 12l5 5 9-10', 'Hide spots you’ve been to, and filter by price or neighborhood.']] },
+  { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.webp', at: 'top', alt: 'Today’s plan on the map with the route and a timeline of stops',
+    lines: [['M12 5v14M5 12h14', 'Swipe right in Explore, or tap + Plan on any spot, to add it to Plans → Today.'],
       ['M8 6h13M8 12h13M8 18h13', 'Start from home, where you are, or the first stop, then reorder the stops.'],
-      ['M5 12h14M13 6l6 6-6 6', 'See the whole route with subway lines and walking times between stops.']] },
-  { key: 'lists', col: '#F45FA0', label: 'Lists', title: 'Lists With Friends', img: '/img/tour/lists.webp', at: 'top', alt: 'A list drawn as a transit pass, with its dates, spots and the next stop',
-    lines: [['M12 5v14M5 12h14', 'Make a list for a trip, a birthday or a friend’s visit, with dates if you like.'],
-      ['M16 11a3 3 0 1 0 0-.01 M8 11a3 3 0 1 0 0-.01 M3 20a5 5 0 0 1 10 0 M11 20a5 5 0 0 1 10 0', 'Invite friends: they add spots, and you see when they’re editing.'],
-      ['M4 8h3l2-3h6l2 3h3v11H4z', 'Give each list a photo; hold a pass to reorder your wallet.']] }
+      ['M5 12h14M13 6l6 6-6 6', 'See the whole route with subway lines and walking times, then open it in Google Maps.']] },
+  { key: 'lists', col: '#F45FA0', label: 'Lists', title: 'Lists With Friends', img: '/img/tour/lists.webp', at: 'top', alt: 'Plans → Lists with lists drawn as passes, with their dates and who’s in',
+    lines: [['M12 5v14M5 12h14', 'In Plans → Lists, make a list for a trip, a birthday or a friend’s visit.'],
+      ['M16 11a3 3 0 1 0 0-.01 M8 11a3 3 0 1 0 0-.01 M3 20a5 5 0 0 1 10 0 M11 20a5 5 0 0 1 10 0', 'Invite friends: they add spots and vote I’m In or Skip It.'],
+      ['M4 8h3l2-3h6l2 3h3v11H4z', 'Give each list a photo; hold a pass to reorder your wallet.']] },
+  { key: 'friends', col: '#E8242C', label: 'Friends', title: 'Friends', img: '/img/tour/friends.webp', at: 'top', alt: 'The Friends page with stories up top and friends’ recent spots and badges',
+    lines: [['M16 11a3 3 0 1 0 0-.01 M8 11a3 3 0 1 0 0-.01 M3 20a5 5 0 0 1 10 0 M11 20a5 5 0 0 1 10 0', 'Add friends with your invite link or their username.'],
+      ['M12 21s-7-4.5-9-9a5 5 0 0 1 9-3a5 5 0 0 1 9 3c-2 4.5-9 9-9 9z', 'See where they go and what they save, like it, or save it to your map.'],
+      ['M4 8h3l2-3h6l2 3h3v11H4z M12 16a3 3 0 1 0 0-6a3 3 0 0 0 0 6z', 'Post a story with a spot sticker, and tag who came with you.']] },
+  { key: 'guides', col: '#C98A00', label: 'Guides', title: 'Creator Guides', img: '/img/tour/guides.webp', at: 'top', alt: 'A creator’s guide with its cover, days and spots with tips',
+    lines: [['M4 5h7v14H4z M13 5h7v14h-7z', 'Guides are a creator’s favorite spots, with tips on what to order and when to go.'],
+      ['M12 5v14M5 12h14', 'Get one and add every spot to your map in one tap. Find them in Plans → Guides.'],
+      ['M12 3l2.5 5.5L20 9.3l-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.5-.8z', 'Love making lists? Apply to be a creator and share your own guides.']] }
 ];
 function Tour(v) {
   const i = v.tourStep, last = i === TOUR.length - 1, t = TOUR[i], nx = TOUR[i + 1];
@@ -3190,9 +3198,9 @@ function Tour(v) {
         <button onClick=${v.tourClose} style=${S(acBtn(last ? '#10183F' : 'rgba(16,24,63,.08)', last ? '#FFFFFF' : '#10183F'))}>${last ? 'Done' : 'Skip'}</button>
       </div>
 
-      <div role="tablist" aria-label="Tour Steps" style=${S('position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-top:2px')}>
-        <span aria-hidden="true" style=${S('position:absolute;left:10%;right:10%;top:15px;height:3px;border-radius:2px;background:rgba(16,24,63,.14)')}></span>
-        <span aria-hidden="true" style=${S(`position:absolute;left:10%;top:15px;height:3px;border-radius:2px;background:#10183F;width:${i * 20}%;transition:width .25s ease`)}></span>
+      <div role="tablist" aria-label="Tour Steps" style=${S(`position:relative;display:grid;grid-template-columns:repeat(${TOUR.length},minmax(0,1fr));padding-top:2px`)}>
+        <span aria-hidden="true" style=${S('position:absolute;left:7%;right:7%;top:15px;height:3px;border-radius:2px;background:rgba(16,24,63,.14)')}></span>
+        <span aria-hidden="true" style=${S(`position:absolute;left:7%;top:15px;height:3px;border-radius:2px;background:#10183F;width:${i * 86 / (TOUR.length - 1)}%;transition:width .25s ease`)}></span>
         ${TOUR.map((s, k) => html`<button key=${s.key} role="tab" aria-selected=${k === i} aria-label=${s.title} onClick=${() => v.tourGo(k)} style=${S('position:relative;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit')}>
           ${k === i ? bullet(s, k, 30) : html`<span aria-hidden="true" style=${S(`margin:5px 0;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:${k < i ? s.col : '#FFFFFF'};border:3px solid ${k < i ? s.col : 'rgba(16,24,63,.22)'}`)}></span>`}
           <span style=${S(`font-size:11.5px;font-weight:800;color:${k === i ? '#10183F' : '#6A7090'}`)}>${s.label}</span>

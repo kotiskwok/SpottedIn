@@ -331,15 +331,15 @@ Object.assign(Component.prototype, {
     const finish = () => {
       g.font = '800 40px Inter, system-ui, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; const tag = 'NEW BADGE UNLOCKED', tw = g.measureText(tag).width + 80;   // yellow tag
       g.fillStyle = '#FFC425'; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, '#10183F', 6);
-      if (who) text(who + ' just earned', 1420, 52, 700, '#D5DBF5');
-      text(b.label, 1525, b.label.length > 14 ? 78 : 92, 800, '#FFFFFF', -1); text(b.rule, 1588, 40, 600, '#C9CDE3');
+      if (who) text(who + ' just earned', 1400, 52, 700, '#D5DBF5');
+      text(b.label, 1500, b.label.length > 14 ? 78 : 92, 800, '#FFFFFF', -1); text(b.rule, 1572, 40, 600, '#C9CDE3');
       // App pill: the Spotted In app icon and name, centered.
       g.font = '800 44px Inter, system-ui, sans-serif'; const nw = g.measureText('Spotted In').width, pw = 64 + 20 + nw + 64, px = W / 2 - pw / 2;
-      g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, px, 1650, pw, 96, 48); g.fill();
-      const done = () => { g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.fillText('Spotted In', px + 48 + 64 + 18, 1714);
+      g.fillStyle = 'rgba(255,255,255,.14)'; rrect(g, px, 1660, pw, 96, 48); g.fill();
+      const done = () => { g.font = '800 44px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.fillText('Spotted In', px + 48 + 64 + 18, 1724);
         return new Promise(res => c.toBlob(res, 'image/png')); };
-      return new Promise(res => { const ic = new Image(); ic.onload = () => { g.save(); rrect(g, px + 30, 1666, 64, 64, 16); g.clip(); g.drawImage(ic, px + 30, 1666, 64, 64); g.restore(); res(done()); };
-        ic.onerror = () => { g.fillStyle = '#FFC425'; g.beginPath(); g.arc(px + 62, 1698, 30, 0, Math.PI * 2); g.fill(); res(done()); }; ic.src = '/icons/icon-192.png'; }); };
+      return new Promise(res => { const ic = new Image(); ic.onload = () => { g.save(); rrect(g, px + 30, 1676, 64, 64, 16); g.clip(); g.drawImage(ic, px + 30, 1676, 64, 64); g.restore(); res(done()); };
+        ic.onerror = () => { g.fillStyle = '#FFC425'; g.beginPath(); g.arc(px + 62, 1708, 30, 0, Math.PI * 2); g.fill(); res(done()); }; ic.src = '/icons/icon-192.png'; }); };
     const art = BADGE_ART[key], svgEl = !art && document.querySelector('svg[role="img"][aria-label="' + (b.label || '').replace(/"/g, '') + '"]');
     if (!art && svgEl) return new Promise(res => { const cl = svgEl.cloneNode(true); cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', '960'); cl.setAttribute('height', '720'); cl.removeAttribute('style');
         const im = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: 'image/svg+xml' }));

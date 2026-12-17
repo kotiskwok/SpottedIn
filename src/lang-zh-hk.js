@@ -339,3 +339,21 @@ I18N.pattern('zh-HK', /^(.+) loved it$/, m => `${m[1]} 好鍾意`);
 I18N.pattern('zh-HK', /^(\d+) of you saved it$/, m => `你哋有 ${m[1]} 個 save 咗`);
 I18N.add('zh-HK', { 'Circle saved.': '圈子 save 咗。' });
 I18N.pattern('zh-HK', /^(.+) is a circle now\.$/, m => `${m[1]} 而家係一個圈子。`);
+// How To Use Spotted In, Dec 2026 (new design: Friends and Guides steps)
+I18N.add('zh-HK', {
+  'Friends': '朋友', 'Guides': '攻略', 'Creator Guides': '創作者攻略',
+  'Pick a category chip, or tap Open Now to see what’s open right now.': '揀個類別，或者撳「而家開緊」睇吓邊間而家有開。',
+  'Tap your photo up top for your profile and the badges you’ve earned.': '撳上面你張相，睇你嘅個人檔案同你儲到嘅徽章。',
+  'Tap Filters to search your spots, or type a vibe like “cozy cafe to work”.': '撳「篩選」搵你嘅 spot，或者入個 vibe 例如「舒服啲可以做嘢嘅 cafe」。',
+  'Hide spots you’ve been to, and filter by price or neighborhood.': '收埋去過嘅 spot，仲可以按價錢或者地區篩選。',
+  'Swipe right in Explore, or tap + Plan on any spot, to add it to Plans → Today.': '喺「搜尋」向右掃，或者喺任何 spot 撳「+ 行程」，就會加入「行程 → 今日」。',
+  'See the whole route with subway lines and walking times, then open it in Google Maps.': '睇晒成條路線，有地鐵綫同行路時間，再喺 Google Maps 打開。',
+  'In Plans → Lists, make a list for a trip, a birthday or a friend’s visit.': '喺「行程 → List」幫一個 trip、生日或者朋友嚟探你整個 list。',
+  'Invite friends: they add spots and vote I’m In or Skip It.': '邀請朋友：佢哋可以加 spot，仲可以投「我去！」或者「唔使去」。',
+  'Add friends with your invite link or their username.': '用你嘅邀請連結或者佢哋嘅用戶名加朋友。',
+  'See where they go and what they save, like it, or save it to your map.': '睇吓佢哋去咗邊、save 咗乜，可以讚，或者 save 落你個地圖。',
+  'Post a story with a spot sticker, and tag who came with you.': '出個 story 加個 spot 貼紙，再 tag 埋同你一齊去嘅人。',
+  'Guides are a creator’s favorite spots, with tips on what to order and when to go.': '攻略係創作者最鍾意嘅 spot，仲有貼士話你叫咩、幾時去。',
+  'Get one and add every spot to your map in one tap. Find them in Plans → Guides.': '攞一本，一撳就將所有 spot 加落你個地圖。喺「行程 → 攻略」搵到。',
+  'Love making lists? Apply to be a creator and share your own guides.': '鍾意整 list？申請做創作者，分享你自己嘅攻略。'
+});

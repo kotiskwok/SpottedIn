@@ -1482,7 +1482,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         this.setState({obNeed:false,obStep:0,tourOpen:true,tourStep:0,tourFirst:true,tab:'map',selId:null});if(window.NYCSync)NYCSync.finishOnboarding(name);},
       // How-to tour: five swipeable cards after sign-up, and again from Your Account → How To Use Spotted In.
       tourOpen:s.tourOpen,tourStep:s.tourStep,tourFirst:s.tourFirst,tourName:(((window.NYCSync&&NYCSync.displayName&&NYCSync.displayName())||s.obName||'').trim().split(/\s+/)[0])||'Friend',
-      tourGo:i=>this.setState({tourStep:Math.max(0,Math.min(4,i))}),
+      tourGo:i=>this.setState({tourStep:Math.max(0,Math.min(6,i))}),
       tourClose:()=>{const first=this.state.tourFirst;this.setState({tourOpen:false,tourStep:0,tourFirst:false});
         if(first)this.toast('Welcome to the city, '+((((window.NYCSync&&NYCSync.displayName&&NYCSync.displayName())||this.state.obName||'').trim().split(/\s+/)[0])||'bestie')+'!!');},
       openTour:()=>this.setState({acctOpen:false,tourOpen:true,tourStep:0,tourFirst:false}),
