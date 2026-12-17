@@ -3,7 +3,7 @@
 // Signed in, POST { action }:
 //   'me'           → { paid, admin, stripe: { ready, started }, earnings } for Plans → Guides.
 //   'claim'        { guide, tx? } after an in-app purchase: RevenueCat must show a purchase of that guide's product
-//                  ("guide_499") that no one has claimed yet. Records the sale and unlocks the guide.
+//                  ("guide_500") that no one has claimed yet. Records the sale and unlocks the guide.
 //   'payouts'      a creator's Stripe Express sign-up link (makes their Stripe account the first time).
 //   'payouts-check' asks Stripe whether the creator can be paid yet and remembers it.
 //   'payouts-dash' a link to the creator's own Stripe Express page (bank, payouts, tax forms).
