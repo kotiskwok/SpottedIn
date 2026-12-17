@@ -169,14 +169,14 @@ Object.assign(Component.prototype, {
     if (title.length < 3) { this.toast('Give your guide a title.'); return; }
     if (spots.length < 3) { this.toast('Add at least 3 spots.'); return; }
     if (e.price && spots.length < 5) { this.toast('A paid guide needs at least 5 spots, since the first 3 are a free preview.'); return; }
-    if (spots.some(x => !x.tip)) { this.toast('Add a tip to every spot. It’s what makes it your guide.'); return; }
     const first = spots[0], city = cityAt([first.lat, first.lng]) || CUR.id;
     const row = { title, intro: e.intro.trim().slice(0, 400), city, cover: e.cover || first.photo || '', days: e.days, spots, price_cents: e.price || 0, status: 'published' };
     this.gEd({ busy: true });
     const r = e.id ? await k.c.from('nyc_guides').update(row).eq('id', e.id).select(GUIDE_COLS).maybeSingle() : await k.c.from('nyc_guides').insert(row).select(GUIDE_COLS).maybeSingle();
     if (r.error || !r.data) { this.gEd({ busy: false }); this.toast(r.error && /payouts/i.test(r.error.message || '') ? 'Set up payouts before selling a guide.' : r.error && /row-level|policy/i.test(r.error.message || '') ? 'Only approved creators can publish guides.' : 'Couldn’t publish it. Check your connection?'); return; }
     this.setState(st => ({ guideEd: null, guideMine: [r.data, ...(st.guideMine || []).filter(x => x.id !== r.data.id)], guideAll: [r.data, ...(st.guideAll || []).filter(x => x.id !== r.data.id)] }));
-    this.toast(e.id ? 'Guide updated.' : 'Published! Share the link anywhere.'); this.guideShow(r.data.id); },
+    if (e.id) { this.toast('Guide updated.'); this.guideShow(r.data.id); return; }
+    this.setState({ guideDone: { id: r.data.id, title: r.data.title, cover: r.data.cover || '' } }); },
 
   guideVals() { const s = this.state, k = this.gClient(), me = k && k.u ? k.u.id : null, who = s.guideWho || {};
     const card = g => { const w = who[g.owner] || {}; return { key: g.id, id: g.id, title: g.title, cover: g.cover || (guideSpots(g)[0] || {}).photo || '', price: guidePrice(g), free: !g.price_cents,
@@ -260,8 +260,19 @@ Object.assign(Component.prototype, {
         onTitle: ev => this.gEd({ title: ev.target.value.slice(0, 80) }), onIntro: ev => this.gEd({ intro: ev.target.value.slice(0, 400) }), onQ: ev => this.gEd({ q: ev.target.value }),
         setDays: d => this.gEd(st => ({ days: d, spots: st.spots.map(x => ({ ...x, day: Math.min(d, x.day || 1) })) })),
         openPick: () => this.gEd({ pick: true, q: '' }), closePick: () => this.gEd({ pick: false }), onCover: ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; this.guideCover(f); },
-        publish: () => this.guidePublish(), close: () => this.setState({ guideEd: null }) }; }
+        publish: () => this.guidePublish(), close: () => this.setState({ guideEd: null }),
+        // Make A Guide G2: Cover → Spots → Price. Each step checks what it needs before moving on.
+        step: e.step || 0, me: s.guideMe ? '@' + s.guideMe.handle : '', coverShown: e.cover || (e.spots[0] && (e.spots[0].photo || placeImg(e.spots[0]))) || '',
+        back: () => this.gEd(st => ({ step: Math.max(0, (st.step || 0) - 1), tipFor: null })),
+        next: () => { const st = e.step || 0;
+          if (st === 0 && toTitle(e.title.trim()).length < 3) { this.toast('Give your guide a title.'); return; }
+          if (st === 1 && e.spots.length < 3) { this.toast('Add at least 3 spots.'); return; }
+          this.gEd({ step: Math.min(2, st + 1), tipFor: null, pick: false }); } }; }
     else out.guideEd = null;
+    const dn = s.guideDone;
+    out.guideDone = !dn ? null : { ...dn, link: SITE().replace(/^https?:\/\//, '') + '/?guide=' + dn.id,
+      copy: () => { try { navigator.clipboard.writeText(SITE() + '/?guide=' + dn.id); this.toast('Link copied.'); } catch (e) {} },
+      share: () => this.guideShare(dn), see: () => { this.setState({ guideDone: null }); this.guideShow(dn.id); }, close: () => this.setState({ guideDone: null }) };
     const a = s.guideApply;
     out.guideApply = !a ? null : { ...a, onHandle: ev => this.setState({ guideApply: { ...a, handle: ev.target.value.slice(0, 31), err: '' } }), onName: ev => this.setState({ guideApply: { ...a, name: ev.target.value.slice(0, 80) } }),
       onBio: ev => this.setState({ guideApply: { ...a, bio: ev.target.value.slice(0, 160) } }), send: () => this.guideApplySend(), close: () => this.setState({ guideApply: null }), pending: !!(s.guideMe && !s.guideMe.approved) };

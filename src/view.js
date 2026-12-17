@@ -2154,53 +2154,90 @@ function CreatorPage(v) {
 }
 
 // Make A Guide (Guide B): cover, title, a line about it, spots from your map with a tip each, days, price.
+// Make A Guide (G2): three steps (Cover, Spots, Price with the G1 price card), then "Your guide is live!".
 function GuideEditor(v) {
-  const e = v.guideEd, input = 'height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%';
-  const lab = 'display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#4A5275';
-  const rowL = 'display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(16,24,63,.07)';
-  const small = (label, go, d) => html`<button onClick=${go} disabled=${!go} aria-label=${label} style=${S(`width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,24,63,.12);background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:${go ? 1 : .35}`)}>${Ico(d, 16, '#10183F', 2.2)}</button>`;
-  return html`
-  <section role="dialog" aria-label=${e.editing ? 'Edit Guide' : 'New Guide'} style=${S(`position:absolute;inset:0;z-index:1020;--tt:0px;background:#F7F7F8;${GRID};color:#10183F`)}>
-    <div style=${S(`position:absolute;top:0;left:0;right:0;height:${T(98)};background:#F7F7F8;border-bottom:1px solid rgba(16,24,63,.06);z-index:2`)}></div>
-    <div style=${S(`position:absolute;top:${T(54)};left:16px;right:16px;height:40px;display:flex;align-items:center;z-index:3`)}>
-      <button onClick=${e.close} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:15px;font-weight:700;color:#1B3DB8;cursor:pointer')}>Cancel</button>
-      <span style=${S('flex:1;text-align:center;font-size:16px;font-weight:700')}>${e.editing ? 'Edit Guide' : 'New Guide'}</span>
-      <span style=${S('width:50px')}></span></div>
-    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(100)} 16px ${B(110)};display:flex;flex-direction:column;gap:12px`)}>
-        <label style=${S('position:relative;height:120px;border-radius:20px;overflow:hidden;background:#E3E7F5;display:block;cursor:pointer')}>
-          ${e.cover ? html`<img src=${e.cover} alt="Cover" style=${S('width:100%;height:100%;object-fit:cover')}/>` : html`<span style=${S('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#5A6285')}>Add a cover photo</span>`}
-          <span style=${S('position:absolute;right:10px;bottom:10px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.9);font-size:12px;font-weight:700;display:flex;align-items:center')}>${e.coverBusy ? 'Uploading…' : e.cover ? 'Change Cover' : 'Add Cover'}</span>
-          <input type="file" accept="image/*" onChange=${e.onCover} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
-        <label style=${S(lab)}>Title<input value=${e.title} onInput=${e.onTitle} placeholder="The Perfect Matcha Day In NYC" style=${S(input)}/></label>
-        <label style=${S(lab)}>About It<textarea value=${e.intro} onInput=${e.onIntro} rows="3" placeholder="My go-to route, what to order at each stop, and when to go." style=${S(input + ';height:auto;padding:10px 12px;resize:none;font-weight:500;font-size:14px;line-height:1.4')}></textarea></label>
-        <div style=${S('display:flex;align-items:baseline;justify-content:space-between')}><span style=${S('font-size:15px;font-weight:700')}>Spots · ${e.n}</span><button onClick=${e.openPick} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:13px;font-weight:700;color:#1B3DB8;cursor:pointer')}>+ From My Map</button></div>
-        ${e.spots.map(p => html`<div key=${p.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
-          ${gdRow(p.key, gdThumb(p.photo, p.emoji), p.n + '. ' + p.name, p.tip ? 'Your note: ' + p.tip : 'Tap to add your tip', p.editTip, p.tip ? '' : ';border-color:rgba(194,42,42,.35)')}
-          ${p.tipOpen && html`<div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 4px 4px')}>
-            <textarea value=${p.tip} onInput=${p.onTip} rows="3" placeholder="What to order, when to go, what to skip…" style=${S(input + ';height:auto;padding:10px 12px;resize:none;font-weight:500;font-size:14px;line-height:1.4')}></textarea>
+  const e = v.guideEd, step = e.step;
+  const field = 'width:100%;box-sizing:border-box;border:0;background:transparent;padding:0;font-family:inherit;color:#10183F;outline:none';
+  const small = (label, go, d) => html`<button onClick=${go} disabled=${!go} aria-label=${label} style=${S(`width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,24,63,.12);background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:${go ? 1 : .35}`)}>${Ico(d, 16, '#10183F', 2.2)}</button>`;
+  const h1 = (t, sub) => html`<span style=${S('font-size:24px;font-weight:800;letter-spacing:-.02em')}>${t}</span><span style=${S('font-size:13.5px;font-weight:600;color:#4A5275;margin-top:-6px')}>${sub}</span>`;
+  const steps = ['Cover', 'Spots', 'Price'].map((t, i) => html`<span key=${t} style=${S('flex:1;display:flex;flex-direction:column;gap:6px;align-items:center')}><span style=${S(`height:5px;width:100%;border-radius:3px;background:${i <= step ? '#1B3DB8' : 'rgba(16,24,63,.12)'}`)}></span><span style=${S(`font-size:12px;font-weight:${i === step ? 700 : 600};color:${i === step ? '#10183F' : '#4A5275'}`)}>${t}</span></span>`);
+  const sw = on => html`<span style=${S(`width:38px;height:22px;border-radius:999px;background:${on ? '#1B3DB8' : 'rgba(16,24,63,.15)'};position:relative;flex:none`)}><span style=${S(`position:absolute;top:2px;left:${on ? 18 : 2}px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(16,24,63,.25)`)}></span></span>`;
+  const body = step === 0 ? html`
+      ${h1('Start with a cover', 'A photo and a name people will want to tap.')}
+      <label style=${S('position:relative;height:210px;border-radius:26px;overflow:hidden;background:#E3E7F5;display:block;cursor:pointer;border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 26px rgba(16,24,63,.14)')}>
+        ${e.coverShown ? html`<img src=${e.coverShown} alt="Cover" style=${S('width:100%;height:100%;object-fit:cover')}/>` : html`<span style=${S('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600;color:#5A6285')}>Add a cover photo</span>`}
+        <span style=${S(`position:absolute;right:10px;bottom:10px;height:34px;padding:0 14px;border-radius:999px;${GLC};font-size:13px;font-weight:700;display:flex;align-items:center`)}>${e.coverBusy ? 'Uploading…' : e.cover ? 'Change Cover' : 'Add Cover'}</span>
+        <input type="file" accept="image/*" onChange=${e.onCover} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')}/></label>
+      <label style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:4px`)}><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>Title</span><input value=${e.title} onInput=${e.onTitle} placeholder="The Perfect Matcha Day In NYC" style=${S(field + ';font-size:18px;font-weight:800;height:26px')}/></label>
+      <label style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:4px`)}><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>About It</span><textarea value=${e.intro} onInput=${e.onIntro} rows="3" placeholder="My go-to route, what to order at each stop, and when to go." style=${S(field + ';font-size:14px;font-weight:500;line-height:1.45;resize:none;color:#2E3657')}></textarea><span style=${S('align-self:flex-end;font-size:11.5px;font-weight:600;color:#8A90AA')}>${e.intro.length} / 400</span></label>`
+    : step === 1 ? html`
+      ${h1('Pick your spots', 'Tips are optional. You can add or change them anytime.')}
+      <div style=${S('display:flex;gap:8px')}><button onClick=${e.openPick} style=${S('flex:1;height:42px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>+ From My Map</button>
+        <button onClick=${() => e.setDays(e.days > 1 ? 1 : 2)} aria-pressed=${e.days > 1} style=${S(`display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:999px;${GLC};font-family:inherit;font-size:13px;font-weight:700;color:#10183F;cursor:pointer`)}>Split Into Days${sw(e.days > 1)}</button></div>
+      ${e.days > 1 && html`<div style=${S(`display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:18px;${GLC}`)}><span style=${S('flex:1;font-size:13.5px;font-weight:600')}>Days</span>${small('Fewer Days', e.days > 2 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:24px;text-align:center')}>${e.days}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>`}
+      ${e.spots.map(p => html`<div key=${p.key} style=${S(`padding:9px 10px;border-radius:18px;${GLC};`)}>
+        <button onClick=${p.editTip} style=${S('width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;font-family:inherit;color:#10183F;cursor:pointer')}>${gdThumbG(p.photo, p.emoji, 44)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column')}><span style=${S('font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.n}. ${p.name}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.area || ''}${e.days > 1 ? (p.area ? ' · ' : '') + 'Day ' + (p.day || 1) : ''}</span></span></button>
+        ${p.tipOpen ? html`<div style=${S('margin-top:8px;display:flex;flex-direction:column;gap:8px')}>
+            <textarea value=${p.tip} onInput=${p.onTip} rows="3" placeholder="What to order, when to go, what to skip…" style=${S('width:100%;box-sizing:border-box;border-radius:14px;border:0;padding:9px 11px;background:rgba(255,244,209,.85);font-family:inherit;font-size:13.5px;font-weight:500;line-height:1.4;color:#3C4466;resize:none;outline:none')}></textarea>
             <div style=${S('display:flex;align-items:center;gap:8px')}>
-              ${e.days > 1 && html`<span style=${S('display:flex;gap:4px;flex:1;overflow-x:auto')} class="noscroll">${Array.from({ length: e.days }, (_, d) => html`<button key=${d} onClick=${() => p.setDay(d + 1)} style=${S(`flex:none;height:30px;padding:0 10px;border-radius:999px;border:0;background:${(p.day || 1) === d + 1 ? '#10183F' : '#EAECF2'};color:${(p.day || 1) === d + 1 ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer`)}>Day ${d + 1}</button>`)}</span>`}
-              ${e.days <= 1 && html`<span style=${S('flex:1')}></span>`}
-              ${small('Move Earlier', p.up, 'M6 15l6-6 6 6')}${small('Move Later', p.down, 'M6 9l6 6 6-6')}${small('Remove', p.remove, X_D)}</div></div>`}</div>`)}
-        <div style=${S('border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
-          <div style=${S(rowL)}><span style=${S('flex:1;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14px;font-weight:600')}>Split Into Days</span><span style=${S('font-size:12px;font-weight:500;color:#5A6285')}>Optional, for trips over more than one day</span></span>
-            ${small('Fewer Days', e.days > 1 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:34px;text-align:center;font-size:15px')}>${e.days > 1 ? e.days : 'Off'}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>
-          <div style=${S(rowL + (e.paid ? ';border-bottom:0' : ''))}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Price</span><div role="radiogroup" aria-label="Price" style=${S('display:flex;padding:3px;border-radius:999px;background:#EAECF2')}>
-            <button role="radio" aria-checked=${!e.paid} onClick=${e.setFree} style=${S(`height:30px;padding:0 14px;border-radius:999px;border:0;background:${!e.paid ? '#10183F' : 'transparent'};color:${!e.paid ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer`)}>Free</button>
-            <button role="radio" aria-checked=${e.paid} aria-disabled=${!e.payOn} onClick=${e.setPaid} style=${S(`height:30px;padding:0 14px;border-radius:999px;border:0;background:${e.paid ? '#10183F' : 'transparent'};color:${e.paid ? '#FFFFFF' : e.payOn ? '#10183F' : '#8A8FA8'};font-family:inherit;font-size:13px;font-weight:${e.paid ? 700 : 600};cursor:${e.payOn ? 'pointer' : 'default'}`)}>${e.payOn ? (e.paid ? e.priceLabel : 'Paid') : 'Paid · Jan 1'}</button></div></div>
-          ${e.paid && html`<div style=${S('padding:0 14px 12px;border-bottom:1px solid rgba(16,24,63,.07);display:flex;flex-direction:column;gap:8px')}>
-            ${priceWheel(e)}
-            <span style=${S('font-size:12.5px;font-weight:600;color:#1E9E5A')}>${e.youGet}, paid monthly.</span></div>`}
-          <div style=${S(rowL + ';border-bottom:0')}><span style=${S('flex:1;font-size:14px;font-weight:600')}>Free Preview</span><span style=${S('font-size:13.5px;font-weight:600;color:#5A6285')}>${e.paid ? 'First 3 Spots' : 'All Spots'}</span></div>
-        </div>
+              ${e.days > 1 ? html`<span class="noscroll" style=${S('display:flex;gap:4px;flex:1;overflow-x:auto')}>${Array.from({ length: e.days }, (_, d) => html`<button key=${d} onClick=${() => p.setDay(d + 1)} style=${S(`flex:none;height:30px;padding:0 10px;border-radius:999px;border:0;background:${(p.day || 1) === d + 1 ? '#10183F' : 'rgba(16,24,63,.08)'};color:${(p.day || 1) === d + 1 ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer`)}>Day ${d + 1}</button>`)}</span>` : html`<span style=${S('flex:1')}></span>`}
+              ${small('Move Earlier', p.up, 'M6 15l6-6 6 6')}${small('Move Later', p.down, 'M6 9l6 6 6-6')}${small('Remove', p.remove, X_D)}</div></div>`
+          : html`<div style=${S(`margin-top:6px;font-size:12.5px;font-weight:600;color:${p.tip ? '#4A5275' : '#8A90AA'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>${p.tip ? 'Tip: ' + p.tip : 'Add a tip (optional)'}</div>`}</div>`)}
+      <span style=${S('text-align:center;font-size:12.5px;font-weight:600;color:#4A5275')}>${e.n} spot${e.n === 1 ? '' : 's'}${e.n < 3 ? ' · add at least 3' : ' · paid guides need at least 5'}</span>`
+    : html`
+      ${h1('How much is it?', 'Free guides get more people. Paid ones pay you monthly.')}
+      <div style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:8px`)}>
+        <div style=${S('display:flex;align-items:center;gap:10px')}><span style=${S('flex:1;font-size:15px;font-weight:700')}>Price</span>
+          <div role="radiogroup" aria-label="Price" style=${S('width:170px;display:flex;padding:3px;border-radius:999px;background:rgba(16,24,63,.07)')}>
+            ${[['Free', !e.paid, e.setFree], [e.payOn ? 'Paid' : 'Paid · Jan 1', e.paid, e.setPaid]].map(([l, on, go]) => html`<button key=${l} role="radio" aria-checked=${on} onClick=${go} style=${S(`flex:1;height:32px;border-radius:999px;border:0;background:${on ? '#FFFFFF' : 'transparent'};box-shadow:${on ? '0 2px 6px rgba(16,24,63,.12)' : 'none'};font-family:inherit;font-size:13.5px;font-weight:${on ? 700 : 600};color:${!e.payOn && l !== 'Free' ? '#8A8FA8' : '#10183F'};cursor:pointer`)}>${l}</button>`)}</div></div>
+        ${e.paid ? html`<div style=${S('display:flex;align-items:center;gap:10px')}><div style=${S('flex:1;min-width:0')}>${priceWheel(e)}</div><span style=${S('width:150px;font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.4')}>${e.youGet}. First 3 spots are a free preview.</span></div>`
+          : html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.4')}>Everyone can see every spot.</span>`}
       </div>
+      <span style=${S('font-size:13px;font-weight:700;color:#4A5275;padding:0 4px;margin-top:4px')}>How It Looks In Explore</span>
+      <div style=${S('border-radius:22px;overflow:hidden;position:relative;height:170px;box-shadow:0 10px 26px rgba(16,24,63,.14);background:#1B3DB8')}>${e.coverShown && html`<img src=${e.coverShown} alt="" style=${S('width:100%;height:100%;object-fit:cover')}/>`}
+        <span style=${S(`position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:${e.paid ? '#FFC425' : '#1E9E5A'};color:${e.paid ? '#10183F' : '#FFFFFF'};font-size:12.5px;font-weight:700`)}>${e.paid ? e.priceLabel : 'Free'}</span>
+        <div style=${S(`position:absolute;left:8px;right:8px;bottom:8px;border-radius:16px;padding:8px 12px;color:#FFFFFF;${GLD}`)}><div style=${S('font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${e.title || 'Your Guide'}</div><div style=${S('font-size:12px;font-weight:600;opacity:.9')}>${e.me ? 'By ' + e.me + ' · ' : ''}${e.n} Spots</div></div></div>`;
+  const label = step === 0 ? 'Next: Spots' : step === 1 ? 'Next: Price' : e.busy ? 'Publishing…' : e.editing ? 'Save Changes' : 'Publish Guide';
+  return html`
+  <section role="dialog" aria-label=${e.editing ? 'Edit Guide' : 'New Guide'} style=${S('position:absolute;inset:0;z-index:1020;--tt:0px;color:#10183F')}>
+    ${GD_BLOBS}
+    <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(160)} 16px ${B(110)};display:flex;flex-direction:column;gap:12px`)}>${body}</div>
     </div>
-    <button onClick=${e.publish} disabled=${e.busy} style=${S(`position:absolute;left:16px;right:16px;bottom:${B(16)};height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;opacity:${e.busy ? .6 : 1}`)}>${e.busy ? 'Publishing…' : e.editing ? 'Save Changes' : 'Publish Guide'}</button>
+    <div style=${S(`position:absolute;top:0;left:0;right:0;padding:${T(54)} 16px 10px;z-index:3;background:linear-gradient(rgba(247,247,248,.92) 70%,rgba(247,247,248,0));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)`)}>
+      <div style=${S('max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
+        <div style=${S('display:flex;align-items:center;gap:10px')}>
+          <button onClick=${step === 0 ? e.close : e.back} aria-label=${step === 0 ? 'Close' : 'Back'} style=${S(`width:40px;height:40px;border-radius:50%;${GLC};display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}>${Ico(step === 0 ? X_D : 'M15 6l-6 6 6 6', 19, '#10183F', 2.2)}</button>
+          <span style=${S('flex:1;text-align:center;font-size:16px;font-weight:700')}>${e.editing ? 'Edit Guide' : 'New Guide'}</span><span style=${S('width:40px')}></span></div>
+        <div style=${S('display:flex;gap:8px;padding:0 4px')}>${steps}</div></div></div>
+    <div style=${S(`position:absolute;left:16px;right:16px;bottom:${B(16)};max-width:528px;margin:0 auto;display:flex;gap:10px;z-index:3`)}>
+      ${step > 0 && html`<button onClick=${e.back} style=${S(`height:52px;padding:0 24px;border-radius:999px;${GLC};font-family:inherit;font-size:16px;font-weight:700;color:#10183F;cursor:pointer`)}>Back</button>`}
+      <button onClick=${step < 2 ? e.next : e.publish} disabled=${e.busy} style=${S(`flex:1;height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;box-shadow:0 10px 24px rgba(27,61,184,.32);cursor:pointer;opacity:${e.busy ? .6 : 1}`)}>${label}</button></div>
     ${e.pick && gdSheet(e.closePick, 'Add Spots', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Add From Your Map</div>
-      <input value=${e.q} onInput=${e.onQ} placeholder="Search your spots" style=${S(input)}/>
+      <input value=${e.q} onInput=${e.onQ} placeholder="Search your spots" style=${S('height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%')}/>
       ${e.picks.length ? e.picks.map(p => gdRow(p.key, gdThumb(p.photo), p.name, p.sub, p.add)) : html`<span style=${S('font-size:13px;color:#5A6285;text-align:center;padding:12px 0')}>No more spots to add.</span>`}
       ${gdBtn('Done', e.closePick)}`)}
+  </section>`;
+}
+
+// "Your guide is live!" after publishing a new guide.
+function GuideDone(v) {
+  const d = v.guideDone, wide = 'width:100%;box-sizing:border-box;height:52px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer';
+  return html`
+  <section role="dialog" aria-label="Your guide is live" style=${S('position:absolute;inset:0;z-index:1030;--tt:0px;overflow:hidden;background:#10183F')}>
+    ${d.cover && html`<img src=${d.cover} alt="" style=${S('position:absolute;inset:0;width:100%;height:100%;object-fit:cover')}/>`}
+    <div style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,24,63,.1),rgba(16,24,63,.55))')}></div>
+    <div style=${S('position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 16px')}>
+      <div style=${S(`width:100%;max-width:420px;border-radius:30px;padding:22px 18px;${GLC};background:rgba(255,255,255,.8);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#10183F`)}>
+        <span aria-hidden="true" style=${S('width:64px;height:64px;border-radius:50%;background:#FFC425;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 8px 20px rgba(255,196,37,.45)')}>🎉</span>
+        <span style=${S('font-size:24px;font-weight:800;letter-spacing:-.02em')}>Your guide is live!</span>
+        <span style=${S('font-size:14px;font-weight:600;color:#4A5275;line-height:1.4')}>It’s in Explore now.<br/>Share the link so people can find it.</span>
+        <div style=${S('width:100%;box-sizing:border-box;height:52px;display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 6px 6px 16px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(16,24,63,.08)')}>
+          <span style=${S('flex:1;min-width:0;text-align:left;font-size:13px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${d.link}</span>
+          <button onClick=${d.copy} style=${S('flex:none;height:40px;padding:0 16px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>Copy</button></div>
+        <button onClick=${d.share} style=${S(wide + ';border:0;background:#1B3DB8;color:#FFFFFF;box-shadow:0 10px 24px rgba(27,61,184,.32)')}>Share Guide</button>
+        <button onClick=${d.see} style=${S(wide + ';border:1px solid rgba(16,24,63,.12);background:rgba(255,255,255,.7);color:#10183F')}>See My Guide</button>
+      </div></div>
   </section>`;
 }
 
@@ -3262,7 +3299,7 @@ function DeskApp(v) {
       ${v.myProf && MyProfile(v)}
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
-      ${v.guideEd && GuideEditor(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+      ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}
@@ -3311,7 +3348,7 @@ function App(v) {
         ${v.myProf && MyProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
-        ${v.guideEd && GuideEditor(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+        ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}
