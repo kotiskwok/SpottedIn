@@ -1999,38 +1999,51 @@ const priceWheel = e => html`<div style=${S('position:relative;height:' + WHEEL_
   </div>
 </div>`;
 
+// Plans → Guides (Your Guides G3): the blue glass earnings card, Made By You / Guides You Got, then Guides To Try.
+const GD_BLOBS = html`<div aria-hidden="true" style=${S('position:absolute;inset:0;overflow:hidden;background:#F7F7F8;pointer-events:none')}>
+  <div style=${S('position:absolute;top:-60px;left:-80px;width:300px;height:300px;border-radius:50%;background:#FFD970;filter:blur(70px);opacity:.7')}></div>
+  <div style=${S('position:absolute;top:260px;right:-120px;width:320px;height:320px;border-radius:50%;background:#7C95FF;filter:blur(80px);opacity:.45')}></div>
+  <div style=${S('position:absolute;bottom:-80px;left:-40px;width:300px;height:280px;border-radius:50%;background:#FFB3C7;filter:blur(80px);opacity:.45')}></div></div>`;
+const GD_BLUE = 'position:relative;overflow:hidden;border-radius:26px;padding:16px;color:#FFFFFF;background:linear-gradient(135deg,rgba(27,61,184,.82),rgba(16,24,63,.78));-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 34px rgba(16,24,63,.25),inset 0 1px 0 rgba(255,255,255,.35)';
+const gdGlowY = html`<div aria-hidden="true" style=${S('position:absolute;top:-50px;right:-40px;width:160px;height:160px;border-radius:50%;background:#FFC425;filter:blur(50px);opacity:.35;pointer-events:none')}></div>`;
+const gdGlassRow = (key, cover, title, line, right, onClick) => html`<button key=${key} onClick=${onClick} style=${S(`display:flex;align-items:center;gap:12px;padding:9px;border-radius:18px;${GLC};width:100%;text-align:left;font-family:inherit;color:#10183F;cursor:pointer`)}>
+  ${gdThumbG(cover, '', 48)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${title}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${line}</span></span>
+  ${right ? html`<span style=${S('flex:none;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums')}>${right}</span>` : null}</button>`;
 function GuidesScreen(v) {
-  const c = v.guideCreator, st = v.guideStats;
+  const c = v.guideCreator, e = v.guideEarn, p = v.guidePay, creator = c && !c.pending, seg = v.guideSeg;
+  const stat = (n, l) => html`<span key=${l} style=${S('display:flex;flex-direction:column;align-items:center;text-align:center')}><b style=${S('font-size:17px;font-variant-numeric:tabular-nums')}>${n}</b><span style=${S('font-size:11.5px;font-weight:600;opacity:.8')}>${l}</span></span>`;
+  const glassBtn = (label, onClick, yellow) => html`<button onClick=${onClick} disabled=${p && p.busy} style=${S(`flex:none;height:32px;padding:0 12px;border-radius:999px;border:${yellow ? '0' : '1px solid rgba(255,255,255,.5)'};background:${yellow ? '#FFC425' : 'rgba(255,255,255,.18)'};color:${yellow ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer`)}>${label}</button>`;
+  const segBtn = (k, l) => html`<button key=${k} role="tab" aria-selected=${seg === k} onClick=${() => v.setGuideSeg(k)} style=${S(`flex:1;height:34px;border-radius:999px;border:0;background:${seg === k ? '#FFFFFF' : 'transparent'};box-shadow:${seg === k ? '0 2px 6px rgba(16,24,63,.12)' : 'none'};color:#10183F;font-family:inherit;font-size:13.5px;font-weight:${seg === k ? 700 : 600};cursor:pointer`)}>${l}</button>`;
+  const got = html`${v.guideGot.map(g => gdGlassRow(g.key, g.cover, g.title, [g.by && 'By ' + g.by, g.price].filter(Boolean).join(' · '), '', g.open))}
+    ${v.guideGot.length ? html`<div style=${S('display:flex;justify-content:center')}><button onClick=${v.guideAddAllGot} style=${S(`height:40px;padding:0 16px;border-radius:999px;${GLC};color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer`)}>Add All ${v.guideGotSpots} To My Map</button></div>`
+      : html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center')}>Guides you get show up here.</span>`}`;
   return html`
-  <div data-screen-label="Guides" style=${S(`position:absolute;inset:0;--tt:0px;display:${v.guidesDisplay};background:#F7F7F8;${GRID}`)}>
+  <div data-screen-label="Guides" style=${S(`position:absolute;inset:0;--tt:0px;display:${v.guidesDisplay};color:#10183F`)}>
+    ${GD_BLOBS}
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
-      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(160)} 16px ${B(40)};display:flex;flex-direction:column;gap:12px;color:#10183F`)}>
+      <div style=${S(`max-width:560px;margin:0 auto;padding:${T(166)} 16px ${B(40)};display:flex;flex-direction:column;gap:10px`)}>
         ${v.guideSetup === 'missing' ? html`<div style=${S(GD_ROW + ';flex-direction:column;align-items:flex-start;gap:4px;padding:14px')}><b>Guides need one setup step</b><span style=${S('font-size:13px;color:#5A6285')}>Run supabase/guides.sql in Supabase → SQL Editor.</span></div>` : null}
-        ${c && !c.pending ? html`<div style=${S('border-radius:20px;background:#10183F;color:#FFFFFF;padding:16px;display:flex;flex-direction:column;gap:10px')}>
-          <span style=${S('font-size:13px;font-weight:600;color:#C9CDE3')}>Your Guides · @${c.handle}</span>
-          <div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr))')}>
-            <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px')}>${st.guides}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Published</span></div>
-            <div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px')}>${st.spots}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Spots</span></div>
-            ${v.guidePay && v.guidePay.on ? html`<div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px;color:#FFC425')}>${v.guidePay.owed}</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>${v.guidePay.next ? 'Paid ' + v.guidePay.next : 'Earned'}</span></div>`
-              : html`<div style=${S('display:flex;flex-direction:column')}><b style=${S('font-size:22px;color:#FFC425')}>Jan 1</b><span style=${S('font-size:11.5px;color:#C9CDE3')}>Paid Guides Open</span></div>`}</div>
-          ${v.guidePay && v.guidePay.on && html`<div style=${S('display:flex;align-items:center;gap:10px;margin-top:2px')}>
-            ${v.guidePay.ready ? html`<span style=${S('flex:1;font-size:12.5px;font-weight:500;color:#C9CDE3')}>${v.guidePay.sales} sale${v.guidePay.sales === 1 ? '' : 's'} · ${v.guidePay.paidOut} paid to you</span>
-              <button onClick=${v.guidePay.dash} style=${S('height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer')}>Payouts</button>`
-            : html`<span style=${S('flex:1;font-size:12.5px;font-weight:500;color:#C9CDE3;line-height:1.35')}>To sell guides, tell Stripe where to send your money.</span>
-              <button onClick=${v.guidePay.start} disabled=${v.guidePay.busy} style=${S('height:34px;padding:0 14px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;flex:none')}>${v.guidePay.busy ? 'Opening…' : v.guidePay.started ? 'Finish Setup' : 'Set Up Payouts'}</button>`}</div>`}</div>`
-        : v.guideSignedIn && v.guideSetup !== 'missing' ? html`<div style=${S('border-radius:20px;background:#10183F;color:#FFFFFF;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start')}>
-          <span style=${S('font-size:17px;font-weight:700')}>${c ? 'You’re On The List' : 'Make Your Own Guides'}</span>
-          <span style=${S('font-size:13px;font-weight:500;color:#C9CDE3;line-height:1.4')}>${c ? 'We’re looking at your request. You’ll be able to publish guides once you’re approved.' : 'Share your favorite spots as a guide anyone can follow. Paid guides open Jan 1.'}</span>
-          <button onClick=${v.guideApplyStart} style=${S('margin-top:4px;height:38px;padding:0 16px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>${c ? 'Edit My Request' : 'Become A Creator'}</button></div>` : null}
-        ${c && !c.pending && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline')}><span style=${S('font-size:16px;font-weight:700')}>Made By You</span><button onClick=${v.guideNew} style=${S('border:0;background:none;padding:0;font-family:inherit;font-size:13px;font-weight:700;color:#1B3DB8;cursor:pointer')}>+ New Guide</button></div>
-        ${v.guideMine.length ? v.guideMine.map((g, i) => gdRow(g.key, gdThumb(g.cover), (i + 1) + '. ' + g.title, g.price + ' · ' + g.n + ' Spots · ' + g.status, g.open)) : html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285')}>Your first guide is one tap away.</span>`}`}
-        ${v.guideGot.length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:6px')}><span style=${S('font-size:16px;font-weight:700')}>Guides You Got</span><span style=${S('font-size:13px;font-weight:600;color:#5A6285')}>${v.guideGot.length}</span></div>
-        ${v.guideGot.map((g, i) => gdRow(g.key, gdThumb(g.cover), (i + 1) + '. ' + g.title, [g.by && 'By ' + g.by, g.price].filter(Boolean).join(' · '), g.open))}
-        <div style=${S('display:flex;justify-content:center')}><button onClick=${v.guideAddAllGot} style=${S('height:40px;padding:0 16px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>Add All ${v.guideGotSpots} To My Map</button></div>`}
-        ${(v.guideAll || []).length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:6px')}><span style=${S('font-size:16px;font-weight:700')}>Guides To Try</span></div>
+        ${creator ? html`<div style=${S(GD_BLUE + ';display:flex;flex-direction:column;gap:12px')}>${gdGlowY}
+          <div style=${S('position:relative;display:flex;align-items:flex-start')}><span style=${S('flex:1;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:13px;font-weight:600;opacity:.85')}>You Earned In ${e.month}</span><span style=${S('font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums')}>${e.total}</span></span>
+            ${e.change != null && html`<span style=${S(`padding:5px 10px;border-radius:999px;background:${e.change >= 0 ? 'rgba(120,230,160,.22)' : 'rgba(255,150,150,.22)'};color:${e.change >= 0 ? '#B9F5CE' : '#FFD0D0'};font-size:12px;font-weight:700`)}>${e.change >= 0 ? '+' : ''}${e.change}%</span>`}</div>
+          ${e.bars.length > 0 && html`<div style=${S('position:relative;display:flex;gap:8px;align-items:flex-end;height:82px')}>${e.bars.map(b => html`<span key=${b.m} style=${S('flex:1;display:flex;flex-direction:column;align-items:center;gap:4px')}><span style=${S(`width:100%;height:${b.h}px;border-radius:7px;background:${b.now ? '#FFC425' : 'rgba(255,255,255,.22)'}`)}></span><span style=${S(`font-size:10.5px;font-weight:${b.now ? 700 : 600};color:${b.now ? '#FFFFFF' : 'rgba(255,255,255,.75)'}`)}>${b.m}</span></span>`)}</div>`}
+          <div style=${S('position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:10px;border-top:1px solid rgba(255,255,255,.18)')}>${stat(e.sold, 'Sold')}${stat(e.saves, 'Saves')}${stat(e.followers, 'Followers')}</div>
+          <div style=${S('position:relative;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)')}>
+            ${!p || !p.on ? html`<span style=${S('flex:1;font-size:12.5px;font-weight:600;opacity:.9;line-height:1.35')}>Paid guides open Jan 1.</span>`
+            : p.ready ? html`<span style=${S('flex:1;font-size:12.5px;font-weight:600;opacity:.9;line-height:1.35')}>${p.next ? html`Next payout <b>${p.next}</b> · to your bank through Stripe` : 'Payouts go to your bank through Stripe, monthly.'}</span>${glassBtn('Payouts', p.dash)}`
+            : html`<span style=${S('flex:1;font-size:12.5px;font-weight:600;opacity:.9;line-height:1.35')}>To sell guides, tell Stripe where to send your money.</span>${glassBtn(p.busy ? 'Opening…' : p.started ? 'Finish Setup' : 'Set Up Payouts', p.start, true)}`}</div></div>
+          <div role="tablist" style=${S(`display:flex;padding:3px;border-radius:999px;${GLC}`)}>${segBtn('mine', 'Made By You · ' + v.guideMine.length)}${segBtn('got', 'Guides You Got · ' + v.guideGot.length)}</div>
+          ${seg === 'mine' ? html`${v.guideMine.map(g => gdGlassRow(g.key, g.cover, g.title, g.line, g.amount, g.open))}
+            <button onClick=${v.guideNew} style=${S('height:46px;border-radius:999px;border:1.5px dashed rgba(27,61,184,.4);background:rgba(255,255,255,.4);color:#1B3DB8;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer')}>+ Make A New Guide</button>` : got}`
+        : html`${v.guideSignedIn && v.guideSetup !== 'missing' ? html`<div style=${S(GD_BLUE + ';display:flex;flex-direction:column;gap:8px;align-items:flex-start')}>${gdGlowY}
+            <span style=${S('position:relative;font-size:17px;font-weight:700')}>${c ? 'You’re On The List' : 'Make Your Own Guides'}</span>
+            <span style=${S('position:relative;font-size:13px;font-weight:500;opacity:.85;line-height:1.4')}>${c ? 'We’re looking at your request. You’ll be able to publish guides once you’re approved.' : 'Share your favorite spots as a guide anyone can follow.'}</span>
+            <button onClick=${v.guideApplyStart} style=${S('position:relative;margin-top:4px;height:38px;padding:0 16px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer')}>${c ? 'Edit My Request' : 'Become A Creator'}</button></div>` : null}
+          ${v.guideGot.length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:6px')}><span style=${S('font-size:16px;font-weight:700')}>Guides You Got</span><span style=${S('font-size:13px;font-weight:600;color:#5A6285')}>${v.guideGot.length}</span></div>${got}`}`}
+        ${(v.guideAll || []).length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:8px')}><span style=${S('font-size:16px;font-weight:700')}>Guides To Try</span></div>
         <div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${v.guideAll.map(gdCard)}</div>`}
         ${v.guideAdmin && GuideAdmin(v.guideAdmin)}
-        ${!v.guideSetup && !(v.guideAll || []).length && !v.guideGot.length && !(c && !c.pending) && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New guides from creators will show up here.</span>`}
+        ${!v.guideSetup && !(v.guideAll || []).length && !v.guideGot.length && !creator && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New guides from creators will show up here.</span>`}
       </div>
     </div>
   </div>`;
@@ -2396,7 +2409,7 @@ function TabBar(v) {
     ${tab(goFriends, frOn, 'Friends', v.frBadge > 0)}
   </nav>
   ${plansOn && showTop && !frOn && html`
-  <div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(104)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
+  <div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(112)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
     ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)], ['Guides', v.goGuides, on(v.tabGuideFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S(`margin-left:6px;opacity:.7`)}>${v.planCount}</span>` : null}</button>`)}
   </div>`}`;
 }

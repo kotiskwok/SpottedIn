@@ -46,6 +46,9 @@ Object.assign(Component.prototype, {
       const who = {}; (cr.data || []).forEach(c => { who[c.user_id] = c; }); if (me) who[me.user_id] = me;
       this.setState({ guideSetup: '', guideAll: all, guideMine: mine, guideGot: got, guideMe: me, guideWho: who, guideGotIds: ids2set(got) });
       if (k.u) { this.guidesMe(me); this.guideClaimRetry(); }
+      if (k.u && me && me.approved) { // Saves per guide and your followers, for the card on top.
+        const pub = mine.filter(g => g.status === 'published'), [fc, ...ns] = await Promise.all([k.c.rpc('nyc_creator_follower_count', { c: k.u.id }), ...pub.map(g => k.c.rpc('nyc_guide_save_count', { g: g.id }))]);
+        const saves = {}; pub.forEach((g, i) => { saves[g.id] = +(ns[i] && ns[i].data) || 0; }); this.setState({ guideMeStats: { followers: +fc.data || 0, saves } }); }
     } catch (e) {} },
   // Paid guides: whether they're on, your earnings and payouts (creators), and the payout run (Kotis).
   async guidesMe(me) { const d = await this.gApi({ action: 'me' }); if (d.error) return;
@@ -184,6 +187,7 @@ Object.assign(Component.prototype, {
       guideAll: (s.guideAll || []).filter(g => g.owner !== me).map(card), guideMine: (s.guideMine || []).map(card), guideGot: (s.guideGot || []).map(card),
       guideCreator: s.guideMe ? { ...s.guideMe, pending: !s.guideMe.approved } : null, guideNew: () => this.guideNew(), guideApplyStart: () => this.guideApplyStart(),
       guideStats: { guides: (s.guideMine || []).filter(g => g.status === 'published').length, spots: (s.guideMine || []).reduce((a, g) => a + gNum(g), 0) },
+      guideSeg: s.guideSeg === 'got' ? 'got' : 'mine', setGuideSeg: x => this.setState({ guideSeg: x }),
       guideAddAllGot: () => (s.guideGot || []).forEach(g => this.guideAddAll(g)), guideGotSpots: (s.guideGot || []).reduce((a, g) => a + gNum(g), 0) };
     // Paid guides: earnings and payouts for creators, the monthly payout run for Kotis.
     const pay = s.guidePay || null, earn = pay && pay.earnings;
@@ -191,6 +195,15 @@ Object.assign(Component.prototype, {
       owed: earn ? gMoney(Math.max(0, earn.owed_cents)) : '$0.00', paidOut: earn ? gMoney(earn.paid_cents) : '$0.00', sales: earn ? earn.sales : 0,
       next: earn && earn.next ? new Date(earn.next + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '',
       start: () => this.guidePayoutsStart(), dash: () => this.guidePayoutsDash() };
+    { // The earnings card (Your Guides G3) and each guide's line under it.
+      const ms = (earn && earn.months) || [], cur = ms[ms.length - 1], prev = ms[ms.length - 2], top = Math.max(1, ...ms.map(m => m.cents)), bg = (earn && earn.by_guide) || {}, st = s.guideMeStats || { followers: 0, saves: {} };
+      out.guideEarn = { month: cur ? cur.month : new Date().toLocaleDateString('en-US', { month: 'long' }), total: gMoney(cur ? cur.cents : 0),
+        change: cur && prev && prev.cents > 0 ? Math.round((cur.cents - prev.cents) / prev.cents * 100) : null,
+        bars: ms.map((m, i) => ({ m: m.m, h: Math.max(8, Math.round(m.cents / top * 62)), now: i === ms.length - 1 })),
+        sold: cur ? cur.sold : 0, saves: guideCount(Object.values(st.saves).reduce((a, n) => a + n, 0)), followers: guideCount(st.followers) };
+      out.guideMine = out.guideMine.map(g => { const b = bg[g.id], n = st.saves[g.id] || 0;
+        return { ...g, line: g.free ? 'Free · ' + guideCount(n) + ' save' + (n === 1 ? '' : 's') : g.status !== 'Published' ? g.price + ' · ' + g.status : (b ? b.sold : 0) + ' sold this month', amount: !g.free && b ? gMoney(b.cents) : '' }; });
+    }
     const ad = s.guideAdmin;
     out.guideAdmin = !(pay && pay.admin && ad) ? null : { busy: !!s.guideAdminBusy, ask: !!s.guideAdminAsk, balance: ad.balance == null ? '—' : gMoney(ad.balance),
       short: !!(ad.draft && ad.balance != null && ad.balance < ad.draft.total_cents),

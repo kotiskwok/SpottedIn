@@ -80,15 +80,22 @@ async function me(user) {
   const c = await creatorRow(user.id).catch(() => null);
   let earnings = null;
   if (c) {
-    const rows = await sb('nyc_guide_sales?select=creator_cents,refunded_at,payout_id,clawback_id,purchased_at&sandbox=eq.false&creator=eq.' + user.id).catch(() => []);
+    const rows = await sb('nyc_guide_sales?select=guide_id,creator_cents,refunded_at,payout_id,clawback_id,purchased_at&sandbox=eq.false&creator=eq.' + user.id).catch(() => []);
     let owed = 0, paid = 0, oldest = null, sales = 0;
+    // The chart on Plans → Guides: what you earned in each of the last 6 months, and this month's sales per guide.
+    const now = new Date(), mk = d => d.getUTCFullYear() + '-' + d.getUTCMonth(), months = [];
+    for (let i = 5; i >= 0; i--) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)); months.push({ key: mk(d), m: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), month: d.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }), cents: 0, sold: 0 }); }
+    const byGuide = {}, thisKey = months[5].key;
+    (rows || []).forEach(s => { if (s.refunded_at) return; const k = mk(new Date(s.purchased_at)), b = months.find(x => x.key === k);
+      if (b) { b.cents += s.creator_cents; b.sold++; }
+      if (k === thisKey && s.guide_id) { const g = byGuide[s.guide_id] || (byGuide[s.guide_id] = { sold: 0, cents: 0 }); g.sold++; g.cents += s.creator_cents; } });
     (rows || []).forEach(s => {
       if (!s.refunded_at) sales++;
       if (!s.refunded_at && !s.payout_id) { owed += s.creator_cents; if (!oldest || s.purchased_at < oldest) oldest = s.purchased_at; }
       if (s.refunded_at && s.payout_id && !s.clawback_id) owed -= s.creator_cents;
       if (s.payout_id) paid += s.creator_cents; if (s.clawback_id) paid -= s.creator_cents;
     });
-    earnings = { sales, owed_cents: owed, paid_cents: paid, next: oldest ? payDate(oldest) : null, min_cents: MIN_PAYOUT };
+    earnings = { sales, owed_cents: owed, paid_cents: paid, next: oldest ? payDate(oldest) : null, min_cents: MIN_PAYOUT, months: months.map(({ key, ...m }) => m), by_guide: byGuide };
   }
   return { paid: process.env.GUIDES_PAID === '1', admin: admins().includes(user.id), share: share(), fee: fee(),
     stripe: { ready: !!(c && c.payouts_ready), started: !!(c && c.stripe_account) }, earnings };
