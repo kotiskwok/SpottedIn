@@ -124,7 +124,7 @@ Object.assign(Component.prototype, {
     const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
     const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
     const wrap = (t, max, px, w) => { x.font = F(w, px); const out = []; let line = ''; String(t).split(/\s+/).forEach(word => { const tryL = line ? line + ' ' + word : word; if (x.measureText(tryL).width > max && line) { out.push(line); line = word; } else line = tryL; }); if (line) out.push(line); return out; };
-    return Promise.all([load(g.cover || (sp[0] && sp[0].photo)), load('/icons/icon-192.png')]).then(([cov, ic]) => {
+    return Promise.all([load(g.cover || (sp[0] && sp[0].photo)), load('/icons/icon-192.png'), load(who.avatar)]).then(([cov, ic, av]) => {
       x.fillStyle = '#10183F'; x.fillRect(0, 0, W, H);
       if (cov) { const ch = 1180, k = Math.max(W / cov.naturalWidth, ch / cov.naturalHeight), w = cov.naturalWidth * k, h = cov.naturalHeight * k; x.drawImage(cov, (W - w) / 2, (ch - h) / 2, w, h); }
       // Margins keep everything inside the safe area of Instagram, Threads and other story viewers
@@ -140,7 +140,12 @@ Object.assign(Component.prototype, {
       x.font = F(800, 26); if ('letterSpacing' in x) x.letterSpacing = '3px'; const tw = x.measureText(tag).width + 46;
       x.fillStyle = '#FFC425'; rr(M, y, tw, 52, 26); x.fill(); x.fillStyle = '#10183F'; x.fillText(tag, M + 23, y + 36); if ('letterSpacing' in x) x.letterSpacing = '0px';
       y += 168; const tl = wrap(g.title || 'A Spotted In Guide', CW, 70, 800).slice(0, 3); x.fillStyle = '#FFFFFF'; tl.forEach(l => { x.fillText(l, M, y); y += 82; });
-      if (who.handle) { y += 2; x.font = F(600, 30); x.fillStyle = '#C9CDE3'; x.fillText('By @' + who.handle, M, y); y += 38; }
+      if (who.handle) { y += 14; const ac = y - 10, R = 30;   // round creator photo, or their initial on yellow
+        x.save(); x.beginPath(); x.arc(M + R, ac, R, 0, Math.PI * 2); x.closePath(); x.clip();
+        if (av) { const k = Math.max(2 * R / av.naturalWidth, 2 * R / av.naturalHeight), w = av.naturalWidth * k, h = av.naturalHeight * k; x.drawImage(av, M + R - w / 2, ac - h / 2, w, h); }
+        else { x.fillStyle = '#FFC425'; x.fillRect(M, ac - R, 2 * R, 2 * R); x.fillStyle = '#10183F'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(((who.name || who.handle || 'S').trim()[0] || 'S').toUpperCase(), M + R, ac + 11); x.textAlign = 'left'; }
+        x.restore(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3; x.beginPath(); x.arc(M + R, ac, R, 0, Math.PI * 2); x.stroke();
+        x.font = F(600, 30); x.fillStyle = '#C9CDE3'; x.fillText('By @' + who.handle, M + 2 * R + 18, y); y += 42; }
       // The first three spots, as a numbered list of glass rows.
       y += 50; sp.slice(0, 3).forEach((p, i) => { const bh = 104; x.save(); rr(M, y, CW, bh, 30); x.clip(); if ('filter' in x) { x.filter = 'blur(18px)'; x.drawImage(c, 0, 0); x.filter = 'none'; } let gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,.07)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); gr = x.createRadialGradient(M + CW * .2, y, 0, M + CW * .2, y, CW * .6); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); x.restore(); gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.28)'); x.strokeStyle = gr; x.lineWidth = 2.5; rr(M + 1, y + 1, CW - 2, bh - 2, 29); x.stroke();
         x.fillStyle = '#FFC425'; x.beginPath(); x.arc(M + 56, y + 52, 27, 0, Math.PI * 2); x.fill(); x.fillStyle = '#10183F'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(String(i + 1), M + 56, y + 63); x.textAlign = 'left';
