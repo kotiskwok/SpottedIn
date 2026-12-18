@@ -129,19 +129,19 @@ const NYCSync = (() => {
 
   const friendly = m => {
     m = String(m || '');
-    if (/invalid login/i.test(m)) return 'That Email And Password Don’t Match. Try Again?';
-    if (/not confirmed/i.test(m)) return 'Confirm Your Email First. Check Your Inbox For The Link.';
-    if (/already registered|already exists/i.test(m)) return 'You Already Have An Account. Sign In Instead.';
-    if (/signups not allowed|signup is disabled/i.test(m)) return 'New Accounts Are Turned Off Right Now. Ask The Person Who Invited You To Turn Them On.';
-    if (/fetch|network/i.test(m)) return 'Can’t Reach The Server. Check Your Connection?';
+    if (/invalid login/i.test(m)) return 'That Email and Password Don’t Match. Try Again?';
+    if (/not confirmed/i.test(m)) return 'Confirm Your Email First. Check Your Inbox for the Link.';
+    if (/already registered|already exists/i.test(m)) return 'You Already Have an Account. Sign In Instead.';
+    if (/signups not allowed|signup is disabled/i.test(m)) return 'New Accounts Are Turned Off Right Now. Ask the Person Who Invited You to Turn Them On.';
+    if (/fetch|network/i.test(m)) return 'Can’t Reach the Server. Check Your Connection?';
     return m;
   };
 
   async function submit() {
     if (!sb) return;
     const s = app.state, email = (s.authEmail || '').trim(), password = s.authPass || '';
-    if (!email || !password) { set({ authMsg: 'Enter Your Email And Password.' }); return; }
-    if (s.authMode === 'up' && password.length < 6) { set({ authMsg: 'Use At Least 6 Characters For Your Password.' }); return; }
+    if (!email || !password) { set({ authMsg: 'Enter Your Email and Password.' }); return; }
+    if (s.authMode === 'up' && password.length < 6) { set({ authMsg: 'Use at Least 6 Characters for Your Password.' }); return; }
     set({ authBusy: true, authMsg: '' });
     try {
       const join = window.NYCLists ? NYCLists.pendingCode() : '', name = (s.authName || '').trim();
@@ -150,7 +150,7 @@ const NYCSync = (() => {
         : await sb.auth.signInWithPassword({ email, password });
       if (r.error) { set({ authBusy: false, authMsg: friendly(r.error.message) }); return; }
       if (s.authMode === 'up' && !r.data.session) {
-        set({ authBusy: false, authMode: 'in', authPass: '', authMsg: 'Almost There. Tap The Link We Emailed You, Then Sign In Here.' });
+        set({ authBusy: false, authMode: 'in', authPass: '', authMsg: 'Almost There. Tap the Link We Emailed You, Then Sign In Here.' });
         return;
       }
       set({ authBusy: false });
@@ -187,7 +187,7 @@ const NYCSync = (() => {
         if (chk.error) return { error: /invalid login/i.test(chk.error.message || '') ? 'That Current Password Isn’t Right.' : friendly(chk.error.message) };
       }
       const r = await sb.auth.updateUser({ password: next });
-      if (r.error) return { error: /different from the old|same/i.test(r.error.message || '') ? 'Pick A Password You Haven’t Used Here Before.' : /weak|at least/i.test(r.error.message || '') ? 'That Password Is Too Weak. Try A Longer One.' : friendly(r.error.message) };
+      if (r.error) return { error: /different from the old|same/i.test(r.error.message || '') ? 'Pick a Password You Haven’t Used Here Before.' : /weak|at least/i.test(r.error.message || '') ? 'That Password Is Too Weak. Try a Longer One.' : friendly(r.error.message) };
       if (r.data && r.data.user) user = r.data.user;
       return { ok: true };
     } catch (e) { return { error: friendly(e && e.message) }; }
@@ -208,7 +208,7 @@ const NYCSync = (() => {
   // Any photo you add (a spot's or a list's) goes in your own folder of the same bucket: <user id>/<name>.jpg.
   // Answers { url } with a cache-busting version, or { error } ('setup' when avatars.sql hasn't been run).
   async function uploadImage(name, blob) {
-    if (!sb || !user) return { error: 'Sign In To Add Photos.' };
+    if (!sb || !user) return { error: 'Sign In to Add Photos.' };
     const path = user.id + '/' + name + '.jpg';
     const up = await sb.storage.from(AVATAR).upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '300' });
     if (up.error) return { error: /bucket|not found/i.test(up.error.message || '') ? 'setup' : (up.error.message || 'Upload Failed.') };

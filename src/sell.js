@@ -22,7 +22,7 @@ Object.assign(Component.prototype, {
     try {
       const r = await fetch(API('/api/pay'), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify({ action, ...(extra || {}) }) });
       return await r.json();
-    } catch (e) { return { error: 'Check Your Connection And Try Again.' }; }
+    } catch (e) { return { error: 'Check Your Connection and Try Again.' }; }
   },
   async sellOpen(tripId) {
     const t = this.state.trips.find(x => x.id === tripId); if (!t) return;
@@ -59,11 +59,11 @@ Object.assign(Component.prototype, {
     const s = this.state, t = s.trips.find(x => x.id === s.sellFor), d = s.sellDraft || {}, c = NYCSync.client && NYCSync.client(); if (!t || !c) return;
     const cents = Math.round(parseFloat(String(d.price).replace(/[^\d.]/g, '')) * 100);
     const title = String(d.title || '').trim().slice(0, 80);
-    if (!title) return this.setState({ sellMsg: 'Give The List A Title Buyers Will See.' });
-    if (!(cents >= 199 && cents <= 9900)) return this.setState({ sellMsg: 'Pick A Price Between $1.99 And $99.' });
+    if (!title) return this.setState({ sellMsg: 'Give the List a Title Buyers Will See.' });
+    if (!(cents >= 199 && cents <= 9900)) return this.setState({ sellMsg: 'Pick a Price Between $1.99 and $99.' });
     const copy = this.sellCopy(t);
-    if (live && copy.spots.length < 3) return this.setState({ sellMsg: 'Add At Least 3 Spots Before You Sell The List.' });
-    if (live && !(s.sellCreator && s.sellCreator.ready)) return this.setState({ sellMsg: 'Set Up Payouts First, So The Money Has Somewhere To Go.' });
+    if (live && copy.spots.length < 3) return this.setState({ sellMsg: 'Add at Least 3 Spots Before You Sell the List.' });
+    if (live && !(s.sellCreator && s.sellCreator.ready)) return this.setState({ sellMsg: 'Set Up Payouts First, So the Money Has Somewhere to Go.' });
     const row = { trip_id: t.id, title, pitch: String(d.pitch || '').trim().slice(0, 400), price_cents: cents, preview_n: Math.max(0, Math.min(10, d.preview | 0)),
       owner_name: (NYCLists.myName() || '').slice(0, 60), cover: /^https:\/\//.test(t.data.photo || '') ? t.data.photo : '', data: copy, live: !!live };
     this.setState({ sellBusy: true, sellMsg: '' });
@@ -72,7 +72,7 @@ Object.assign(Component.prototype, {
     else { res = { error: 1 }; for (let i = 0; i < 3 && res.error; i++) res = await c.from('nyc_paid_lists').insert({ ...row, slug: sellSlug(title) }).select().single().then(x => x, e => ({ error: e })); }
     if (res.error || !res.data) return this.setState({ sellBusy: false, sellMsg: /does not exist|42P01/.test(String(res.error && res.error.message)) ? 'Paid Lists Need Their One-Time Database Setup (supabase/paid-lists.sql).' : 'Couldn’t Save That. Try Again?' });
     this.setState({ sellBusy: false, sellRow: res.data });
-    this.toast(live ? (s.sellRow && s.sellRow.live ? 'Buyers Have The Latest Version.' : 'Your List Is For Sale!') : 'Saved. It’s Not For Sale Right Now.');
+    this.toast(live ? (s.sellRow && s.sellRow.live ? 'Buyers Have the Latest Version.' : 'Your List Is for Sale!') : 'Saved. It’s Not for Sale Right Now.');
   },
   async sellPayouts() {
     this.setState({ sellBusy: true, sellMsg: '' });
@@ -81,7 +81,7 @@ Object.assign(Component.prototype, {
     if (j.url) window.open(j.url, '_blank');
   },
   sellLink(row) { return SITE() + '/l/' + row.slug; },
-  async sellShare(row) { const url = this.sellLink(row), text = '“' + row.title + '”, My List On Spotted In';
+  async sellShare(row) { const url = this.sellLink(row), text = '“' + row.title + '”, My List on Spotted In';
     if (navigator.share) { try { await navigator.share({ title: row.title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); this.toast('Link Copied.'); } catch (e) {} },
 
@@ -99,7 +99,7 @@ Object.assign(Component.prototype, {
     if (NATIVE && signedIn && s.tab === 'lists' && !s.guideMe && !this._gmAt && this.guidesLoad) { this._gmAt = 1; setTimeout(() => this.guidesLoad(), 600); }
     if (!signedIn && this._boughtAt) { this._boughtAt = 0; if ((s.bought || []).length) setTimeout(() => this.setState({ bought: [], boughtOpen: null }), 0); }
     // Coming back from Stripe's payouts page: /app?creator=done
-    if (!this._sellRet) { this._sellRet = 1; try { const q = new URLSearchParams(location.search); if (q.get('creator')) { q.delete('creator'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); setTimeout(() => this.toast('Payouts Are Being Set Up. Open Sell This List To Check.'), 1500); } } catch (e) {} }
+    if (!this._sellRet) { this._sellRet = 1; try { const q = new URLSearchParams(location.search); if (q.get('creator')) { q.delete('creator'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); setTimeout(() => this.toast('Payouts Are Being Set Up. Open Sell This List to Check.'), 1500); } } catch (e) {} }
 
     let sell = null; const t = s.sellFor ? s.trips.find(x => x.id === s.sellFor) : null;
     if (t) { const d = s.sellDraft || {}, row = s.sellRow, cr = s.sellCreator, cents = Math.round(parseFloat(String(d.price).replace(/[^\d.]/g, '')) * 100) || 0;
@@ -108,14 +108,14 @@ Object.assign(Component.prototype, {
         onTitle: e => this.setState({ sellDraft: { ...d, title: e.target.value } }), onPitch: e => this.setState({ sellDraft: { ...d, pitch: e.target.value } }),
         onPrice: e => this.setState({ sellDraft: { ...d, price: e.target.value } }),
         less: () => this.setState({ sellDraft: { ...d, preview: Math.max(0, (d.preview | 0) - 1) } }), more: () => this.setState({ sellDraft: { ...d, preview: Math.min(10, Math.min(n, (d.preview | 0) + 1)) } }),
-        feeLine: cents >= 199 ? 'You Get About ' + sellMoney(sellKeep(cents, bps), 'usd') + ' A Sale' : 'Prices Run From $1.99 To $99',
+        feeLine: cents >= 199 ? 'You Get About ' + sellMoney(sellKeep(cents, bps), 'usd') + ' A Sale' : 'Prices Run from $1.99 to $99',
         feeSub: 'Spotted In Keeps ' + (bps / 100) + '%' + (cr && cr.plus ? ' (Your Plus Rate)' : ', or 2% with Plus') + '. Stripe’s Card Fee Is About 2.9% + 30¢.',
         loading: !cr, ready: !!(cr && cr.ready), setup: !!(cr && cr.setup), off: !!(cr && cr.off),
         payoutLabel: cr && cr.ready ? 'Payouts On · Open Stripe' : cr && cr.setup ? 'Finish Setting Up Payouts' : 'Set Up Payouts',
-        payoutSub: cr && cr.ready ? (cr.sales ? cr.sales + (cr.sales === 1 ? ' Sale · ' : ' Sales · ') + sellMoney(cr.earned || 0, 'usd') + ' Earned' : 'Stripe Pays You Every Week.') : 'Stripe Checks Who You Are And Where To Send The Money. About 5 Minutes.',
+        payoutSub: cr && cr.ready ? (cr.sales ? cr.sales + (cr.sales === 1 ? ' Sale · ' : ' Sales · ') + sellMoney(cr.earned || 0, 'usd') + ' Earned' : 'Stripe Pays You Every Week.') : 'Stripe Checks Who You Are and Where to Send the Money. About 5 Minutes.',
         payouts: () => this.sellPayouts(),
         live, published: !!row, sales: row ? row.sales : 0, link: row ? this.sellLink(row) : '', share: () => row && this.sellShare(row),
-        publishLabel: s.sellBusy ? 'Saving…' : live ? 'Update Buyers' : 'Put It Up For Sale', publish: () => this.sellSave(true),
+        publishLabel: s.sellBusy ? 'Saving…' : live ? 'Update Buyers' : 'Put It Up for Sale', publish: () => this.sellSave(true),
         pause: () => this.sellSave(false), canPause: live,
         close: () => this.setState({ sellFor: null, sellMsg: '' }) };
     }
@@ -144,7 +144,7 @@ function SellCard(v, open) {
   return html`
     <button onClick=${open} style=${S('display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:20px;border:0;background:linear-gradient(135deg,#1B3DB8,#4A2FB0);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(27,61,184,.25)')}>
       <span style=${S('width:40px;height:40px;flex:none;border-radius:14px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px')}>$</span>
-      <span style=${S('flex:1;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:900;font-style:italic;font-size:17px')}>Sell This List</span><span style=${S('font-size:12px;font-weight:600;color:#DDE3FF')}>${NATIVE ? 'Make It A Guide People Can Buy In The App.' : 'Set Your Price. Anyone Can Buy It From Its Own Page.'}</span></span>
+      <span style=${S('flex:1;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:900;font-style:italic;font-size:17px')}>Sell This List</span><span style=${S('font-size:12px;font-weight:600;color:#DDE3FF')}>${NATIVE ? 'Make It a Guide People Can Buy in the App.' : 'Set Your Price. Anyone Can Buy It from Its Own Page.'}</span></span>
     </button>`;
 }
 
@@ -157,13 +157,13 @@ function SellSheet(v) {
     ${x.published && html`
     <div style=${S('background:#fff;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:8px')}>
-        <span style=${S(`height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;display:flex;align-items:center;background:${x.live ? 'rgba(31,157,107,.14)' : 'rgba(16,24,63,.07)'};color:${x.live ? '#167A53' : '#4A5275'}`)}>${x.live ? '● For Sale' : 'Not For Sale'}</span>
+        <span style=${S(`height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;display:flex;align-items:center;background:${x.live ? 'rgba(31,157,107,.14)' : 'rgba(16,24,63,.07)'};color:${x.live ? '#167A53' : '#4A5275'}`)}>${x.live ? '● for Sale' : 'Not for Sale'}</span>
         <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${x.sales} ${x.sales === 1 ? 'SALE' : 'SALES'}</span>
       </div>
       ${x.live && html`<div style=${S('font-size:13px;font-weight:700;color:#1B3DB8;word-break:break-all;user-select:all;-webkit-user-select:all')}>${x.link}</div>
-      <button onClick=${x.share} style=${S(`${PEN};border:0;background:#FF6B1A;color:#fff;font-size:14px`)}>Share The List’s Page</button>`}
+      <button onClick=${x.share} style=${S(`${PEN};border:0;background:#FF6B1A;color:#fff;font-size:14px`)}>Share the List’s Page</button>`}
     </div>`}
-    <div style=${S('display:flex;flex-direction:column;gap:8px')}>${lab('Title')}<input value=${x.title} onInput=${x.onTitle} maxlength="80" placeholder="E.g. 20 Bakeries Worth The Trip" style=${inp}/></div>
+    <div style=${S('display:flex;flex-direction:column;gap:8px')}>${lab('Title')}<input value=${x.title} onInput=${x.onTitle} maxlength="80" placeholder="E.g. 20 Bakeries Worth the Trip" style=${inp}/></div>
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>${lab('Why It’s Worth It')}
       <textarea value=${x.pitch} onInput=${x.onPitch} maxlength="400" rows="3" placeholder="What Makes This List Yours? Who Is It For?" style=${S('border-radius:16px;border:1.5px solid rgba(16,24,63,.14);background:#fff;padding:12px 14px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;outline:none;resize:none')}></textarea></div>
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>${lab('Price (USD)')}
@@ -176,7 +176,7 @@ function SellSheet(v) {
         <span style=${S('min-width:110px;text-align:center;font-weight:900;font-style:italic;font-size:19px;color:#1B3DB8')}>${x.preview ? x.preview + (x.preview === 1 ? ' Spot' : ' Spots') : 'None'}</span>
         <button onClick=${x.more} aria-label="More Preview Spots" style=${step}>+</button>
       </div>
-      <div style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Anyone Can See These Before Buying. The Other ${Math.max(0, x.spots - x.preview)} Show As Blurred Pins.</div></div>
+      <div style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Anyone Can See These Before Buying. The Other ${Math.max(0, x.spots - x.preview)} Show as Blurred Pins.</div></div>
     <div style=${S('background:#fff;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px')}>
       ${lab('Payouts')}
       <div style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.4')}>${x.loading ? 'Checking…' : x.off ? 'Paid Lists Are Almost Here.' : x.payoutSub}</div>
@@ -185,7 +185,7 @@ function SellSheet(v) {
     ${x.msg && html`<div role="alert" style=${S('font-size:13px;font-weight:800;color:#E8242C')}>${x.msg}</div>`}
     <button onClick=${x.publish} disabled=${x.busy} style=${S('flex:none;height:52px;border-radius:999px;border:0;background:#FF6B1A;color:#fff;font-weight:900;font-style:italic;font-size:19px;cursor:pointer;box-shadow:0 8px 22px rgba(255,107,26,.3)')}>${x.publishLabel}</button>
     ${x.canPause && html`<button onClick=${x.pause} disabled=${x.busy} style=${S('align-self:center;border:0;background:none;color:#E8242C;font-weight:800;font-size:13px;cursor:pointer;padding:4px')}>Stop Selling It</button>`}
-    <div style=${S('font-size:11.5px;font-weight:600;color:#4A5275;line-height:1.4;text-align:center')}>Buyers Get The Spots, What To Order And Your Notes. Never Your Days, Votes Or Friends’ Notes. Changes Reach Buyers When You Tap Update Buyers.</div>`, 'Close', 1080);
+    <div style=${S('font-size:11.5px;font-weight:600;color:#4A5275;line-height:1.4;text-align:center')}>Buyers Get the Spots, What to Order and Your Notes. Never Your Days, Votes or Friends’ Notes. Changes Reach Buyers When You Tap Update Buyers.</div>`, 'Close', 1080);
 }
 
 // "Lists You Bought" on the Lists tab.
@@ -209,9 +209,9 @@ function BoughtSection(v) {
 function BoughtSheet(v) {
   const b = v.boughtSheet;
   return Sheet(b.title, b.close, html`
-    <div style=${S('font-size:13px;font-weight:700;color:#4A5275')}>A List By ${b.by}</div>
+    <div style=${S('font-size:13px;font-weight:700;color:#4A5275')}>A List by ${b.by}</div>
     ${b.pitch && html`<div style=${S('font-size:14.5px;font-weight:600;line-height:1.45')}>${b.pitch}</div>`}
-    ${b.leftN > 0 && html`<button onClick=${b.addAll} style=${S(`${PEN};border:0;background:#FF6B1A;color:#fff;font-size:14px`)}>${b.leftN === 1 ? (b.rows.length === 1 ? 'Add It' : 'Add The Last One') : b.leftN === b.rows.length ? 'Add All ' + b.leftN : 'Add The Other ' + b.leftN} To My Map</button>`}
+    ${b.leftN > 0 && html`<button onClick=${b.addAll} style=${S(`${PEN};border:0;background:#FF6B1A;color:#fff;font-size:14px`)}>${b.leftN === 1 ? (b.rows.length === 1 ? 'Add It' : 'Add the Last One') : b.leftN === b.rows.length ? 'Add All ' + b.leftN : 'Add the Other ' + b.leftN} to My Map</button>`}
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>
       ${b.rows.map(r => html`
       <div key=${r.key} style=${S('display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 12px')}>
@@ -221,8 +221,8 @@ function BoughtSheet(v) {
           <span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>${r.sub}</span>
           ${r.dish && html`<span style=${S('font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>⭐ ${r.dish}</span>`}
         </span>
-        <button onClick=${r.add} disabled=${r.have} style=${S(`height:32px;padding:0 12px;border-radius:999px;border:0;font-weight:800;font-size:12px;cursor:pointer;background:${r.have ? 'rgba(31,157,107,.14)' : '#10183F'};color:${r.have ? '#167A53' : '#fff'}`)}>${r.have ? '✓ On Map' : 'Add'}</button>
+        <button onClick=${r.add} disabled=${r.have} style=${S(`height:32px;padding:0 12px;border-radius:999px;border:0;font-weight:800;font-size:12px;cursor:pointer;background:${r.have ? 'rgba(31,157,107,.14)' : '#10183F'};color:${r.have ? '#167A53' : '#fff'}`)}>${r.have ? '✓ on Map' : 'Add'}</button>
       </div>`)}
     </div>
-    <button onClick=${b.page} style=${S(`${PEN};border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-size:14px`)}>See The List’s Page</button>`, 'Done', 1080);
+    <button onClick=${b.page} style=${S(`${PEN};border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-size:14px`)}>See the List’s Page</button>`, 'Done', 1080);
 }
