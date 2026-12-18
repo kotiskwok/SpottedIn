@@ -35,6 +35,17 @@ Object.assign(Component.prototype, {
     const st = await this.sellApi('creator');
     if (this.state.sellFor === tripId) this.setState({ sellCreator: st && !st.error ? st : { setup: false, ready: false, fee: 500, off: !!(st && st.setup) } });
   },
+  // Apps: turn a list into a draft Creator Guide (title, cover, days, each stop with its day and the note as a tip).
+  sellAsGuide(tripId) {
+    const t = this.state.trips.find(x => x.id === tripId); if (!t) return;
+    const cats = this.tripCatMap(t), n = t.data.days || 0;
+    const spots = t.data.stops.map(st => { const p = this.stopPlace(st) || {}; if (!p.name || !isFinite(+p.lat) || !isFinite(+p.lng)) return null;
+      const c = cats[p.cat] || this.state.cats.find(x => x.id === p.cat) || { name: 'Spot', color: '#8A8FA8' };
+      return { id: p.id || st.id, name: p.name, lat: +p.lat, lng: +p.lng, area: p.area || '', address: p.address || '', cat: p.cat || '', catName: c.name, catColor: c.color, emoji: emo(c),
+        tip: (p.note || '').slice(0, 280), day: n && st.day >= 1 && st.day <= n ? st.day : 1, ...(p.gid ? { gid: p.gid } : {}), ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}) }; }).filter(Boolean);
+    this.setState({ tripShareOpen: false, guideEd: { id: null, title: t.name || '', intro: '', cover: /^https:\/\//.test(t.data.photo || '') ? t.data.photo : '', days: Math.max(1, n), price: 0, spots,
+      pick: false, q: '', busy: false, coverBusy: false, tipFor: null } });
+  },
   // The copy buyers get: each stop's spot as it is now, and the categories they use.
   sellCopy(t) {
     const cats = this.tripCatMap(t), used = {};
@@ -84,6 +95,8 @@ Object.assign(Component.prototype, {
     const s = this.state, signedIn = s.auth === 'signedIn';
     // Bought lists load with the Lists tab.
     if (signedIn && s.tab === 'lists' && !this._boughtAt) { this._boughtAt = 1; setTimeout(() => this.boughtLoad(), 400); }
+    // In the apps, Sell This List shows only for approved creators, so know whether you are one when Lists opens.
+    if (NATIVE && signedIn && s.tab === 'lists' && !s.guideMe && !this._gmAt && this.guidesLoad) { this._gmAt = 1; setTimeout(() => this.guidesLoad(), 600); }
     if (!signedIn && this._boughtAt) { this._boughtAt = 0; if ((s.bought || []).length) setTimeout(() => this.setState({ bought: [], boughtOpen: null }), 0); }
     // Coming back from Stripe's payouts page: /app?creator=done
     if (!this._sellRet) { this._sellRet = 1; try { const q = new URLSearchParams(location.search); if (q.get('creator')) { q.delete('creator'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); setTimeout(() => this.toast('Payouts are being set up. Open Sell This List to check.'), 1500); } } catch (e) {} }
@@ -118,9 +131,11 @@ Object.assign(Component.prototype, {
         addAll: () => { left.forEach(p => this.saveToMyMap(p, cats)); }, page: () => window.open(SITE() + '/l/' + b.slug, '_blank'),
         close: () => this.setState({ boughtOpen: null }) };
     }
-    // Selling (Stripe on the web) stays out of the iPhone and Android apps: in the stores, paid content goes through
-    // in-app purchase (Creator Guides). Lists bought on the web still show in the app.
-    return { sell, sellFrom: NATIVE ? null : id => () => this.sellOpen(id), boughtCards: bought, boughtSheet };
+    // In the iPhone and Android apps, paid content goes through in-app purchase, so approved creators sell a list as a
+    // Creator Guide: Sell This List opens Make A Guide filled in from the list. Others don't see the card in the apps.
+    // On the web it's the Stripe sale above. Lists bought on the web still show in the app.
+    const me = s.guideMe, appSell = !!(me && me.approved);
+    return { sell, sellFrom: NATIVE ? (appSell ? id => () => this.sellAsGuide(id) : null) : id => () => this.sellOpen(id), boughtCards: bought, boughtSheet };
   }
 });
 
@@ -129,7 +144,7 @@ function SellCard(v, open) {
   return html`
     <button onClick=${open} style=${S('display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:20px;border:0;background:linear-gradient(135deg,#1B3DB8,#4A2FB0);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(27,61,184,.25)')}>
       <span style=${S('width:40px;height:40px;flex:none;border-radius:14px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px')}>$</span>
-      <span style=${S('flex:1;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:900;font-style:italic;font-size:17px')}>Sell This List</span><span style=${S('font-size:12px;font-weight:600;color:#DDE3FF')}>Set Your Price. Anyone Can Buy It From Its Own Page.</span></span>
+      <span style=${S('flex:1;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:900;font-style:italic;font-size:17px')}>Sell This List</span><span style=${S('font-size:12px;font-weight:600;color:#DDE3FF')}>${NATIVE ? 'Make It A Guide People Can Buy In The App.' : 'Set Your Price. Anyone Can Buy It From Its Own Page.'}</span></span>
     </button>`;
 }
 
