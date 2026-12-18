@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
 ${body.name}${body.address ? ', ' + body.address : ''}${body.area ? ' (' + body.area + ')' : ''}, ${city.name}
 ${site ? 'Its website: ' + site : ''}${handles.length ? '\nIts Instagram: ' + handles.map(h => 'https://www.instagram.com/' + h + '/').join(' ') : ''}
 ${cands.length ? 'Booking links found on its own pages (one of these may be it, or they may be for sister restaurants):\n' + cands.join('\n') + '\n' : ''}
-Look for the page where people book a table at THIS restaurant, at this location: usually its Resy, OpenTable, Tock, SevenRooms${/sg|hk/.test(city.id || '') ? ', Chope, TableCheck' : ''} page, or the reservations page on its own website (the booking button there often links to one of those).
+Look for the page where people book a table at THIS restaurant, at this location: usually its Resy, OpenTable, Tock, SevenRooms${/^(sg|hk)$/.test(body.city || '') ? ', Chope, TableCheck' : body.city === 'tyo' ? ', TableCheck, Omakase, Tabelog' : body.city === 'tpe' ? ', inline, EZTABLE' : ''} page, or the reservations page on its own website (the booking button there often links to one of those).
 Where to look: search the web; open its website and its Reservations page; many restaurants only put the booking link in their Instagram bio, often through a Linktree or similar link-in-bio page, so search for its Instagram or Linktree and open those too.
 Rules:
 - Only a link you actually saw in a search result or on a page you opened. Never build or guess a URL.
