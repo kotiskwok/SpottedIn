@@ -106,6 +106,76 @@ button.lg:active{transform:scale(.95)}
 </style>
 </head>
 <body>
+<!-- Launch animation (app and home-screen app only): the launch screen shows the two stops, the S writes itself from the yellow stop to the other, then it fades into the app. Same size and spot as the native launch image, so the hand-off doesn't jump.
+     The line is five pieces (bar, half ring, bar, half ring, bar) slid or turned into view inside clipping boxes, so it runs on transforms only and stays smooth while the app's scripts load. Units are em: 1em = 1 unit of the logo's 100-unit box. -->
+<div id="intro" aria-hidden="true"><div class="im">
+<b style="left:42.6em;top:20.5em;width:33em;height:11em"><i class="h" data-k="x+"></i></b>
+<b style="left:25.5em;top:20.5em;width:17.5em;height:35em"><u class="l" data-k="r+"><s></s></u></b>
+<b style="left:42.6em;top:44.5em;width:14.8em;height:11em"><i class="h" data-k="x-"></i></b>
+<b style="left:57em;top:44.5em;width:17.5em;height:35em"><u class="r" data-k="r-"><s></s></u></b>
+<b style="left:24.5em;top:68.5em;width:32.9em;height:11em"><i class="h" data-k="x+"></i></b>
+<svg viewBox="0 0 100 100"><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg></div></div>
+<style>
+#intro{display:none}
+.intro #intro{display:grid;place-items:center;position:fixed;inset:0;z-index:2147483647;background:#fff;pointer-events:none}
+#intro .im{position:relative;font-size:calc(max(100vw,100vh)*.002633);width:100em;height:100em}
+#intro svg{position:absolute;inset:0;width:100%;height:100%}
+#intro b{position:absolute;overflow:hidden}
+#intro i{position:absolute;inset:0;background:#1B3DB8}
+#intro u{position:absolute;top:0;width:35em;height:35em;overflow:hidden}
+#intro u.l{left:0;clip-path:inset(0 50% 0 0)}
+#intro u.r{right:0;clip-path:inset(0 0 0 50%)}
+#intro u s{position:absolute;inset:0;border-radius:50%;border:11em solid #1B3DB8;box-sizing:border-box}
+#intro i,#intro u{will-change:transform,opacity;opacity:0}
+#intro [data-k="x+"]{transform:translateX(101%)}
+#intro [data-k="x-"]{transform:translateX(-101%)}
+#intro [data-k="r+"]{transform:rotate(180deg)}
+#intro [data-k="r-"]{transform:rotate(-180deg)}
+</style>
+<script>
+(function () {
+  var d = document.documentElement, C = window.Capacitor;
+  var app = !!(C && C.isNativePlatform && C.isNativePlatform()) || !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!app) return;
+  d.classList.add('intro');
+  var ov = document.getElementById('intro'), im = ov.querySelector('.im'), gone = false;
+  function end() { if (gone) return; gone = true; d.classList.remove('intro'); if (ov.parentNode) ov.parentNode.removeChild(ov); }
+  setTimeout(end, 4000); // never left up, whatever happens below
+  var parts = ov.querySelectorAll('[data-k]'), from = { 'x+': 'translateX(101%)', 'x-': 'translateX(-101%)', 'r+': 'rotate(180deg)', 'r-': 'rotate(-180deg)' }, to = { x: 'translateX(0)', r: 'rotate(0deg)' };
+  var calm = !ov.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Fade out once the app has drawn underneath (or by 3 s), never before the S is written.
+  function out(at) {
+    setTimeout(function () {
+      var root = document.getElementById('root'), done = false, go = function () {
+        if (done) return; done = true;
+        if (!ov.animate) return end();
+        ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = end;
+        im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
+      };
+      if (!root || root.firstChild) return go();
+      var mo = new MutationObserver(function () { if (root.firstChild) { mo.disconnect(); go(); } });
+      mo.observe(root, { childList: true });
+      setTimeout(function () { mo.disconnect(); go(); }, Math.max(0, 3000 - at));
+    }, at);
+  }
+  function play() {
+    if (calm) { for (var i = 0; i < parts.length; i++) parts[i].style.transform = 'none'; return out(200); }
+    // Piece lengths 27, 37.7, 14, 37.7, 27 units at one steady speed; the first eases in and the last eases out.
+    var ms = [150, 165, 62, 165, 150], ease = ['cubic-bezier(.5,0,1,1)', 'linear', 'linear', 'linear', 'cubic-bezier(0,0,.5,1)'], t = 60;
+    for (var j = 0; j < parts.length; j++) {
+      var k = parts[j].getAttribute('data-k'); // each piece stays hidden until its turn, so no hairline edges show early
+      parts[j].animate([{ transform: from[k], opacity: 1 }, { transform: to[k.charAt(0)], opacity: 1 }], { duration: ms[j], delay: t, easing: ease[j], fill: 'forwards' });
+      t += ms[j];
+    }
+    out(t + 180);
+  }
+  // In the app, take the native launch screen (the same two stops) down at once, then write the S.
+  var SS = C && C.Plugins && C.Plugins.SplashScreen, started = false;
+  function go() { if (started) return; started = true; requestAnimationFrame(function () { requestAnimationFrame(play); }); }
+  if (SS && SS.hide) { try { Promise.resolve(SS.hide({ fadeOutDuration: 0 })).then(go, go); } catch (e) { go(); } setTimeout(go, 700); }
+  else go();
+})();
+</script>
 <div id="root"></div>
 <script src="/vendor/react.production.min.js"></script>
 <script src="/vendor/react-dom.production.min.js"></script>
