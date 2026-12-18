@@ -187,7 +187,7 @@ Object.assign(Component.prototype, {
   storyClose() { const n = this.state.storyNew; if (n && n.url) try { URL.revokeObjectURL(n.url); } catch (e) {} this.setState({ storyNew: null }); },
   async storyPost() { const k = this.frClient(), s = this.state, n = s.storyNew; if (!k || !n || n.busy) return;
     const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
-    if (!p) { this.setState({ storyNew: { ...n, pick: true } }); this.toast('Tag The Spot First.'); return; }
+    if (!p) { this.setState({ storyNew: { ...n, pick: true } }); this.toast('Tag the Spot First.'); return; }
     this.setState({ storyNew: { ...n, busy: true } });
     try { const id = storyId(), b = await this.storyRender(), up = await NYCSync.uploadImage('story-' + id, b);
       if (up.error) throw new Error(photoErr(up.error));
@@ -197,7 +197,7 @@ Object.assign(Component.prototype, {
       const name = (NYCSync.displayName && NYCSync.displayName()) || '';
       const r = await k.c.from('nyc_stories').insert({ id, name: name.slice(0, 80), photo: up.url, caption: (n.caption || '').trim().slice(0, 200), spot });
       if (r.error) { NYCSync.removeImage('story-' + id); throw new Error(this.pubMissing(r.error) ? 'Stories need one setup step: run supabase/stories.sql.' : 'Couldn’t share it. Check your connection?'); }
-      this.storyClose(); this.toast('Your Story Is Up For 24 Hours.'); this.storiesLoad();
+      this.storyClose(); this.toast('Your Story Is Up for 24 Hours.'); this.storiesLoad();
     } catch (e) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, busy: false } })); this.toast((e && e.message) || 'Couldn’t Share It.'); } },
 
   // Watching: the people with stories, in ring order; tap the right side for next, left for back.
@@ -227,11 +227,11 @@ Object.assign(Component.prototype, {
   async storyReport(x) { const k = this.frClient(); if (!k) return; this.storyEnd();
     this.setState(st => ({ stories: (st.stories || []).filter(y => y.id !== x.id) }));
     try { await k.c.from('nyc_story_reports').insert({ story_id: x.id, reason: 'reported in app' }); } catch (e) {}
-    this.toast('Thanks For Telling Us. We’ll Look At It Within 24 Hours.'); },
+    this.toast('Thanks for Telling Us. We’ll Look at It Within 24 Hours.'); },
   async storyBlock(x) { const k = this.frClient(); if (!k) return; this.storyEnd();
     this.setState(st => ({ stories: (st.stories || []).filter(y => y.user_id !== x.user_id) }));
     try { await k.c.from('nyc_blocks').insert({ blocked: x.user_id }); } catch (e) {}
-    this.toast('Blocked. You Won’t See Their Stories Or Reviews.'); },
+    this.toast('Blocked. You Won’t See Their Stories or Reviews.'); },
 
   storyVals() { if (this.state.auth !== 'signedIn') return { storyPeople: [], storyRing: () => '' };
     const s = this.state, me = window.NYCLists && NYCLists.uid(), seen = storySeenGet(), friends = (s.frState || {}).friends || [];
@@ -378,7 +378,7 @@ Object.assign(Component.prototype, {
         g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = L.shadow; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); res(finish()); };
       im.onerror = () => res(finish()); im.src = '/img/badges/' + art + '.webp'; }); },
   async badgeShare(key) { const b = BADGE_INFO[key]; if (!b) return; this.setState({ badgeBusy: true });
-    const text = 'I Just Earned The ' + b.label + ' Badge On Spotted In! ' + SITE();
+    const text = 'I Just Earned the ' + b.label + ' Badge on Spotted In! ' + SITE();
     try { const blob = await this.badgeImage(key), file = blob && new File([blob], 'spotted-in-' + key + '.png', { type: 'image/png' });
       const ws = navigator.__webShare || (!NATIVE && navigator.share && navigator.share.bind(navigator));
       if (file && ws && navigator.canShare && navigator.canShare({ files: [file] })) { try { await ws({ files: [file], text }); this.setState({ badgeBusy: false, badgeNew: null }); return; } catch (e) { if (e && e.name === 'AbortError') { this.setState({ badgeBusy: false }); return; } } }
@@ -388,6 +388,6 @@ Object.assign(Component.prototype, {
   badgeVals() { const n = this.state.badgeNew; if (!n || !BADGE_INFO[n.key]) return { badgeNew: null };
     const mine = this.myBadges().all.find(b => b.key === n.key) || {}, sharing = ((this.state.frMe || {}).mode || 'none') !== 'none';
     return { badgeNew: { ...BADGE_INFO[n.key], sub: mine.sub || BADGE_INFO[n.key].rule, fromProfile: !!n.mine, busy: !!this.state.badgeBusy,
-      note: n.mine ? '' : sharing ? 'Your Friends Will See It In Their Feed.' : '',
+      note: n.mine ? '' : sharing ? 'Your Friends Will See It in Their Feed.' : '',
       share: () => this.badgeShare(n.key), close: () => this.setState({ badgeNew: null, badgeBusy: false }) } }; },
 });

@@ -12,7 +12,7 @@ Object.assign(Component.prototype, {
   async acctSaveName(e) {
     e && e.preventDefault && e.preventDefault();
     const n = String(this.state.nameDraft || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    if (!n) { this.setState({ nameMsg: 'Add The Name Friends Know You By.' }); return; }
+    if (!n) { this.setState({ nameMsg: 'Add the Name Friends Know You By.' }); return; }
     this.setState({ nameBusy: true, nameMsg: '' });
     const ok = await NYCSync.setName(n);
     if (!ok) { this.setState({ nameBusy: false, nameMsg: 'Couldn’t Save That. Check Your Connection?' }); return; }
@@ -23,8 +23,8 @@ Object.assign(Component.prototype, {
     e && e.preventDefault && e.preventDefault();
     const s = this.state, cur = s.pwCur || '', next = s.pwNew || '', rec = !!s.pwRecover;
     if (!rec && !cur) { this.setState({ pwMsg: 'Enter Your Current Password.' }); return; }
-    if (next.length < 6) { this.setState({ pwMsg: 'Use At Least 6 Characters For Your New Password.' }); return; }
-    if (!rec && next === cur) { this.setState({ pwMsg: 'Your New Password Is The Same As The Current One.' }); return; }
+    if (next.length < 6) { this.setState({ pwMsg: 'Use at Least 6 Characters for Your New Password.' }); return; }
+    if (!rec && next === cur) { this.setState({ pwMsg: 'Your New Password Is the Same as the Current One.' }); return; }
     this.setState({ pwBusy: true, pwMsg: '' });
     const r = await NYCSync.changePassword(cur, next, rec);
     if (!r.ok) { this.setState({ pwBusy: false, pwMsg: r.error || 'Couldn’t Change It. Try Again?' }); return; }
