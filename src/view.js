@@ -1677,7 +1677,44 @@ const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;g
     <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
 // The friend profile header: a clear liquid glass member card over the squared-paper grid.
 const fphChips = (p, pickMix, tot) => html`<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${p.mix.map(m => { const on = p.cat === m.key; return html`<button key=${m.key} onClick=${() => pickMix(m.key)} aria-pressed=${on} style=${S(`height:30px;padding:0 11px;border-radius:999px;border:1px solid ${on ? m.col : 'rgba(16,24,63,.1)'};background:${on ? tintOf(m.col) : '#FFFFFF'};color:#10183F;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;opacity:${p.cat && !on ? .5 : 1}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${m.col}`)}></span>${m.name}</button>`; })}</div>`;
-const fphGlass = (p, pickMix, tot, dark) => { const fg = dark ? '#FFFFFF' : '#10183F', sub = dark ? 'opacity:.75' : 'color:#4A5275';
+// Friend profile header looks in the friend's own color (FP_LOOK preview: A Color Pass, B Color Wash, C Sticker Card).
+const shade = (c, f) => { const n = parseInt(String(c).slice(1, 7), 16) || 0, h = v => Math.round(v * f).toString(16).padStart(2, '0'); return '#' + h(n >> 16) + h((n >> 8) & 255) + h(n & 255); };
+const fpCol = p => /^#[0-9a-f]{6}$/i.test(p.bg || '') ? p.bg : '#1B3DB8';
+const fphStats = (p, fg, acc, sz) => html`<div style=${S('position:relative;display:flex;gap:18px')}>${p.counts.map(([n, l], i) => { const on = p.tab === ['saved', 'been', 'lists'][i]; return html`<button key=${l} onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-pressed=${on} style=${S(`border:0;background:none;padding:0 0 4px;color:${fg};font-family:inherit;cursor:pointer;display:flex;align-items:baseline;gap:5px;border-bottom:2.5px solid ${on ? acc : 'transparent'}`)}><span ref=${fpCount(n)} style=${S(`font-size:${sz || 17}px;font-weight:800;font-variant-numeric:tabular-nums`)}>${n}</span><span style=${S('font-size:11.5px;font-weight:700;opacity:.8')}>${l === 'SPOTS' ? 'Spots' : l === 'LISTS' ? 'Lists' : 'Been'}</span></button>`; })}</div>`;
+const fphA = (p, pickMix, tot) => { const c = fpCol(p);
+  return html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
+    <div style=${S(`position:relative;aspect-ratio:1.586;max-height:240px;border-radius:24px;overflow:hidden;box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;color:#FFFFFF;background:linear-gradient(150deg,${c} 0%,${shade(c, .62)} 100%);box-shadow:0 18px 36px ${c}55,inset 0 1px 0 rgba(255,255,255,.35)`)}>
+      <span aria-hidden="true" style=${S('position:absolute;right:-18px;bottom:-70px;font-size:240px;line-height:1;font-weight:900;color:rgba(255,255,255,.14);pointer-events:none')}>${RAW(p.initial)}</span>
+      <span aria-hidden="true" style=${S('position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 40%)')}></span>
+      <div style=${S('position:relative;display:flex;align-items:center;gap:10px')}>${Avatar(p.src, p.initial, 48, shade(c, .8), 'border:2.5px solid #FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,.18)')}<span style=${S('font-size:11px;font-weight:800;opacity:.85')}>Spotted In · Friend</span></div>
+      <div style=${S('position:relative;display:flex;flex-direction:column;gap:4px')}><h2 style=${S('margin:0;font-size:30px;line-height:1;letter-spacing:-.8px;font-weight:900;color:#FFFFFF')}>${p.name}</h2><span style=${S('font-size:12.5px;font-weight:700;color:rgba(255,255,255,.85)')}>${p.handle}${p.handle && p.since ? ' · ' : ''}${p.since && 'Friends Since ' + p.since}</span></div>
+      ${fphStats(p, '#FFFFFF', '#FFC425')}
+    </div>
+    ${p.mix.length > 0 && fphChips(p, pickMix, tot)}</div></div>`; };
+const fphB = (p, pickMix, tot) => { const c = fpCol(p);
+  return html`<div style=${S('position:relative')}>
+    <span aria-hidden="true" style=${S(`position:absolute;left:0;right:0;top:0;height:calc(var(--st) + 300px);background:linear-gradient(180deg,${c} 0%,${c}CC 45%,${c}00 100%);pointer-events:none`)}></span>
+    <div style=${S(`position:relative;padding:${T(96)} 16px 4px;max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center`)}>
+      ${Avatar(p.src, p.initial, 96, shade(c, .7), 'border:4px solid #FFFFFF;box-shadow:0 10px 24px rgba(16,24,63,.22)')}
+      <div style=${S('display:flex;flex-direction:column;gap:4px;align-items:center')}><h2 style=${S('margin:0;font-size:28px;line-height:1.05;letter-spacing:-.6px;font-weight:800;color:#10183F')}>${p.name}</h2><span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>${p.handle}${p.handle && p.since ? ' · ' : ''}${p.since && 'Friends Since ' + p.since}</span></div>
+      <div style=${S('align-self:stretch;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);border-radius:20px;padding:12px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:0 8px 20px rgba(16,24,63,.08)')}>
+        ${p.counts.map(([n, l], i) => { const on = p.tab === ['saved', 'been', 'lists'][i]; return html`<button key=${l} onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-pressed=${on} style=${S(`border:0;background:none;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;${i ? 'border-left:1px solid rgba(16,24,63,.07)' : ''}`)}><b ref=${fpCount(n)} style=${S(`font-size:22px;font-weight:800;color:${on ? c : '#10183F'}`)}>${n}</b><span style=${S(`font-size:12px;font-weight:600;color:${on ? c : '#5A6285'}`)}>${l === 'SPOTS' ? 'Spots' : l === 'LISTS' ? 'Lists' : 'Been'}</span></button>`; })}
+      </div>
+      ${p.mix.length > 0 && html`<div style=${S('align-self:stretch')}>${fphChips(p, pickMix, tot)}</div>`}
+    </div></div>`; };
+const fphC = (p, pickMix, tot) => { const c = fpCol(p);
+  return html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
+    <div style=${S('position:relative;border-radius:24px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);box-shadow:0 14px 30px rgba(16,24,63,.12)')}>
+      <div style=${S(`height:96px;background-color:${c};background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 14px,rgba(255,255,255,0) 14px 28px)`)}></div>
+      <div style=${S('position:absolute;left:18px;top:52px')}>${Avatar(p.src, p.initial, 84, shade(c, .75), 'border:4px solid #FFFFFF;box-shadow:0 8px 18px rgba(16,24,63,.2)')}</div>
+      <div style=${S('padding:46px 18px 16px;display:flex;flex-direction:column;gap:12px')}>
+        <div style=${S('display:flex;flex-direction:column;gap:3px')}><h2 style=${S('margin:0;font-size:28px;line-height:1.05;letter-spacing:-.6px;font-weight:800;color:#10183F')}>${p.name}</h2><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${p.handle}${p.handle && p.since ? ' · ' : ''}${p.since && 'Friends Since ' + p.since}</span></div>
+        <div style=${S('display:flex;gap:8px')}>${p.counts.map(([n, l], i) => { const on = p.tab === ['saved', 'been', 'lists'][i]; return html`<button key=${l} onClick=${() => p.tabs[[1, 2, 0][i]].pick()} aria-pressed=${on} style=${S(`flex:1;height:52px;border-radius:16px;border:0;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:${on ? c : c + '1F'};color:${on ? '#FFFFFF' : shade(c, .7)}`)}><b ref=${fpCount(n)} style=${S('font-size:18px;font-weight:800')}>${n}</b><span style=${S('font-size:11px;font-weight:700')}>${l === 'SPOTS' ? 'Spots' : l === 'LISTS' ? 'Lists' : 'Been'}</span></button>`; })}</div>
+      </div>
+    </div>
+    ${p.mix.length > 0 && fphChips(p, pickMix, tot)}</div></div>`; };
+const fphGlass = (p, pickMix, tot, dark) => { if (window.FP_LOOK === 'A') return fphA(p, pickMix, tot); if (window.FP_LOOK === 'B') return fphB(p, pickMix, tot); if (window.FP_LOOK === 'C') return fphC(p, pickMix, tot);
+  const fg = dark ? '#FFFFFF' : '#10183F', sub = dark ? 'opacity:.75' : 'color:#4A5275';
   return html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
   <div style=${S('position:relative')}>
     <div style=${S(`position:relative;aspect-ratio:1.586;max-height:240px;border-radius:24px;overflow:hidden;box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;
@@ -1721,7 +1758,7 @@ function FriendProfile(v) {
         ${p.badges.length > 0 && fpjBadges(p)}
         <div style=${S('border-radius:20px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
           <span style=${S(`width:38px;height:38px;flex:none;border-radius:12px;background:${shareAll ? tintOf('#1F9D6B') : 'rgba(16,24,63,.06)'};display:flex;align-items:center;justify-content:center`)}>${Ico(shareAll ? 'M5 12l5 5 9-10' : 'M4 12v7h16v-7 M12 3v12 M7 8l5-5 5 5', 18, shareAll ? '#1F9D6B' : '#10183F', 2.4)}</span>
-          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:14.5px;font-weight:800;color:#10183F')}>${shareAll ? 'You’re Sharing Everything' : 'Share Back With ' + p.name}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.35')}>${p.name} Shares ${!p.sharing ? 'nothing yet' : p.onlyBeen ? 'The Places They’ve Been' : 'All Their Spots'} With You.${shareAll ? '' : mine === 'been' ? ' You Share Where You’ve Been.' : ' You Don’t Share Anything Yet.'}</span></span>
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:14.5px;font-weight:800;color:#10183F')}>${shareAll ? 'You’re Sharing Everything' : 'Share Back With ' + p.name}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.35')}>${p.name} Shares ${!p.sharing ? 'Nothing Yet' : p.onlyBeen ? 'The Places They’ve Been' : 'All Their Spots'} With You.${shareAll ? '' : mine === 'been' ? ' You Share Where You’ve Been.' : ' You Don’t Share Anything Yet.'}</span></span>
           ${!shareAll && html`<button class="lg" onClick=${v.frOpenSee} style=${S('flex:none;height:34px;padding:0 14px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer')}>Share</button>`}
         </div>
         ${fplCommon(v, p)}
