@@ -381,3 +381,4 @@ I18N.add('zh-HK', { 'Dessert': '甜品', 'Clothing Shop': '服裝店', 'Art Exhi
   'Search a name or describe a vibe': '搜尋個名或者描述個vibe', 'Search': '搜尋', 'Upcoming': '嚟緊', 'Anytime': '隨時', 'Shared': '共享', 'Share': '分享',
   'Both': '個list同個地圖', 'Make Your Own Guides': '出自己既攻略', 'Share your favorite spots as a guide anyone can follow.': '將你最鍾意嘅景點變成一個指南/攻略',
   'Become A Creator': '成為一個Creator', 'Plan Only': '行程' });
+I18N.add('zh-HK', { 'Sign in or make an account, then you can apply.': '登入或者開個帳戶 就可以申請。' });
