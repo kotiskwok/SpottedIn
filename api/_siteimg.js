@@ -7,15 +7,15 @@
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
-async function get(url, ms, max) {
+async function get(url, ms, max, ref, why) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ac.signal, redirect: 'follow', headers: { 'user-agent': UA, accept: '*/*' } });
-    if (!r.ok || !r.body) return null;
+    const r = await fetch(url, { signal: ac.signal, redirect: 'follow', headers: { 'user-agent': UA, accept: ref ? 'image/avif,image/webp,image/png,image/jpeg,*/*' : 'text/html,*/*', ...(ref ? { referer: ref } : {}) } });
+    if (!r.ok || !r.body) { if (why) why.push('http ' + r.status); return null; }
     const chunks = []; let n = 0;
     for await (const c of r.body) { chunks.push(c); n += c.length; if (n > max) { if (max > 2e6) return null; break; } }
     return { url: r.url || url, type: (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), buf: Buffer.concat(chunks) };
-  } catch (e) { return null; } finally { clearTimeout(t); }
+  } catch (e) { if (why) why.push('fetch ' + (e.name || '') + ' ' + ((e.cause && e.cause.code) || e.message || '')); return null; } finally { clearTimeout(t); }
 }
 
 // Only ordinary public web addresses (no IP literals, localhost or odd ports).
@@ -99,7 +99,7 @@ async function siteImage(site, name, why) {
   const src = safeUrl(shareImage(html.buf.toString('utf8'), html.url) || '');
   if (!src) { const h = html.buf.toString('utf8'); return no('no share image: ' + html.url + ' ' + html.type + ' ' + h.length + 'B ' + ((h.match(/<title[^>]*>([^<]{0,80})/i) || [])[1] || '') + ' metas=' + (h.match(/<meta\b/gi) || []).length + ' ' + ((h.match(/.{0,60}(og:image|twitter:image).{0,160}/i) || [])[0] || 'none')); }
   if (/logo|favicon|icon|placeholder|default|blank|\.svg(\?|$)/i.test(src)) return no('logo-like ' + src);
-  const img = await get(src, 6000, 8e6);
+  const img = await get(src, 6000, 8e6, html.url, why);
   if (!img || !img.buf.length) return no('image failed ' + src);
   const type = TYPES[img.type] ? img.type : sniff(img.buf);
   if (!TYPES[type]) return no('type ' + img.type);
