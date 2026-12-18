@@ -61,6 +61,8 @@ const CITIES = {
     poly: [[43.288,  -79.795],  [43.294,  -79.805],  [43.3,  -79.84],  [43.289,  -79.885],  [43.315,  -79.888],  [43.332,  -79.866],  [43.36,  -79.875],  [43.4,  -79.89],  [43.48,  -79.9],  [43.48,  -79.83],  [43.45,  -79.79],  [43.385,  -79.7],  [43.33,  -79.765],  [43.31,  -79.785]] },
   ham: { name: 'Hamilton', short: 'Hamilton', area: 'Hamilton, Ontario (with Dundas, Ancaster, Stoney Creek and Waterdown)', eg: '"James Street North", "Locke Street"', eg1: '"Westdale"', addr: '"100 King St W"', box: [43.17, -80.03, 43.36, -79.7] },
   ldn: { name: 'London', short: 'London', area: 'Greater London (the City, the West End and every London borough)', eg: '"Shoreditch", "Peckham"', eg1: '"Soho"', addr: '"10 Greek St"', box: [51.28, -0.56, 51.7, 0.34] },
+  tyo: { name: 'Tokyo', short: 'Tokyo', area: 'Tokyo (the 23 wards and the Tama area) plus Yokohama and Kawasaki', eg: '"Shimokitazawa", "Nakameguro"', eg1: '"Shibuya"', addr: '"1-2-3 Jinnan, Shibuya City"', box: [35.42, 139.4, 35.83, 139.95] },
+  tpe: { name: 'Taipei', short: 'Taipei', area: 'Taipei and New Taipei (Banqiao, Yonghe, Zhonghe, Sanchong, Xindian, Tamsui)', eg: '"Da\'an", "Ximending"', eg1: '"Zhongshan"', addr: '"No. 12, Lane 8, Yongkang St"', box: [24.9, 121.33, 25.22, 121.7] },
   to: { name: 'Toronto', short: 'Toronto', area: 'the City of Toronto', eg: '"Kensington Market", "Leslieville"', eg1: '"Queen West"', addr: '"100 Queen St W"', box: [43.58, -79.64, 43.86, -79.11] },
   // Coming Soon cities (status 'soon' in src/logic.js): spots there are saved on a simple map of the city.
   // New Jersey (outline matches data/nj-data.js in the app). The NYC box also covers Jersey City and Hoboken; cityAt() sends them here.
