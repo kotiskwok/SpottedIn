@@ -1299,7 +1299,8 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         // States with an open map first, then the ones you have spots in, then A to Z.
         const open=g=>by[g].some(k=>!isSoon(k)),mine=g=>by[g].reduce((t,k)=>t+n(k),0);
         const us=Object.keys(by).sort((a,b)=>(open(b)-open(a))||(mine(b)-mine(a))||a.localeCompare(b)).map(g=>({label:g,rows:by[g].sort((a,b)=>(isSoon(a)-isSoon(b))||CITIES[a].name.localeCompare(CITIES[b].name)).map(row)}));
-        const world=ALL_CITIES.filter(k=>CITIES[k].country).sort((a,b)=>CITIES[a].country.localeCompare(CITIES[b].country)).map(k=>({label:CITIES[k].country,rows:[row(k)]}));
+        const wb={};ALL_CITIES.filter(k=>CITIES[k].country).forEach(k=>{const g=CITIES[k].country;(wb[g]=wb[g]||[]).push(k);});// one group per country, like the US states
+        const world=Object.keys(wb).sort((a,b)=>a.localeCompare(b)).map(g=>({label:g,rows:wb[g].map(row)}));
         return [{label:'United States',big:true},...us,{label:'Around The World',big:true},...world,...(n('else')||CUR.id==='else'?[{label:'Everywhere Else',rows:[row('else')]}]:[])];})(),
       soonCard:isSoon(CUR)?(()=>{const cc=s.cityCounts[CUR.id]||{},voted=!!s.cityVotes[CUR.id];
         return CUR.id==='else'?{emoji:CUR.emoji,title:'Somewhere Else',sub:'Spots outside our cities wait here.\nEvery one counts toward picking the next city.'}
