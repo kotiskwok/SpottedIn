@@ -26,7 +26,9 @@ const BIG = 1200;
 const crypto = require('crypto');
 const SB = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co', BUCKET = 'gphotos';
 const DAY = 864e5, KEEP = 30 * DAY, KEEP_NONE = 14 * DAY;
-const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+// The key as saved in Vercel has a stray character in it (an arrow, Dec 2026), which fetch refuses in a header,
+// so only the key itself is used: a Supabase secret key (sb_secret_…) or a service_role JWT (eyJ….….…).
+const sbKey = () => { const v = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; return (v.match(/sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/) || [v.replace(/[^\x21-\x7e]/g, '')])[0]; };
 const sbH = (h) => ({ apikey: sbKey(), authorization: 'Bearer ' + sbKey(), ...(h || {}) });
 async function sb(path, opts, ms) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 4000);
@@ -53,12 +55,13 @@ async function save(k, type, body) {
   if (!sbKey()) return;
   const put = () => sb('object/' + BUCKET + '/' + k, { method: 'POST', headers: sbH({ 'content-type': type, 'x-upsert': 'true', 'cache-control': 'max-age=60' }), body }, 5000);
   try {
-    let r = await put();
-    if (!r.ok && /bucket not found|not.?found/i.test(await r.text().catch(() => ''))) {
-      await sb('bucket', { method: 'POST', headers: sbH({ 'content-type': 'application/json' }), body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
-      r = await put();
+    let r = await put(), msg = r.ok ? '' : await r.text().catch(() => '');
+    if (!r.ok && /bucket not found|not.?found/i.test(msg)) {
+      const b = await sb('bucket', { method: 'POST', headers: sbH({ 'content-type': 'application/json' }), body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
+      if (!b.ok) console.error('photo bucket', b.status, (await b.text().catch(() => '')).slice(0, 200));
+      r = await put(); msg = r.ok ? '' : await r.text().catch(() => '');
     }
-    if (!r.ok) console.error('photo save', r.status, (await r.text().catch(() => '')).slice(0, 200));
+    if (!r.ok) console.error('photo save', r.status, msg.slice(0, 200));
     if (Math.random() < 0.1) await prune();
   } catch (e) { console.error('photo save', e.message); }
 }
