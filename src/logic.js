@@ -1253,7 +1253,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       sel={name:sp.name,catName:c.name,catBg:c.color,catFg:fgFor(c.color),area:sp.area,note:sp.note,hasNote:!!sp.note,ev:evInfo(sp),friend:this.friendScore(sp),order:sp.order||[],hasOrder:!!(sp.order&&sp.order.length),orderWord:getWord(c),orderBusy:s.orderBusy===sp.id,orderNone:!(sp.order&&sp.order.length)&&!!(sp.orderChk&&Date.now()-sp.orderChk.t<ORDER_TTL),hasUrl,srcBg:src.bg,openLabel:'Open '+src.label,
         hasStation:!!ns,stName:ns?ns.s.n:'',stRoutes:ns?(ns.rb||ns.s.r.slice(0,6).map(bullet)):[],stWalk:ns?fmtMin(ns.min!=null?ns.min:walkMin([sp.lat,sp.lng],ns.s.c))+' Walk':'',
         cols:hasUrl?'1fr 1fr 1fr':'1fr 1fr',visBg:sp.visited?C.green:'#fff',visFg:sp.visited?'#fff':C.green,visLabel:sp.visited?'Been Here ✓':'Mark Visited',
-        planBg:ip?C.blue:'#fff',planFg:ip?'#fff':C.blue,planLabel:ip?'In Plan ✓':'+ Plan',hasPrice:!!sp.price,price:PRICES[(sp.price||1)-1],
+        planBg:ip?C.blue:'#fff',planFg:ip?'#fff':C.blue,planLabel:ip?'In Plan ✓':'+ Plan',hasPrice:!!sp.price,price:PRICES[(sp.price||1)-1],priceHint:sp.price?PRICE_HINT[sp.price-1].replace(' A Person',' a Person'):'',
         srcBadge:hasUrl?'Saved from '+src.label:'',catEmoji:emo(c),catColor:c.color,img:placeImg(sp),ownPhoto:!!sp.photo,photoBusy:s.spotPhotoBusy,
         onPhoto:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';this.pickSpotPhoto(sp.id,f);},removePhoto:()=>this.removeSpotPhoto(sp.id),
         verdict:sp.visited&&VERDICTS[sp.verdict]?sp.verdict:'',
@@ -1286,7 +1286,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
         if(needHours(sp)&&!(this._hq&&this._hq.has(sp.id)))setTimeout(()=>this.fetchHours([sp.id]),0);}
       if(s.home&&reach([s.home.lat,s.home.lng],[sp.lat,sp.lng])){const e=estimate([s.home.lat,s.home.lng],[sp.lat,sp.lng]),bo=bestOf(e),sub=bo.mode==='subway'?e.subway:null;
         const xf=sub?sub.legs.filter(x=>x.k==='xfer').length:0;
-        sel.homeMin=Math.max(1,Math.round(bo.min));sel.homeHow=sub?(xf?xf+(xf>1?' Transfers':' Transfer'):'No Transfers'):bo.mode==='rail'?'Train':bo.mode==='drive'?'Drive':'Walk';}}
+        sel.homeMin=Math.max(1,Math.round(bo.min));sel.homeMode=bo.mode==='subway'?'transit':bo.mode;sel.homeModeLabel=bo.mode==='walk'?'Walk':bo.mode==='drive'?'Drive':bo.mode==='rail'?'Train':CUR.id==='nyc'?'Subway':'Transit';sel.homeHow=sub?(xf?xf+(xf>1?' Transfers':' Transfer'):'No Transfers'):bo.mode==='rail'?'Train':bo.mode==='drive'?'Drive':'Walk';}}
     // route
     const rd=this.routeData();let routeOpts=[],routeMsg='',routeNeedsHome=false;
     if(rd){if(!rd.a){if(s.routeMode==='home'){routeMsg='Save Your Home Once and Every Route Can Start There.';routeNeedsHome=true;}
