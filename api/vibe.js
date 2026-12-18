@@ -38,8 +38,9 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
   if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'AI isn’t set up yet. Add ANTHROPIC_API_KEY in Vercel.' });
   if (!(await requireUser(req, res))) return;
-  if (!(await aiGate(req, res))) return; // Spotted In Plus: free AI reads a month (api/_plus.js)
   let body; try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
+  if (body && body.op === 'zh') return zh(body, res); // spot notes in Cantonese for the zh-HK app (not counted as an AI read)
+  if (!(await aiGate(req, res))) return; // Spotted In Plus: free AI reads a month (api/_plus.js)
   const q = clip(body.q, 160);
   if (q.length < 2) return send(res, 400, { error: 'Type what you’re in the mood for.' });
   const spots = (Array.isArray(body.spots) ? body.spots : []).slice(0, 500).filter(s => s && s.id && s.n);
@@ -80,3 +81,28 @@ Call pick_spots with your picks.`;
     return send(res, 502, { error: 'Vibe search didn’t work right now. Try again?' });
   }
 };
+
+// POST /api/vibe { op: 'zh', texts: [...] } → { zh: [...] }: short spot notes into Hong Kong Cantonese, same order.
+const ZH_TOOL = { name: 'give_cantonese', description: 'Record the Cantonese version of each note, in the same order.',
+  input_schema: { type: 'object', properties: { zh: { type: 'array', items: { type: 'string' } } }, required: ['zh'] } };
+async function zh(body, res) {
+  const texts = (Array.isArray(body.texts) ? body.texts : []).slice(0, 60).map(t => clip(t, 300));
+  if (!texts.length) return send(res, 200, { zh: [] });
+  const prompt = `Translate each short note about a place (a cafe, restaurant, shop and so on) into Hong Kong Cantonese, the way people in Hong Kong text: colloquial written Cantonese, Traditional characters, English kept for brand names, dish names people say in English, and app words like spot. Keep it short and natural, not formal. Keep names of places and dishes as they are when unsure.
+
+${texts.map((t, i) => (i + 1) + '. ' + t).join('\n')}
+
+Call give_cantonese with exactly ${texts.length} notes, in the same order.`;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 4000, tools: [ZH_TOOL], tool_choice: { type: 'tool', name: 'give_cantonese' }, messages: [{ role: 'user', content: prompt }] })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return send(res, 502, { error: 'Couldn’t translate right now.' });
+    const use = (j.content || []).find(b => b.type === 'tool_use' && b.name === 'give_cantonese');
+    const out = ((use && use.input && use.input.zh) || []).map(x => clip(x, 400));
+    return send(res, 200, { zh: out.length === texts.length ? out : [] });
+  } catch (e) { return send(res, 502, { error: 'Couldn’t translate right now.' }); }
+}

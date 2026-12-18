@@ -353,6 +353,8 @@ const bookSite=u=>{const h=(()=>{try{return new URL(u).hostname.replace(/^www\./
 const BOOK_TTL=30*864e5;
 const placeQ=p=>p.address?`${p.name}, ${p.address}, ${CITIES[cityOf(p)].q}`:`${p.name}, ${p.area}, ${CITIES[cityOf(p)].q}`;
 
+const zh0=a=>[...a.state.places,...(a.state.otherPlaces||[])].some(p=>{const t=String(p.note||'').trim();return t&&/[A-Za-z]{3}/.test(t)&&!/[\u4e00-\u9fff]/.test(t)&&!(t in (a._zhNotes||{}))&&!(a._zhTried||new Set()).has(t);});
+
 class Component extends DCLogic {
   mainMapRef=React.createRef(); exMapRef=React.createRef(); planMapRef=React.createRef(); tripMapRef=React.createRef();
   state=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
@@ -424,7 +426,7 @@ class Component extends DCLogic {
     const open=sheets.find(([k])=>s[k]);if(open){const v=(open[0]==='addOpen'||open[0]==='routeFor')&&this.renderVals(),fn=v&&(open[0]==='addOpen'?v.closeAdd:v.closeRoute);
       if(fn)fn();else this.setState({[open[0]]:open[1]});return true;}
     if(s.tab&&s.tab!=='map'){this.setState({tab:'map'});return true;}return false;}
-  componentDidUpdate(){const s=this.state;if(this._ptAuth!==s.auth){this._ptAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.savePushToken(),1500);setTimeout(()=>this.ensureShareKey(),2000);setTimeout(()=>this.takeShareJobs(),2500);setTimeout(()=>this.clipLook(),3500);setTimeout(()=>this._on&&this.setState({emptyReady:true}),4000);}}if(this._pubAuth!==s.auth){this._pubAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.loadPubMap(),1200);setTimeout(()=>this.frInit(),1800);setTimeout(()=>this.guidesLoad&&this.guidesLoad(),2400);}else{if(this.state.pubMap)this.setState({pubMap:null});if(this.state.frMe||this.state.frOpen)this.setState({frMe:null,frState:{},frData:{},frOpen:false,frProfile:null});}}if(s.frMe&&(s.frMe.mode!=='none'||(s.frMe.lists||[]).length)&&(this._frP!==s.places||this._frO!==s.otherPlaces||this._frTr!==s.trips)){this._frP=s.places;this._frO=s.otherPlaces;this._frTr=s.trips;clearTimeout(this._frPubT);this._frPubT=setTimeout(()=>this.frPublish(),4000);}if(this._frF!==s.frState&&s.auth==='signedIn'){this._frF=s.frState;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._frT!==s.trips&&s.auth==='signedIn'){this._frT=s.trips;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._nh!==s.here){this._nh=s.here;if(s.here)setTimeout(()=>this._on&&this.checkNudge(),0);}if((this._dp!==s.places||this._do!==s.otherPlaces)&&!s.aiAdding){this._dp=s.places;this._do=s.otherPlaces;const n=this.foldDupes();if(n){this.toast(n===1?'That spot was already on your map. Kept just one.':'Cleaned up '+n+' duplicate spots.');return;}}
+  componentDidUpdate(){const s=this.state;if(I18N.zh&&s.auth==='signedIn'&&s.places!==this._zhPl){this._zhPl=s.places;clearTimeout(this._zhT);this._zhT=setTimeout(()=>this.zhNotes(),1500);}if(this._ptAuth!==s.auth){this._ptAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.savePushToken(),1500);setTimeout(()=>this.ensureShareKey(),2000);setTimeout(()=>this.takeShareJobs(),2500);setTimeout(()=>this.clipLook(),3500);setTimeout(()=>this._on&&this.setState({emptyReady:true}),4000);}}if(this._pubAuth!==s.auth){this._pubAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.loadPubMap(),1200);setTimeout(()=>this.frInit(),1800);setTimeout(()=>this.guidesLoad&&this.guidesLoad(),2400);}else{if(this.state.pubMap)this.setState({pubMap:null});if(this.state.frMe||this.state.frOpen)this.setState({frMe:null,frState:{},frData:{},frOpen:false,frProfile:null});}}if(s.frMe&&(s.frMe.mode!=='none'||(s.frMe.lists||[]).length)&&(this._frP!==s.places||this._frO!==s.otherPlaces||this._frTr!==s.trips)){this._frP=s.places;this._frO=s.otherPlaces;this._frTr=s.trips;clearTimeout(this._frPubT);this._frPubT=setTimeout(()=>this.frPublish(),4000);}if(this._frF!==s.frState&&s.auth==='signedIn'){this._frF=s.frState;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._frT!==s.trips&&s.auth==='signedIn'){this._frT=s.trips;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._nh!==s.here){this._nh=s.here;if(s.here)setTimeout(()=>this._on&&this.checkNudge(),0);}if((this._dp!==s.places||this._do!==s.otherPlaces)&&!s.aiAdding){this._dp=s.places;this._do=s.otherPlaces;const n=this.foldDupes();if(n){this.toast(n===1?'That spot was already on your map. Kept just one.':'Cleaned up '+n+' duplicate spots.');return;}}
 if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._shareQ&&this._shareQ.length&&(s.auth==='signedIn'||s.auth==='local'))this._share=this._shareQ.shift();if(this._share)this.takeShared();
     if(this._pl!==s.places||this._ct!==s.cats||this._hm!==s.home||this._pn!==s.plan||this._op!==s.otherPlaces||this._cm!==s.cityMeta||this._lo!==s.listOrder){this._lo=s.listOrder;this._pl=s.places;this._ct=s.cats;this._hm=s.home;this._pn=s.plan;this._op=s.otherPlaces;this._cm=s.cityMeta;
       try{localStorage.setItem(LS,JSON.stringify(this.snapshot()))}catch(e){}
@@ -571,6 +573,19 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     return {main:s.places.filter(p=>live(p)&&(!s.mapCats.length||s.mapCats.includes(p.cat))&&open(p)),ex};}
   // Vibe search results stay on while the search box still says what was asked.
   vibeOn(){const v=this.state.vibe;if(!v||v.q!==this.state.exQuery.trim())return null;if(!v.rank)v.rank=new Map(v.ids.map((id,i)=>[id,i]));return v;}
+  // In Cantonese, the notes on spots show in Cantonese too: notes are translated once (AI, only if the user
+  // already agreed to AI use) and kept on this device; the dictionary then swaps them wherever they show.
+  zhNotesLoad(){if(this._zhLoaded)return;this._zhLoaded=true;let m={};try{m=JSON.parse(localStorage.getItem('nycList.zhNotes')||'{}')||{};}catch(e){}
+    this._zhNotes=m;if(Object.keys(m).length)I18N.add('zh-HK',m);}
+  async zhNotes(){if(!I18N.zh)return;if(!this._zhLoaded){this.zhNotesLoad();this.forceUpdate();}if(this._zhBusy||!this.aiAgreed())return;const s=this.state,m=this._zhNotes;
+    const todo=[...new Set([...s.places,...(s.otherPlaces||[])].map(p=>String(p.note||'').trim()).filter(t=>t&&/[A-Za-z]{3}/.test(t)&&!/[\u4e00-\u9fff]/.test(t)&&!(t in m)&&!(this._zhTried||new Set()).has(t)))].slice(0,40);
+    if(!todo.length)return;const token=window.NYCSync&&NYCSync.getToken?await NYCSync.getToken():null;if(!token)return;
+    this._zhBusy=true;(this._zhTried=this._zhTried||new Set());todo.forEach(t=>this._zhTried.add(t));
+    try{const r=await fetch(API('/api/vibe'),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({op:'zh',texts:todo})});
+      const j=await r.json().catch(()=>null);const zh=(j&&j.zh)||[];
+      if(zh.length===todo.length){const add={};todo.forEach((t,i)=>{if(zh[i])add[t]=zh[i];});Object.assign(m,add);
+        try{localStorage.setItem('nycList.zhNotes',JSON.stringify(m));}catch(e){}I18N.add('zh-HK',add);this.forceUpdate();}}catch(e){}
+    this._zhBusy=false;if(zh0(this))setTimeout(()=>this.zhNotes(),500);}
   async runVibe(){const s=this.state,q=s.exQuery.trim();if(s.vibeBusy||q.length<2)return;
     const token=window.NYCSync&&NYCSync.getToken?await NYCSync.getToken():null;
     if(!token){this.setState({vibeMsg:'Sign in to use vibe search.'});return;}
