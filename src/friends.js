@@ -58,7 +58,7 @@ Object.assign(Component.prototype, {
   async frInit() { const k = this.frClient(); if (!k) return;
     try { const { data, error } = await k.c.rpc('nyc_friend_me', { p_name: frFirst(window.NYCLists ? NYCLists.myName() : '') });
       if (error) { if (this.pubMissing(error)) this.setState({ frSetup: 'missing' }); return; }
-      this.setState({ frMe: data, frSetup: '' }); } catch (e) { return; }
+      this.setState({ frMe: data, frSetup: '', ...(!this.state.passId && data && data.data && typeof data.data.pass === 'string' ? { passId: data.data.pass } : {}) }); } catch (e) { return; }
     await this.frRefresh();
     const code = frPending(); if (code) this.frAddCode(code);
     this._frPubSig = null; this.frPublish(); },
@@ -162,7 +162,8 @@ Object.assign(Component.prototype, {
       st.forEach(p => used.add(p.cat)); return { id: t.id, name: t.name, stops: st.map(p => ({ name: p.name, cat: p.cat, area: p.area || '', lat: +p.lat, lng: +p.lng, city: p.city || CUR.id, ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}) })) }; });
     const cats = s.cats.filter(c => used.has(c.id)).map(c => ({ id: c.id, name: c.name, color: c.color, emoji: emo(c) }));
     const badges = spotsOn ? this.badgeLog() : [];
-    return { spots, cats, lists, ...(badges.length ? { badges } : {}) }; },
+    const pass = this.state.passId;
+    return { spots, cats, lists, ...(badges.length ? { badges } : {}), ...(pass && pass !== 'blue' ? { pass } : {}) }; },
   // Keep what friends see current, a few seconds after your spots or lists change.
   async frPublish() { const k = this.frClient(), m = this.state.frMe; if (!k || !m) return; await this.badgeCheck();
     const data = this.frSnapshot(m), sig = JSON.stringify(data); if (sig === this._frPubSig) return; this._frPubSig = sig;
@@ -241,6 +242,8 @@ Object.assign(Component.prototype, {
     // and the closest one still to earn.
     base.openMe = () => this.setState({ meOpen: true, acctOpen: false });
     base.myProf = s.meOpen ? this.myProfVals() : null;
+    base.passId = s.passId || 'blue';
+    base.pickPass = s.auth === 'signedIn' ? id => { try { localStorage.setItem('nycList.pass', id); } catch (e) {} this.setState({ passId: id }, () => this.frPublish()); } : null;
     if (!base.frOpen && !base.frDock) return base;
     const fmtSpot = (fid, p) => { const c = this.frCats(fid)[p.cat] || { name: 'Spot', color: '#888' };
       return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, v: VERDICTS[p.v] ? p.v : '', added: p.at ? ago(p.at) : '', raw: p,
@@ -274,7 +277,7 @@ Object.assign(Component.prototype, {
     let prof = null; const pf = s.frProfile && (st.friends || []).find(f => f.id === s.frProfile);
     if (pf) { const d = (s.frData || {})[pf.id] || {}, sp = this.frSpots(pf.id), lists = (d.data && d.data.lists) || [], cats = this.frCats(pf.id);
       const tab = s.frProfTab || 'lists', been = sp.filter(p => p.been);
-      prof = { ...person(pf), since: (d => isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))(new Date(pf.since)), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
+      prof = { ...person(pf), pass: d.data && typeof d.data.pass === 'string' ? d.data.pass : '', since: (d => isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))(new Date(pf.since)), counts: [[sp.length, 'SPOTS'], [been.length, 'BEEN THERE'], [lists.length, 'LISTS']],
         sharing: d.mode && d.mode !== 'none', onlyBeen: d.mode === 'been',
         tabs: [['lists', 'Lists'], ['saved', 'Saved'], ['been', 'Been There']].map(([key, label]) => ({ key, label, on: tab === key, pick: () => this.setState({ frProfTab: key, frProfCat: '', frProfSpot: null }) })),
         tab, lists: lists.map((l, i) => { const w = WALLET[i % WALLET.length], open = s.frListOpen === l.id;
