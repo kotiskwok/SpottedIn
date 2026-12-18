@@ -645,21 +645,31 @@ const dragLeft = onClose => el => {
   el.addEventListener('click', e => { if (Date.now() - just < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 };
 const dragDown = onClose => el => {
+  // Swipe down to close: the sheet follows your finger 1:1, starts the moment you pull down from the top of its scroll
+  // (even mid-gesture), and either glides away at your swipe's speed or springs back.
   if (!el) return; el._close = onClose; if (el._dd) return; el._dd = 1;
-  let y0 = null, dy = 0, t0 = 0, on = false, just = 0;
-  const start = y => { if (el.scrollTop > 0) return; y0 = y; dy = 0; t0 = Date.now(); on = false; };
+  el.style.overscrollBehavior = 'contain';
+  let y0 = null, yAnchor = null, dy = 0, on = false, just = 0, raf = 0, last = [];
+  const paint = () => { raf = 0; el.style.transform = `translate3d(0,${dy}px,0)`; };
+  const start = y => { y0 = y; yAnchor = null; dy = 0; on = false; last = [[y, performance.now()]]; };
   const move = (y, e) => {
-    if (y0 == null) return; const d = y - y0;
-    if (!on) { if (d > 8 && el.scrollTop <= 0) { on = true; el.style.transition = 'none'; } else if (d < -6) { y0 = null; return; } else return; }
-    dy = Math.max(0, d); if (e && e.cancelable) e.preventDefault();
-    el.style.transform = `translateY(${dy}px)`; el.style.opacity = String(Math.max(.55, 1 - dy / 700));
+    if (y0 == null) return; last.push([y, performance.now()]); if (last.length > 6) last.shift();
+    if (!on) {
+      if (el.scrollTop > 0) { y0 = y; return; }                 // still scrolling the content: wait until it reaches the top
+      const d = y - y0; if (d > 6) { on = true; yAnchor = y; el.style.transition = 'none'; el.style.willChange = 'transform'; } else if (d < -6) { y0 = y; return; } else return;
+    }
+    const d = y - yAnchor; dy = d > 0 ? d : d / 6;               // a little give if you push back up
+    if (e && e.cancelable) e.preventDefault(); if (!raf) raf = requestAnimationFrame(paint);
   };
   const end = () => {
-    if (y0 == null) return; y0 = null; if (!on) return; on = false; just = Date.now();
-    const fast = dy / Math.max(1, Date.now() - t0) > .55 && dy > 40;
-    el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s';
-    if (dy > 110 || fast) { el.style.transform = 'translateY(105%)'; el.style.opacity = '0'; setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; el._close && el._close(); }, 200); }
-    else { el.style.transform = ''; el.style.opacity = ''; }
+    if (y0 == null) return; y0 = null; if (!on) return; on = false; just = Date.now(); if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    const [a, b] = [last[0], last[last.length - 1]], vel = (b[0] - a[0]) / Math.max(1, b[1] - a[1]);   // px per ms, recent moves only
+    const h = el.offsetHeight || 600;
+    if (dy > Math.min(140, h * .25) || (vel > .45 && dy > 24)) {
+      const left = h + 40 - dy, ms = Math.round(Math.max(160, Math.min(320, left / Math.max(vel, 1.6))));
+      el.style.transition = `transform ${ms}ms cubic-bezier(.25,.6,.35,1)`; el.style.transform = `translate3d(0,${h + 40}px,0)`;
+      setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.willChange = ''; el._close && el._close(); }, ms);
+    } else { el.style.transition = 'transform .38s cubic-bezier(.2,1.25,.35,1)'; el.style.transform = ''; setTimeout(() => { el.style.willChange = ''; }, 400); }
   };
   el.addEventListener('touchstart', e => start(e.touches[0].clientY), { passive: true });
   el.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
@@ -689,7 +699,7 @@ function PlaceCard(v) {
   return html`
   ${onMap && html`<button class="lg" onClick=${v.closeSel} aria-label="Back To Map" style=${S(`position:absolute;top:${T(56)};left:16px;z-index:900;width:46px;height:46px;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico(BACK, 20, 'currentColor', 2.4)}</button>`}
   ${onMap && html`<button class="lg" onClick=${v.editSel} aria-label="Edit Spot" style=${S(`position:absolute;top:${T(56)};right:16px;z-index:900;width:46px;height:46px;border-radius:50%;${GL};color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer`)}>${Ico('M4 20h4L19 9l-4-4L4 16z', 18, 'currentColor', 2.2)}</button>`}
-  <section ref=${dragDown(v.closeSel)} aria-label=${sel.name} class="noscroll" style=${S(`position:absolute;left:8px;right:8px;bottom:${onMap ? B(8) : B(16)};z-index:900;${GL2};border-radius:42px;padding:12px 18px 18px;display:flex;flex-direction:column;gap:15px;max-height:calc(100% - var(--st) - ${onMap ? 70 : 150}px);overflow-y:auto`)}>
+  <section ref=${dragDown(v.closeSel)} aria-label=${sel.name} class="noscroll" style=${S(`position:absolute;left:8px;right:8px;bottom:${onMap ? B(8) : B(16)};z-index:900;${GL2};border-radius:42px;padding:12px 18px 18px;display:flex;flex-direction:column;gap:15px;max-height:calc(100% - var(--st) - ${onMap ? 70 : 82}px);min-height:min(560px,calc(100% - var(--st) - ${onMap ? 70 : 82}px));overflow-y:auto;animation:sheetUp .42s cubic-bezier(.2,.9,.25,1) backwards`)}>
     ${Grab()}
     ${sel.img && html`
     <div style=${S(`position:relative;flex:none;height:170px;border-radius:26px;overflow:hidden;background:${sel.catBg};box-shadow:0 10px 26px rgba(16,24,63,.16)`)}>
@@ -1166,7 +1176,7 @@ function ListsScreen(v) {
         <span style=${S('font-family:var(--mono);font-size:10.5px;font-weight:700;color:#3A4470;text-transform:uppercase')}>${t.stopMap ? t.metaMono : t.mapNote}</span>
       </div>
     </div>` : html`
-    <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(56)} 16px ${B(36)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
+    <section aria-label=${t.name} class="noscroll" style=${S(`position:absolute;inset:0;z-index:5;background:var(--bgfx);${GRID};overflow-y:auto;padding:${T(82)} 16px ${B(36)}`)}><div style=${S('display:flex;flex-direction:column;gap:14px')}>
       <div style=${S(`position:relative;height:236px;border-radius:28px;overflow:hidden;color:#FFFFFF;background:${t.coverBg || '#1B3DB8'}`)}>
         ${t.coverImg && Photo(t.coverImg, t.name)}
         <span aria-hidden="true" style=${S('position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,30,.28),rgba(10,12,30,0) 38%,rgba(10,12,30,.7))')}></span>
