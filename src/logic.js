@@ -406,7 +406,7 @@ class Component extends DCLogic {
     this.setState({addOpen:true,tab:'map',placing:false,form:{...blank(),url:u},selId:null,routeFor:null,acctOpen:false,lookQ:'',lookResults:[],lookMsg:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,addMode:'link',aiFor:'',sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:''});
     setTimeout(()=>{if(this.state.form.url===u){if(detect(u)==='link')this.setState({aiMsg:'Link added. Tap ✨ Fill From Link to read it.'});else this.aiAuto(u,true);}},400);}
   componentDidMount(){this._on=true;window.__nycApp=this;setTimeout(()=>this.guideOpenLink&&this.guideOpenLink(),2600);this.edgeSwipe();try{const mq=window.matchMedia&&window.matchMedia(DESK_MQ);const mw=window.matchMedia&&window.matchMedia('(min-width: 1280px)');mw&&mw.addEventListener&&mw.addEventListener('change',()=>this.setState({deskWide:isDeskWide()}));mq&&mq.addEventListener&&mq.addEventListener('change',()=>{this.setState({desk:isDesk(),deskWide:isDeskWide()},()=>setTimeout(()=>{try{this.allMaps().forEach(m=>m.map.invalidateSize());}catch(e){}},80));});}catch(e){}this._themeOff=window.onThemeChange&&onThemeChange(()=>this.themeChanged());window.NYCNative&&NYCNative.setCity(CUR.short);fetch(API('/api/photo?probe=1'),{cache:'no-store'}).then(r=>{if(r.status===204&&this._on){GPHOTO.on=true;this.setState({gphoto:true});}}).catch(()=>{});APPLE.fail=()=>{APPLE.state='off';this.allMaps().forEach(m=>this.dropApple(m));};this._share=SHARED_LINK;this._shareQ=[];setTimeout(()=>this.takeShared(),0);
-    setTimeout(()=>this.nudgeWatch(),2500);if(NATIVE)setTimeout(()=>{const st=this.state;if(this._on&&st.auth==='signedIn'&&!st.tourOpen&&!st.obOpen&&[...st.places,...(st.otherPlaces||[])].some(p=>/tiktok|insta|threads/.test(p.source||'')))window.NYCNative&&NYCNative.askNotify&&NYCNative.askNotify();},6000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){setTimeout(()=>this.nudgeWatch(),800);if(NATIVE){setTimeout(()=>this.takeShareJobs(),1200);setTimeout(()=>this.clipLook(),1600);}}});window.addEventListener('nyc-push-token',()=>this.savePushToken());window.addEventListener('nyc-open-trip',e=>{const id=e.detail;const go=()=>{if(this.state.trips.some(t=>t.id===id)){this.setState({tab:'lists',acctOpen:false,selId:null});this.openTrip(id);}else if(this._on)setTimeout(go,700);};go();});window.addEventListener('nyc-share-action',e=>this.shareAction(e.detail||{}));window.addEventListener('nyc-shared',async e=>{let links=(e.detail||[]).filter(Boolean);links=await this.shareFilter(links);if(!links.length)return;this._shareQ.push(...links);if(!this._share&&!this.state.addOpen)this._share=this._shareQ.shift();this.takeShared();});window.NYCSync&&NYCSync.attach(this);window.NYCLists&&NYCLists.attach(this);const go=()=>{if(!this._on)return;
+    setTimeout(()=>this.nudgeWatch(),2500);if(NATIVE)setTimeout(()=>{const st=this.state;if(this._on&&st.auth==='signedIn'&&!st.tourOpen&&!st.obOpen&&[...st.places,...(st.otherPlaces||[])].some(p=>/tiktok|insta|threads/.test(p.source||'')))window.NYCNative&&NYCNative.askNotify&&NYCNative.askNotify();},6000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){setTimeout(()=>this.nudgeWatch(),800);if(NATIVE){setTimeout(()=>this.takeShareJobs(),1200);setTimeout(()=>this.clipLook(),1600);}}});window.addEventListener('nyc-push-token',()=>this.savePushToken());window.addEventListener('nyc-open-trip',e=>{const id=e.detail;const go=()=>{if(this.state.trips.some(t=>t.id===id)){this.setState({tab:'lists',acctOpen:false,selId:null});this.openTrip(id);}else if(this._on)setTimeout(go,700);};go();});window.addEventListener('nyc-share-action',e=>this.shareAction(e.detail||{}));window.addEventListener('nyc-shared',async e=>{let links=(e.detail||[]).filter(Boolean);links=await this.shareFilter(links);this.queueShared(links);});window.NYCSync&&NYCSync.attach(this);window.NYCLists&&NYCLists.attach(this);const go=()=>{if(!this._on)return;
     if(window.L&&window.NYC_MAP&&this.mainMapRef.current){
       this.maps={main:this.makeMap(this.mainMapRef.current,'main'),ex:null,plan:null};window.__nycMaps=this.maps;
       const names=new Set(areas().map(a=>a.name));
@@ -1049,19 +1049,43 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     return {id:'p'+Date.now()+n,job:j.id,name:p.name,cat,area:(city===CUR.id&&(this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
       address:p.address||'',note:p.note||'',order:orderList(p.must_order),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
       reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:'share',city};}
-  async takeShareJobs(){const c=NYCSync.client&&NYCSync.client();if(!c||this.state.auth!=='signedIn')return [];
-    const {data,error}=await c.from('nyc_share_jobs').select('id,link,status,result,created_at').order('created_at');if(error||!data)return [];
+  // Shared posts the server has read wait on the server as Pick Your Spots cards (sharePicks). Links the share sheet sent
+  // wait in _shareWait until the server is done: read ones become cards, and ones it couldn't read (or never got) open Add A Spot.
+  takeShareJobs(){if(this._sjBusy)return this._sjBusy;this._sjBusy=this.readShareJobs().finally(()=>{this._sjBusy=null;});return this._sjBusy;}
+  async readShareJobs(){const c=NYCSync.client&&NYCSync.client();if(!c||this.state.auth!=='signedIn')return [];
+    const {data,error}=await c.from('nyc_share_jobs').select('id,link,status,result,created_at').order('created_at');if(error||!data){this.shareWaitNext();return [];}
     const done=data.filter(j=>j.status==='done'),failed=data.filter(j=>j.status==='failed'),stale=data.filter(j=>j.status==='reading'&&Date.now()-new Date(j.created_at)>3*6e4);
     const picks=[];done.forEach(j=>{const r=j.result||{},city=CITIES[r.city]?r.city:CUR.id,ps=(r.places||[]).filter(p=>p&&p.name&&isFinite(p.lat)&&isFinite(p.lng));
       if(ps.length)picks.push({job:j.id,link:j.link,city,source:r.source||detect(j.link)||'',places:ps});});
     if(picks.length)this.setState(st=>{const have=new Set(st.sharePicks.map(x=>x.job)),add=picks.filter(x=>!have.has(x.job)&&!(this._pickGone||new Set()).has(x.job)).map(x=>({...x,skip:[]}));return add.length?{sharePicks:[...st.sharePicks,...add]}:null;});
-    const keep=new Set(picks.map(x=>x.job)),clear=[...done.filter(j=>!keep.has(j.id)),...failed,...stale].map(j=>j.id);if(clear.length)await c.from('nyc_share_jobs').delete().in('id',clear);
-    return {done:new Set(done.map(j=>j.link)),reading:new Set(data.filter(j=>j.status==='reading'&&!stale.includes(j)).map(j=>j.link))};}
-  // Shared links: skip the ones the server already read (or is reading); open Add A Spot only for the rest.
+    const keep=new Set(picks.map(x=>x.job)),empty=done.filter(j=>!keep.has(j.id)),clear=[...empty,...failed,...stale].map(j=>j.id);if(clear.length)await c.from('nyc_share_jobs').delete().in('id',clear);
+    // Remember what each link came to for a few minutes, in case the app hears about the link after its job is cleared.
+    // A read post with no places counts as failed, so it opens in Add A Spot.
+    const seen=this._shareSeen=this._shareSeen||{},now=Date.now();
+    done.filter(j=>keep.has(j.id)).forEach(j=>{seen[j.link]={st:'done',t:now};});[...empty,...failed,...stale].forEach(j=>{seen[j.link]={st:'failed',t:now};});
+    Object.keys(seen).forEach(l=>{if(now-seen[l].t>10*6e4)delete seen[l];});
+    const reading=new Set(data.filter(j=>j.status==='reading'&&!stale.includes(j)).map(j=>j.link));
+    const w=this._shareWait=this._shareWait||{},back=[];
+    Object.keys(w).forEach(l=>{const s=seen[l]&&seen[l].t>=w[l]?seen[l].st:reading.has(l)?'reading':'';
+      // No job yet: the upload may not have reached the server. After 90 seconds it isn't coming.
+      if(s==='done')delete w[l];else if(s==='failed'||(!s&&now-w[l]>9e4)){delete w[l];back.push(l);}});
+    if(back.length)this.queueShared(back);
+    this.shareWaitNext();
+    return {done:new Set(done.map(j=>j.link)),reading};}
+  // Check again in a few seconds while links are still being read.
+  shareWaitNext(){clearTimeout(this._sjT);if(this._on&&Object.keys(this._shareWait||{}).length)this._sjT=setTimeout(()=>this.takeShareJobs(),6000);}
+  // Open Add A Spot with these links, one at a time.
+  queueShared(links){if(!links.length)return;this._shareQ.push(...links);if(!this._share&&!this.state.addOpen)this._share=this._shareQ.shift();this.takeShared();}
+  // Wait for sign-in to settle on a cold launch, so a share isn't mistaken for one the server never got.
+  authSettled(){return new Promise(ok=>{const t0=Date.now(),go=()=>{if(this.state.auth!=='loading'||Date.now()-t0>1e4)ok();else setTimeout(go,250);};go();});}
+  // Shared links: the ones the share sheet sent to the server wait for it to finish; Add A Spot opens only for the rest.
   async shareFilter(links){if(!NATIVE||!window.NYCNative||!NYCNative.takeSent)return links;const sent=await NYCNative.takeSent();
-    if(!Object.keys(sent).length&&!links.length)return links;const r=await this.takeShareJobs();if(!r||!r.done)return links;
-    const keep=links.filter(l=>!r.done.has(l)&&!r.reading.has(l));
-    if(links.some(l=>r.reading.has(l))){this.toast('Still reading that post. One sec.');clearTimeout(this._sjT);this._sjT=setTimeout(()=>this.takeShareJobs(),12000);}
+    const w=this._shareWait=this._shareWait||{};Object.keys(sent).forEach(l=>{const t=+sent[l]*1000;if(isFinite(t)&&!w[l])w[l]=t;});
+    if(!links.some(l=>w[l]))return links;
+    await this.authSettled();
+    if(this.state.auth!=='signedIn'){links.forEach(l=>delete w[l]);return links;}
+    const keep=links.filter(l=>!w[l]);await this.takeShareJobs();
+    if(links.some(l=>w[l]))this.toast('Reading that post. One sec.');
     return keep;}
   // Pick Your Spots: save the ticked spots from a shared post with several, or none of them.
   async sharePickSave(){const s=this.state,pk=s.sharePicks[0];if(!pk||this._pickBusy)return;this._pickBusy=true;
