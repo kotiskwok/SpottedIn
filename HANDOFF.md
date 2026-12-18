@@ -269,7 +269,7 @@ still with reduced motion. The 中文 / English switch is in the nav and footer.
 
 ### Duplicates and photos
 - Duplicate spots (same `gid`, or the same name within ~150 m on the same map) fold into one automatically (`dedupeSpots` / `foldDupes`): the most complete copy stays and fills gaps from the other; plans are repointed.
-- Google photos: `/api/photo` looks at the first 6 Google photos and Claude picks the one showing the food, drinks, goods or inside (not storefronts, menus or selfies), returned at up to 1600 px; cached a month on Vercel's CDN. Your own spot photos save at 1600×1200, list photos at 1000×1000.
+- Spot photos: `/api/photo` finds the place on Google (by `gid`, else Text Search near the pin, name must match), then uses the place's own website share image (og:image, `api/_siteimg.js`; Claude checks it's a real photo, not a logo or menu), else Google's first photo at 1200 px (one paid download; the old six-photo AI compare was dropped Dec 18 2026 after a $553 Places bill). Every answer is saved in the private Supabase Storage bucket `gphotos` (photos 30 days, "no photo" 14 days), so repeat views skip Google; `x-photo` says saved / site / google / none, and `GET /api/photo?probe=store&app=ios` checks the store. CDN cache a month on top. Your own spot photos save at 1600×1200, list photos at 1000×1000.
 
 ### Spotted In Plus (paid tier)
 - **Free:** 15 AI reads a month and 3 lists you own. **Plus** ($3.99 a month or $29.99 a year, 7-day free trial on yearly): unlimited AI reads (a hidden fair-use ceiling of 500 a month) and unlimited lists. Joining friends' lists, saving by name, maps, Explore, Route, friends and reviews are free for everyone.

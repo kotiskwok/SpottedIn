@@ -103,21 +103,16 @@ module.exports = async (req, res) => {
   if (cors(req, res)) return;
   const key = process.env.GOOGLE_MAPS_API_KEY;
   const url = new URL(req.url, 'http://x'), q = (url.searchParams.get('q') || '').trim().slice(0, 200);
+  if (url.searchParams.get('probe') === 'store') {
+    // Checks the saved-photo store: writes and reads back a tiny "no photo" answer under a fixed name.
+    if (!sbKey()) { res.setHeader('x-store', 'off'); return send(res, 503, { store: 'off' }); }
+    const t0 = Date.now(); await save('selftest', 'application/json', JSON.stringify({ none: 1, at: Date.now() }));
+    const t1 = Date.now(), back = await loadSaved('selftest'), t2 = Date.now();
+    return send(res, back && back.none ? 200 : 502, { store: back && back.none ? 'ok' : 'fail', saveMs: t1 - t0, loadMs: t2 - t1 });
+  }
   if (url.searchParams.get('probe')) { res.statusCode = key ? 204 : 503; res.setHeader('cache-control', 'no-store'); return res.end(); }
   if (!key) return send(res, 503, { error: 'Google photos aren’t set up (add GOOGLE_MAPS_API_KEY in Vercel).' });
   if (!fromApp(req)) return send(res, 403, { error: 'Not Allowed.' });
-  // TEMP (preview only, removed before merge): test the website photo reader on a given site.
-  if (process.env.VERCEL_ENV === 'preview' && url.searchParams.get('site')) {
-    const t0 = Date.now(), why = [], img = await siteImage(url.searchParams.get('site'), url.searchParams.get('n') || 'this place', why).catch(e => (why.push('err ' + e.message), null));
-    res.setHeader('x-ms', String(Date.now() - t0)); res.setHeader('x-why', encodeURIComponent(why.join(' | ')).slice(0, 500));
-    if (url.searchParams.get('store')) {
-      const tk = 'selftest-' + storeKey('', 'selftest', 0, 0), t1 = Date.now();
-      if (img) await save(tk, img.type, img.buf); else await save(tk, 'application/json', JSON.stringify({ none: 1, at: Date.now() }));
-      const t2 = Date.now(), back = await loadSaved(tk), t3 = Date.now();
-      return send(res, 200, { saveMs: t2 - t1, loadMs: t3 - t2, back: back ? (back.none ? 'none' : back.type + ' ' + back.buf.length) : null, sent: img ? img.type + ' ' + img.buf.length : 'none' });
-    }
-    return img ? sendImg(res, img, 'site-test') : sendNone(res, 'site-test');
-  }
   if (!q) return send(res, 400, { error: 'Missing q.' });
   const [lat, lng] = (url.searchParams.get('ll') || '').split(',').map(Number);
   const id = (url.searchParams.get('id') || '').trim(), idOk = /^[A-Za-z0-9_-]{10,300}$/.test(id);
