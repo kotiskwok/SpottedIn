@@ -23,7 +23,7 @@ const TOOL = {
 // Called from booking.js after it has checked the sign-in and read the body.
 module.exports = async (res, body) => {
   const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
-  body = { name: clip(body.name, 100), address: clip(body.address, 120), area: clip(body.area, 60), cat: clip(body.cat, 40), note: clip(body.note, 400), city: body.city };
+  body = { name: clip(body.name, 100), address: clip(body.address, 120), area: clip(body.area, 60), cat: clip(body.cat, 40), note: clip(body.note, 400), city: body.city, zh: body.lang === 'zh-HK' };
   if (body.name.length < 2) return send(res, 400, { error: 'Missing the spot’s name.' });
   const city = cityFor(body.city);
 
@@ -34,7 +34,7 @@ Search the web (reviews, food guides, its menu or website) for the specific dish
 Rules:
 - Only items you actually found recommended for this place. Never guess from the kind of place.
 - Specific items ("Vodka Pizza", "Ube Croissant"), not general praise ("the pastries").
-- If you can't find anything specific, return an empty list.
+- If you can't find anything specific, return an empty list.${body.zh ? '\n- Write each item in Hong Kong Cantonese, in Traditional Chinese, the way a Hong Kong menu or a Cantonese speaker would name it (e.g. "菠蘿包", "凍檸茶"). Keep a name in English when that is how it is known.' : ''}
 Call what_to_order with the result.`;
 
   try {
