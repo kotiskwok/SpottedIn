@@ -74,7 +74,7 @@ Object.assign(Component.prototype, {
     const s = this.state, mine = (s.likes || []).some(x => x.user_id === k.u.id && x.owner === owner && x.item === item);
     this.setState(st => ({ likes: mine ? (st.likes || []).filter(x => !(x.user_id === k.u.id && x.owner === owner && x.item === item)) : [...(st.likes || []), { user_id: k.u.id, owner, item }] }));
     try { const r = mine ? await k.c.from('nyc_likes').delete().match({ user_id: k.u.id, owner, item }) : await k.c.from('nyc_likes').insert({ owner, item });
-      if (r.error) { if (this.pubMissing(r.error)) this.toast('Likes need one setup step: run supabase/stories.sql.'); this.likesLoad(); } } catch (e) {} },
+      if (r.error) { if (this.pubMissing(r.error)) this.toast('Likes Need One Setup Step: Run supabase/stories.sql.'); this.likesLoad(); } } catch (e) {} },
 
   // Posting: pick a photo, tag a spot (nearest of yours first), add a line, share.
   storyStart(file) { if (!file) return; const url = URL.createObjectURL(file), s = this.state;
@@ -187,7 +187,7 @@ Object.assign(Component.prototype, {
   storyClose() { const n = this.state.storyNew; if (n && n.url) try { URL.revokeObjectURL(n.url); } catch (e) {} this.setState({ storyNew: null }); },
   async storyPost() { const k = this.frClient(), s = this.state, n = s.storyNew; if (!k || !n || n.busy) return;
     const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
-    if (!p) { this.setState({ storyNew: { ...n, pick: true } }); this.toast('Tag the spot first.'); return; }
+    if (!p) { this.setState({ storyNew: { ...n, pick: true } }); this.toast('Tag The Spot First.'); return; }
     this.setState({ storyNew: { ...n, busy: true } });
     try { const id = storyId(), b = await this.storyRender(), up = await NYCSync.uploadImage('story-' + id, b);
       if (up.error) throw new Error(photoErr(up.error));
@@ -197,8 +197,8 @@ Object.assign(Component.prototype, {
       const name = (NYCSync.displayName && NYCSync.displayName()) || '';
       const r = await k.c.from('nyc_stories').insert({ id, name: name.slice(0, 80), photo: up.url, caption: (n.caption || '').trim().slice(0, 200), spot });
       if (r.error) { NYCSync.removeImage('story-' + id); throw new Error(this.pubMissing(r.error) ? 'Stories need one setup step: run supabase/stories.sql.' : 'Couldn’t share it. Check your connection?'); }
-      this.storyClose(); this.toast('Your story is up for 24 hours.'); this.storiesLoad();
-    } catch (e) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, busy: false } })); this.toast((e && e.message) || 'Couldn’t share it.'); } },
+      this.storyClose(); this.toast('Your Story Is Up For 24 Hours.'); this.storiesLoad();
+    } catch (e) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, busy: false } })); this.toast((e && e.message) || 'Couldn’t Share It.'); } },
 
   // Watching: the people with stories, in ring order; tap the right side for next, left for back.
   storyOpen(uid) { const order = this.storyOrder(), u = Math.max(0, order.indexOf(uid)), list = this.storyList(order[u]), seen = storySeenGet();
@@ -223,15 +223,15 @@ Object.assign(Component.prototype, {
     const cut = Date.now() - 2 * 864e5; Object.keys(m).forEach(k => { if (m[k] < cut) delete m[k]; }); storySeenPut(m); },
   async storyDelete(x) { const k = this.frClient(); if (!k) return; this.storyEnd();
     this.setState(st => ({ stories: (st.stories || []).filter(y => y.id !== x.id) }));
-    try { await k.c.from('nyc_stories').delete().eq('id', x.id); NYCSync.removeImage('story-' + x.id); this.toast('Story deleted.'); } catch (e) {} },
+    try { await k.c.from('nyc_stories').delete().eq('id', x.id); NYCSync.removeImage('story-' + x.id); this.toast('Story Deleted.'); } catch (e) {} },
   async storyReport(x) { const k = this.frClient(); if (!k) return; this.storyEnd();
     this.setState(st => ({ stories: (st.stories || []).filter(y => y.id !== x.id) }));
     try { await k.c.from('nyc_story_reports').insert({ story_id: x.id, reason: 'reported in app' }); } catch (e) {}
-    this.toast('Thanks for telling us. We’ll look at it within 24 hours.'); },
+    this.toast('Thanks For Telling Us. We’ll Look At It Within 24 Hours.'); },
   async storyBlock(x) { const k = this.frClient(); if (!k) return; this.storyEnd();
     this.setState(st => ({ stories: (st.stories || []).filter(y => y.user_id !== x.user_id) }));
     try { await k.c.from('nyc_blocks').insert({ blocked: x.user_id }); } catch (e) {}
-    this.toast('Blocked. You won’t see their stories or reviews.'); },
+    this.toast('Blocked. You Won’t See Their Stories Or Reviews.'); },
 
   storyVals() { if (this.state.auth !== 'signedIn') return { storyPeople: [], storyRing: () => '' };
     const s = this.state, me = window.NYCLists && NYCLists.uid(), seen = storySeenGet(), friends = (s.frState || {}).friends || [];
@@ -358,7 +358,7 @@ Object.assign(Component.prototype, {
       g.font = '800 40px Inter, system-ui, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px'; const tag = 'NEW BADGE UNLOCKED', tw = g.measureText(tag).width + 80;   // yellow tag
       g.fillStyle = L.tagBg; rrect(g, W / 2 - tw / 2, 300, tw, 84, 42); g.fill(); text(tag, 357, 40, 800, L.tagInk, 6);
       if (L.under) L.under(g, W);
-      if (who) text(who + ' just earned', 1290, 38, 700, L.sub);
+      if (who) text(who + ' Just Earned', 1290, 38, 700, L.sub);
       text(b.label, 1380, b.label.length > 14 ? 72 : 86, 800, L.ink, -1); text(b.rule, 1446, 36, 600, L.sub);
       // App pill: the Spotted In app icon and name, centered.
       g.font = '800 44px Inter, system-ui, sans-serif'; const nw = g.measureText('Spotted In').width, pw = 64 + 20 + nw + 64, px = W / 2 - pw / 2;
@@ -378,7 +378,7 @@ Object.assign(Component.prototype, {
         g.save(); g.translate(W / 2, cy); g.rotate(-0.06); g.shadowColor = L.shadow; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); res(finish()); };
       im.onerror = () => res(finish()); im.src = '/img/badges/' + art + '.webp'; }); },
   async badgeShare(key) { const b = BADGE_INFO[key]; if (!b) return; this.setState({ badgeBusy: true });
-    const text = 'I just earned the ' + b.label + ' badge on Spotted In! ' + SITE();
+    const text = 'I Just Earned The ' + b.label + ' Badge On Spotted In! ' + SITE();
     try { const blob = await this.badgeImage(key), file = blob && new File([blob], 'spotted-in-' + key + '.png', { type: 'image/png' });
       const ws = navigator.__webShare || (!NATIVE && navigator.share && navigator.share.bind(navigator));
       if (file && ws && navigator.canShare && navigator.canShare({ files: [file] })) { try { await ws({ files: [file], text }); this.setState({ badgeBusy: false, badgeNew: null }); return; } catch (e) { if (e && e.name === 'AbortError') { this.setState({ badgeBusy: false }); return; } } }
@@ -388,6 +388,6 @@ Object.assign(Component.prototype, {
   badgeVals() { const n = this.state.badgeNew; if (!n || !BADGE_INFO[n.key]) return { badgeNew: null };
     const mine = this.myBadges().all.find(b => b.key === n.key) || {}, sharing = ((this.state.frMe || {}).mode || 'none') !== 'none';
     return { badgeNew: { ...BADGE_INFO[n.key], sub: mine.sub || BADGE_INFO[n.key].rule, fromProfile: !!n.mine, busy: !!this.state.badgeBusy,
-      note: n.mine ? '' : sharing ? 'Your friends will see it in their feed.' : '',
+      note: n.mine ? '' : sharing ? 'Your Friends Will See It In Their Feed.' : '',
       share: () => this.badgeShare(n.key), close: () => this.setState({ badgeNew: null, badgeBusy: false }) } }; },
 });
