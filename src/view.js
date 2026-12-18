@@ -1670,11 +1670,15 @@ const fbFx = k => html`<defs><filter id=${'fbx-' + k} x="-5%" y="-5%" width="110
     <feComposite in="grain" in2="SourceAlpha" operator="in" result="g2"/>
     <feMerge><feMergeNode in="worn"/><feMergeNode in="g2"/></feMerge></filter></defs>`;
 const fbPin = b => ['plan', 'main', 'hood', 'first', 'bougie', 'hungry', 'budget', 'matcha', 'bean'].includes(b.key) ? FB[b.key](b) : html`${fbFx(b.key)}<g filter=${'url(#fbx-' + b.key + ')'}>${(FB[b.key] || FB.locked)(b)}</g>`;
-const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
-  <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>${fpjMono('Badges')}${fpjMono(p.badges.length + ' Earned')}</div>
-  <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
-    <svg viewBox="0 0 120 90" width="112" height="84" role="img" aria-label=${b.label} style=${S('filter:drop-shadow(0 4px 6px rgba(16,24,63,.18));overflow:visible')}>${fbPin(b)}</svg>
-    <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
+// A friend's earned badges, laid out like Your Badges on your own profile (3 across, sticker art, name and what earned it).
+const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;gap:12px')}>
+  <div style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:0 4px')}><span style=${S('font-size:17px;font-weight:700;color:#10183F')}>${p.name}’s Badges</span><span style=${S('font-size:12px;font-weight:600;color:#5A6285')}>${p.badges.length ? p.badges.length + ' Earned' : ''}</span></div>
+  ${p.badges.length ? html`<div style=${S('display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;margin:-4px -6px 0')}>
+    ${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row" style=${S(`animation-delay:${i * 60}ms;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center`)}>
+      <svg viewBox="0 0 120 90" width="104" height="78" role="img" aria-label=${b.label} style=${S('overflow:visible;filter:drop-shadow(0 4px 6px rgba(16,24,63,.18))')}>${fbPin(b)}</svg>
+      <span style=${S('font-size:12px;font-weight:700;line-height:1.2;color:#10183F')}>${b.label}</span>
+      <span style=${S('font-size:10.5px;font-weight:600;color:#5A6285')}>${b.sub}</span></div>`)}</div>`
+  : html`<div style=${S('border-radius:20px;padding:14px 16px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08);font-size:13.5px;font-weight:600;color:#4A5275')}>${p.name} Hasn’t Earned A Badge Yet.</div>`}</div>`;
 // The friend profile header: a clear liquid glass member card over the squared-paper grid.
 const fphChips = (p, pickMix, tot) => html`<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${p.mix.map(m => { const on = p.cat === m.key; return html`<button key=${m.key} onClick=${() => pickMix(m.key)} aria-pressed=${on} style=${S(`height:30px;padding:0 11px;border-radius:999px;border:1px solid ${on ? m.col : 'rgba(16,24,63,.1)'};background:${on ? tintOf(m.col) : '#FFFFFF'};color:#10183F;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;opacity:${p.cat && !on ? .5 : 1}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${m.col}`)}></span>${m.name}</button>`; })}</div>`;
 // Friend profile header looks in the friend's own color (FP_LOOK preview: A Color Pass, B Color Wash, C Sticker Card).
@@ -1755,7 +1759,7 @@ function FriendProfile(v) {
     <div class="noscroll" style=${S('flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
       ${fphGlass(p, pickMix, tot, 0)}
       <div style=${S(`max-width:560px;margin:0 auto;padding:18px 16px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
-        ${p.badges.length > 0 && fpjBadges(p)}
+        ${fpjBadges(p)}
         <div style=${S('border-radius:20px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;background:#FFFFFF;border:1px solid rgba(16,24,63,.08)')}>
           <span style=${S(`width:38px;height:38px;flex:none;border-radius:12px;background:${shareAll ? tintOf('#1F9D6B') : 'rgba(16,24,63,.06)'};display:flex;align-items:center;justify-content:center`)}>${Ico(shareAll ? 'M5 12l5 5 9-10' : 'M4 12v7h16v-7 M12 3v12 M7 8l5-5 5 5', 18, shareAll ? '#1F9D6B' : '#10183F', 2.4)}</span>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:14.5px;font-weight:800;color:#10183F')}>${shareAll ? 'You’re Sharing Everything' : 'Share Back With ' + p.name}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.35')}>${p.name} Shares ${!p.sharing ? 'Nothing Yet' : p.onlyBeen ? 'The Places They’ve Been' : 'All Their Spots'} With You.${shareAll ? '' : mine === 'been' ? ' You Share Where You’ve Been.' : ' You Don’t Share Anything Yet.'}</span></span>
