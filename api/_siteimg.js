@@ -97,7 +97,7 @@ async function siteImage(site, name, why) {
   const html = await get(page, 5000, 600000);
   if (!html || !/html|xml/.test(html.type || 'text/html')) return no('page ' + (html ? html.type : 'failed'));
   const src = safeUrl(shareImage(html.buf.toString('utf8'), html.url) || '');
-  if (!src) { const h = html.buf.toString('utf8'); return no('no share image: ' + html.url + ' ' + html.type + ' ' + h.length + 'B ' + ((h.match(/<title[^>]*>([^<]{0,80})/i) || [])[1] || '') + ' metas=' + (h.match(/<meta\b/gi) || []).length + ' ' + h.slice(0, 120).replace(/\s+/g, ' ')); }
+  if (!src) { const h = html.buf.toString('utf8'); return no('no share image: ' + html.url + ' ' + html.type + ' ' + h.length + 'B ' + ((h.match(/<title[^>]*>([^<]{0,80})/i) || [])[1] || '') + ' metas=' + (h.match(/<meta\b/gi) || []).length + ' ' + ((h.match(/.{0,60}(og:image|twitter:image).{0,160}/i) || [])[0] || 'none')); }
   if (/logo|favicon|icon|placeholder|default|blank|\.svg(\?|$)/i.test(src)) return no('logo-like ' + src);
   const img = await get(src, 6000, 8e6);
   if (!img || !img.buf.length) return no('image failed ' + src);
