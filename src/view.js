@@ -690,9 +690,10 @@ function PlaceCard(v) {
   const lab = t => html`<span style=${S('font-size:11px;font-weight:700;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${t}</span>`;
   const big = (n, unit) => html`<span style=${S('font-size:30px;font-weight:200;letter-spacing:-1.4px;line-height:1;white-space:nowrap')}>${n}${unit && html`<span style=${S('font-size:12px;font-weight:800;letter-spacing:0;margin-left:4px')}>${unit}</span>`}</span>`;
   const cell = 'min-width:0;display:flex;flex-direction:column;gap:5px;padding:0 12px';
-  const bubble = (go, label, d, col, on) => html`
+  // tint: [see-through fill, icon color, solid color when on] for the colored circles (Plan, Visited, To List).
+  const bubble = (go, label, d, col, on, tint) => html`
     <button onClick=${go} aria-label=${label} aria-pressed=${on ? 'true' : null} style=${S('flex:1;min-width:0;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:#10183F')}>
-      <span style=${S(`width:50px;height:50px;border-radius:50%;border:0;${on ? 'background:#1B3DB8;color:#FFFFFF;box-shadow:0 4px 10px rgba(27,61,184,.3)' : 'background:rgba(16,24,63,.06);color:#10183F'};display:flex;align-items:center;justify-content:center`)}>${Ico(d, 21, 'currentColor', 2.4)}</span>
+      <span style=${S(`width:50px;height:50px;border-radius:50%;border:0;${on ? `background:${tint ? tint[2] : '#1B3DB8'};color:#FFFFFF;box-shadow:0 4px 10px rgba(16,24,63,.2)` : tint ? `background:${tint[0]};color:${tint[1]}` : 'background:rgba(16,24,63,.06);color:#10183F'};display:flex;align-items:center;justify-content:center`)}>${Ico(d, 21, 'currentColor', 2.4)}</span>
       <span style=${S('max-width:100%;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${label}</span>
     </button>`;
   const inPlan = sel.planBg !== '#fff', visited = sel.visBg !== '#fff';
@@ -757,9 +758,9 @@ function PlaceCard(v) {
     </button>`}
     <div style=${S('display:flex;gap:4px')}>
       ${sel.hasUrl && bubble(v.openSource, String(sel.openLabel || 'Open').replace(/^Open\s+/, ''), ARROW_NE, sel.srcBg && sel.srcBg !== '#fff' ? sel.srcBg : '#10183F')}
-      ${bubble(v.togglePlanSel, inPlan ? 'In Plan' : 'Plan', 'M12 5v14M5 12h14', '#FF6B1A', inPlan && { bg: sel.planBg, fg: sel.planFg })}
-      ${bubble(v.toggleVisited, 'Visited', 'M5 12l5 5 9-10', '#1F9D6B', visited && { bg: sel.visBg, fg: sel.visFg })}
-      ${bubble(v.addToListSel, 'To List', 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01', '#7A4FD6')}
+      ${bubble(v.togglePlanSel, inPlan ? 'In Plan' : 'Plan', 'M12 5v14M5 12h14', '#FF6B1A', inPlan && { bg: sel.planBg, fg: sel.planFg }, ['rgba(27,61,184,.12)', '#1B3DB8', '#1B3DB8'])}
+      ${bubble(v.toggleVisited, 'Visited', 'M5 12l5 5 9-10', '#1F9D6B', visited && { bg: sel.visBg, fg: sel.visFg }, ['rgba(31,157,107,.14)', '#1F9D6B', '#1F9D6B'])}
+      ${bubble(v.addToListSel, 'To List', 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01', '#7A4FD6', null, ['rgba(255,196,37,.28)', '#B07A00', '#FFC425'])}
       ${!sel.img && html`
       <label style=${S('position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:#10183F')}>
         <span class=${sel.photoBusy ? 'ai-busy' : ''} style=${S(`width:54px;height:54px;border-radius:50%;border:0;background:rgba(16,24,63,.06);color:#10183F;display:flex;align-items:center;justify-content:center`)}>${Ico('M4 8h3l2-3h6l2 3h3v11H4z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 21, 'currentColor', 2.2)}</span>
