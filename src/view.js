@@ -3266,11 +3266,9 @@ function Tour(v) {
 // The map is drawn here (no tiles needed before sign-in) and follows light and dark mode.
 const AUTH_PINS = [[16, 17, '#FF6B1A'], [77, 11, '#F45FA0'], [38, 7, '#1B3DB8'], [64, 83, '#FFC425'], [10, 90, '#1F9D6B'], [85, 62, '#E8242C'], [22, 52, '#FFC425'], [90, 30, '#1F9D6B']];
 function AuthBackdrop() {
-  // Swiss pass: the hairline grid with one blue route running through it, no blurred shapes or glows.
+  // The squared paper the rest of the app uses, nothing else.
   return html`
-  <div aria-hidden="true" style=${S(`position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#F7F7F8;${GRID}`)}>
-    <svg viewBox="0 0 393 852" preserveAspectRatio="xMidYMin slice" style=${S('position:absolute;inset:0;width:100%;height:100%')}><path d="M-10 760H140a24 24 0 0 0 24-24v-12a24 24 0 0 1 24-24H410" fill="none" stroke="#1B3DB8" stroke-width="6" stroke-linecap="round"/><circle cx="164" cy="730" r="9" fill="#FFFFFF" stroke="#1B3DB8" stroke-width="4"/><circle cx="310" cy="700" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4"/></svg>
-  </div>`;
+  <div aria-hidden="true" style=${S(`position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#F7F7F8;${GRID}`)}></div>`;
 }
 
 function AuthScreen(v) {
