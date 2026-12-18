@@ -197,6 +197,30 @@ const photoRetry = e => {
 };
 const Photo = (src, alt) => src && html`<img key=${src} src=${src} alt=${alt || ''} loading="lazy" onError=${photoRetry} onLoad=${e => { e.currentTarget.style.visibility = ''; }} style=${S('position:absolute;inset:0;width:100%;height:100%;object-fit:cover')}/>`;
 const Bul = (b, i) => html`<span key=${i} style=${S(`width:20px;height:20px;border-radius:50%;background:${b.bg};color:${b.fg};font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center`)}>${b.t}</span>`;
+
+// The spot card's quick bar: the fastest way from Home (any mode, with its icon) and the price, readable at a glance.
+const MODE_D = {
+  transit: 'M7 3h10a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM5 10h14M9 21l1.5-4M15 21l-1.5-4M8.5 13.5h.01M15.5 13.5h.01',
+  rail: 'M7 3h10a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM5 10h14M9 21l1.5-4M15 21l-1.5-4M8.5 13.5h.01M15.5 13.5h.01',
+  drive: 'M5 17v-5l2.2-5h9.6l2.2 5v5M3.5 17h17M7 20v-3M17 20v-3M5 12h14M8 14.5h.01M16 14.5h.01',
+  walk: 'M14.5 3.5a1.6 1.6 0 1 0 .01 0M11 21l2.5-6-2.5-2.5 1.5-5M12.5 7.5L8.5 10v3M12.5 7.5l2.5 3.5h3M13.5 15l3 6'
+};
+const quickBar = (sel, v) => {
+  const t = sel.homeMin ? (sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' Hr' : sel.homeMin + ' Min') : '';
+  const lbl = 'font-size:11.5px;font-weight:600;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  const big = 'font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap';
+  if (!sel.homeMin && !sel.hasPrice) return html`<button onClick=${v.openRoute} style=${S('align-self:flex-start;display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer')}>Set Home for Travel Times</button>`;
+  return html`<div style=${S('display:flex;align-items:stretch;border-radius:20px;background:#10183F;color:#FFFFFF;overflow:hidden')}>
+    <button onClick=${v.openRoute} aria-label=${t ? t + ', ' + sel.homeModeLabel + ' from Home' : 'Set Home for Travel Times'} style=${S('flex:1.35;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font-family:inherit')}>
+      ${t ? html`<span style=${S('flex:none;width:34px;height:34px;border-radius:50%;background:rgba(255,196,37,.16);display:flex;align-items:center;justify-content:center')}>${Ico(MODE_D[sel.homeMode] || MODE_D.walk, 19, '#FFC425', 2)}</span>
+      <span style=${S('min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S(big + ';color:#FFC425')}>${t}</span><span style=${S(lbl)}>${sel.homeModeLabel + ' from Home'}</span></span>`
+      : html`<span style=${S('font-size:13.5px;font-weight:700;color:#FFC425')}>Set Home for Travel Times</span>`}
+    </button>
+    ${sel.hasPrice && html`<div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:11px 14px;border-left:1px solid rgba(255,255,255,.14)')}>
+      <span style=${S(big + ';color:#5BD69A')}>${sel.price}</span><span style=${S(lbl)}>${sel.priceHint}</span>
+    </div>`}
+  </div>`;
+};
 const H3 = (title, onClear, clearLabel, mt) => html`
   <div style=${S(`display:flex;align-items:baseline;justify-content:space-between;margin:${mt}`)}>
     <h3 style=${S('margin:0;font-size:19px;font-weight:800')}>${title}</h3>
@@ -737,17 +761,13 @@ function PlaceCard(v) {
         </span>
       </div>`}
     </div>
+    ${quickBar(sel, v)}
     ${sel.hasStation ? html`
-    <button onClick=${v.openRoute} aria-label=${'Nearest Station: ' + sel.stName + ', ' + sel.stWalk} style=${S('display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;border:0;background:#10183F;color:#FFFFFF;text-align:left;cursor:pointer;font-family:inherit')}>
-      <span style=${S('display:flex;gap:3px;flex:none')}>${sel.stRoutes.slice(0, 3).map(Bul)}</span>
-      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.stName}</span><span style=${S('font-size:12.5px;color:rgba(255,255,255,.68);white-space:nowrap')}>${sel.stWalk}${sel.homeMin ? ' · ' + (sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' Hr' : sel.homeMin + ' Min') + ' from Home' : ''}</span></span>
-      <span style=${S('flex:none;color:#FFC425')}>${Ico('M5 12h14M13 6l6 6-6 6', 20, 'currentColor', 2.4)}</span>
+    <button onClick=${v.openRoute} aria-label=${'Nearest Station: ' + sel.stName + ', ' + sel.stWalk} style=${S('align-self:flex-start;max-width:100%;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 7px;border-radius:999px;border:0;background:rgba(16,24,63,.06);color:#10183F;text-align:left;cursor:pointer;font-family:inherit')}>
+      <span style=${S('display:flex;gap:2px;flex:none')}>${sel.stRoutes.slice(0, 3).map(Bul)}</span>
+      <span style=${S('min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${sel.stName}<span style=${S('font-weight:600;color:#4A5275')}> · ${sel.stWalk}</span></span>
+      <span style=${S('flex:none;color:#4A5275')}>${Ico('M9 6l6 6-6 6', 14, 'currentColor', 2.4)}</span>
     </button>` : null}
-    ${(sel.hasPrice || (!sel.hasStation && sel.homeMin) || !sel.homeMin) && html`<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>
-      ${sel.hasPrice && html`<span style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.06);font-size:13px;font-weight:600')}>${sel.price}</span>`}
-      ${!sel.hasStation && sel.homeMin ? html`<span style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(16,24,63,.06);font-size:13px;font-weight:600')}>${sel.homeMin > 99 ? Math.round(sel.homeMin / 6) / 10 + ' Hr' : sel.homeMin + ' Min'} from Home</span>` : null}
-      ${!sel.homeMin && html`<button onClick=${v.openRoute} style=${S('display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;border:0;background:rgba(27,61,184,.1);color:#1B3DB8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer')}>Set Home for Travel Times</button>`}
-    </div>`}
     ${sel.hasNote && Note(sel.note, 'padding:2px 2px 0;font-size:14px;line-height:1.45;font-weight:500;color:#3C4466')}
     ${sel.hasOrder ? html`
     <div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 2px')}>
