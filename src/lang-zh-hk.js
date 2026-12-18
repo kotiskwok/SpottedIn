@@ -120,7 +120,7 @@ I18N.add('zh-HK', {
   'Paste a post or a Google Maps link and AI fills in the rest. It even listens to what’s said out loud.': '貼個 post 或者 Google Maps link，AI 幫你填晒其餘嘢。連片入面講嘅嘢都聽埋。',
   'The video stays on your phone. Only the sound and three stills are sent so AI can find the places.': '條片會留喺你部手機。只會傳送聲音同三張截圖俾 AI 搵地方。', 'The Rest': '其餘嘅',
   'Or just pick a neighborhood below and I’ll place it there.': '或者喺下面揀個地區，我幫你放。', 'Each sentence shows on its own line.': '每句會自己一行。',
-  'Only for something with a date. It drops off your map once it’s over.': '只係有日期嘅嘢先用。完咗就會喺地圖消失。', 'Separate them with commas. The first one gets a star.': '用逗號分開。第一個會有粒星。',
+  'Only for something with a date. It drops off your map once it’s over.': '只係有日期嘅嘢先用。過左期就會自動係個地圖度消失。', 'Separate them with commas. The first one gets a star.': '用逗號分開。第一個會有粒星。',
   'Optional. The place card’s Reserve button opens it.': '可以唔填。地方卡上面嘅「訂位」掣會開佢。', 'How pricey is it? Optional.': '貴唔貴？可以唔填。',
   'Coffee Shop': '咖啡店', 'Coffee Shop To Work At': '可以坐低做野既地方', 'Places To Work At': '可以坐低做野既地方', 'Gourmet Grocery': '高級超市', 'Cute Shop': '賣得意野既', 'Restaurant': '餐廳', 'Bakery': '麵包舖', 'Cafe': 'Cafe', 'Bar': '酒吧',
   'Link added. Tap ✨ Fill From Link to read it.': '加咗link。㩒 ✨ 由link填寫去讀佢。', 'That spot was already on your map. Kept just one.': '呢個地方本身已經喺你地圖。只留咗一個。', 'Cleaned up': '執咗', 'duplicate spots.': '個重複地方。',
