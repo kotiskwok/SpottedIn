@@ -2073,7 +2073,7 @@ function GuidesScreen(v) {
         ${(v.guideAll || []).length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:8px')}><span style=${S('font-size:16px;font-weight:700')}>Guides To Try</span></div>
         <div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${v.guideAll.map(gdCard)}</div>`}
         ${v.guideAdmin && GuideAdmin(v.guideAdmin)}
-        ${!v.guideSetup && !(v.guideAll || []).length && !v.guideGot.length && !creator && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New guides from creators will show up here.</span>`}
+        ${!v.guideSetup && !(v.guideAll || []).length && !v.guideGot.length && !creator && !I18N.zh && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New guides from creators will show up here.</span>`}
       </div>
     </div>
   </div>`;

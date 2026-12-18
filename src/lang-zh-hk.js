@@ -151,7 +151,7 @@ I18N.add('zh-HK', {
   'One Quick Setup Step': '一個快速設定步驟', 'Can’t Load Lists Right Now': '暫時載入唔到list', 'Check your connection and try again.': 'Check 下網絡再試。', 'No Lists Yet': '未有list',
   'Make one for a friend’s visit, a birthday or a weekend away. Then invite them to add spots too.': '整一個俾朋友嚟探你、生日或者週末去 trip。再叫埋佢哋一齊加地方。', 'MAP ONLY': '淨係地圖', 'ARRIVE ·': '抵達 ·', 'ON ·': '日期 ·', 'DEPART ·': '出發 ·',
   'Show The QR Code To Share': '出示 QR code 分享', 'List Code': 'list code', 'Back To The List': '返list', 'All Lists': '所有list', 'Share And Invite': '分享同邀請', 'People On This List': 'list上嘅人', 'Nothing On The List Yet': 'list暫時乜都冇',
-  'Spots will show up here as they’re added.': '加咗嘅地方會喺度出現。', 'I’m In': '我去！', 'Save Note': 'save筆記', 'Remove Note': '刪筆記', 'Add Your Note For The Group': '俾大家留個筆記', 'Share “': '分享「', 'Edit List': '改list', 'Add Photo': '加相', 'Add “': '加「',
+  'Spots will show up here as they’re added.': '加咗嘅地方會喺度出現。', 'I’m In': '我去！', 'Save Note': 'save筆記', 'Remove Note': '刪筆記', 'Add Your Note For The Group': '俾大家留個note', 'Share “': '分享「', 'Edit List': '改list', 'Add Photo': '加相', 'Add “': '加「',
   'Not On A Day Yet': '未排日子', 'Not On A Day': '未排日子', 'To Day': '排去某日', 'No Day': '冇日子', 'No Days': '冇日子', 'Add To Day': '加去某日', 'Add Spots For Whenever': '加啲幾時去都得嘅地方', 'Add Day': '加一日', 'Sort Into Days': '分配去每日',
   '· Day': '· 第', '· Not On A Day': '· 未排日子', 'Just You So Far': '暫時得你一個', 'Shared List': '共享list', 'Shared Map': '共享地圖', 'You Can Add Spots': '你可以加地方', 'Map Only': '淨係地圖', 'View-Only Map': '只可以睇嘅地圖', 'VIEW-ONLY MAP': '只可以睇嘅地圖',
   '· From': '· 由', 'Are Here': '喺度', 'Is Here · Editing': '喺度 · 改緊', 'IS HERE': '喺度', 'OTHERS HERE': '其他人喺度', 'Made This List': '整咗呢個list', 'Can Add & Sort': '可以加同排序', 'Can See Your Map': '睇到你個地圖',
@@ -339,7 +339,7 @@ I18N.pattern('zh-HK', /^(\d+) Stops? · (\d+) Rides?$/i, m => `${m[1]} 個站 ·
 I18N.pattern('zh-HK', /^From (?!TikTok$|Instagram$|Threads$|Google Maps$|Safari$)(.+)$/, m => `${m[1]} 嘅 list`);
 // Circles and verdicts.
 I18N.add('zh-HK', {
-  'Loved It': '好鍾意', 'It Was Fine': '都OK', 'Skip It': '唔使去', 'How Was It?': '覺得點？', 'Friends Say': '朋友點講', 'Me Too': '我都想去',
+  'Loved It': '好鍾意', 'It Was Fine': '都OK', 'Skip It': 'MMD', 'How Was It?': '覺得點？', 'Friends Say': '朋友點講', 'Me Too': '我都想去',
   'Circles': '圈子', 'New Circle': '新圈子', 'Edit Circle': '改圈子', 'Make Circle': '開圈子', 'Circle Name': '圈子名', 'Badge Letter': '徽章字母', 'Colour': '顏色', 'Who’s In It': '有邊個',
   'Name Your Circle': '幫圈子改個名', 'Pick A Spot For Us': '幫我哋揀個地方', 'Top Pick': '首選', 'Lately': '最近', 'Open': '打開', 'Leave Circle': '退出圈子', 'Delete Circle': '刪除圈子',
   'Circles need one setup step: run supabase/circles.sql once.': '圈子仲差一步設定：喺 Supabase 行一次 supabase/circles.sql。',
@@ -350,7 +350,7 @@ I18N.add('zh-HK', {
 });
 I18N.pattern('zh-HK', /^(.+) Loved It( · \+(\d+))?$/, m => `${m[1]} 好鍾意${m[3] ? ` · +${m[3]}` : ''}`);
 I18N.pattern('zh-HK', /^(.+) Thought It Was Fine( · \+(\d+))?$/, m => `${m[1]} 覺得都OK${m[3] ? ` · +${m[3]}` : ''}`);
-I18N.pattern('zh-HK', /^(.+) Says Skip It( · \+(\d+))?$/, m => `${m[1]} 話唔使去${m[3] ? ` · +${m[3]}` : ''}`);
+I18N.pattern('zh-HK', /^(.+) Says Skip It( · \+(\d+))?$/, m => `${m[1]} 話MMD${m[3] ? ` · +${m[3]}` : ''}`);
 I18N.pattern('zh-HK', /^(.+) Has Been( · \+(\d+))?$/, m => `${m[1]} 去過${m[3] ? ` · +${m[3]}` : ''}`);
 I18N.pattern('zh-HK', /^(.+) Saved It( · \+(\d+))?$/, m => `${m[1]} save 咗${m[3] ? ` · +${m[3]}` : ''}`);
 I18N.pattern('zh-HK', /^(.+) loved it$/, m => `${m[1]} 好鍾意`);
@@ -367,7 +367,7 @@ I18N.add('zh-HK', {
   'Swipe right in Explore, or tap + Plan on any spot, to add it to Plans → Today.': '喺「搜尋」向右掃，或者喺任何 spot 撳「+ 行程」，就會加入「行程 → 今日」。',
   'See the whole route with subway lines and walking times, then open it in Google Maps.': '睇晒成條路線，有地鐵綫同行路時間，再喺 Google Maps 打開。',
   'In Plans → Lists, make a list for a trip, a birthday or a friend’s visit.': '喺「行程 → List」幫一個 trip、生日或者朋友嚟探你整個 list。',
-  'Invite friends: they add spots and vote I’m In or Skip It.': '邀請朋友：佢哋可以加 spot，仲可以投「我去！」或者「唔使去」。',
+  'Invite friends: they add spots and vote I’m In or Skip It.': '邀請朋友：佢哋可以加 spot，仲可以投「我去！」或者「MMD」。',
   'Add friends with your invite link or their username.': '用你嘅邀請link或者佢哋嘅用戶名加朋友。',
   'See where they go and what they save, like it, or save it to your map.': '睇吓佢哋去咗邊、save 咗乜，可以讚，或者 save 落你個地圖。',
   'Post a story with a spot sticker, and tag who came with you.': '出個 story 加個 spot 貼紙，再 tag 埋同你一齊去嘅人。',
