@@ -78,7 +78,7 @@ async function looksLikePhoto(img, name, why) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ac.signal,
       headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 64, messages: [{ role: 'user', content: [
+      body: JSON.stringify({ model: MODEL, max_tokens: 64, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: img.type, data: img.buf.toString('base64') } },
         { type: 'text', text: `This is the share image from the website of "${name}". Would it work as this place's cover photo in a map app: a real photo of its food, drinks, products, the inside, or an attractive shot of the place?
 Answer no for logos, wordmarks, text or graphic designs, menus, flyers, posters, maps, illustrations, mostly people, blank or very dark images.
