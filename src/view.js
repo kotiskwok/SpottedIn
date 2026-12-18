@@ -1161,6 +1161,7 @@ function ListsScreen(v) {
         <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S(`${MONO};font-size:9.5px;font-weight:700;color:#4A5275`)}>Up Next · ${v.listCards[0].next.sub}</span><span style=${S('font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.listCards[0].next.name}</span></span>
         ${Ico(ARROW_NE, 16, '#1B3DB8', 2.4)}
       </button>`}
+      ${BoughtSection(v)}
     </div>` : mapOn ? html`
     <div style=${S(`position:absolute;top:${T(56)};left:16px;right:16px;z-index:600;display:flex;flex-direction:column;gap:10px;pointer-events:none`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:8px')}>
@@ -1324,6 +1325,7 @@ function TripShareSheet(v) {
       ${!I18N.zh && html`<div style=${S('font-size:12px;line-height:1.4;color:#4A5275')}>They Open The Link, Make An Account (Or Sign In), And Join. Anyone With The Link Can Join, So Send It Just To Your People.</div>`}
       <button onClick=${sh.newLink} style=${S('align-self:flex-start;border:0;background:none;color:#E8242C;font-weight:700;font-size:12.5px;cursor:pointer;padding:2px 0')}>${sh.newLinkLabel}</button>
     </div>
+    ${v.sellFrom && SellCard(v, v.sellFrom(sh.id))}
     ${sh.hasPeople && html`
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('font-weight:800;font-size:15px')}>Already Joined</div>
@@ -3387,7 +3389,7 @@ function DeskApp(v) {
       ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
-      ${v.tripShare && TripShareSheet(v)}
+      ${v.tripShare && TripShareSheet(v)}${v.sell && SellSheet(v)}${v.boughtSheet && BoughtSheet(v)}
       ${v.tripEdit && EditTripSheet(v)}
       ${v.tripPick && TripPicker(v)}
       ${v.listChoose && ListChooser(v)}
@@ -3436,7 +3438,7 @@ function App(v) {
         ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
-        ${v.tripShare && TripShareSheet(v)}
+        ${v.tripShare && TripShareSheet(v)}${v.sell && SellSheet(v)}${v.boughtSheet && BoughtSheet(v)}
         ${v.tripEdit && EditTripSheet(v)}
         ${v.tripPick && TripPicker(v)}
         ${v.listChoose && ListChooser(v)}
