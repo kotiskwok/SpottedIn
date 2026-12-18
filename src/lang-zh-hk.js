@@ -358,3 +358,4 @@ I18N.add('zh-HK', {
   'Love making lists? Apply to be a creator and share your own guides.': '鍾意整 list？申請做創作者，分享你自己嘅攻略。'
 });
 I18N.add('zh-HK', { 'Change Home': '改屋企位置', 'Not set': '未設定', 'Set': '設定' });
+I18N.add('zh-HK', { 'Sign in or make an account, then you can apply.': '登入或者開個帳戶 就可以申請。' });
