@@ -122,7 +122,7 @@ I18N.add('zh-HK', {
   'Or just pick a neighborhood below and I’ll place it there.': '或者喺下面揀個地區，我幫你放。', 'Each sentence shows on its own line.': '每句會自己一行。',
   'Only for something with a date. It drops off your map once it’s over.': '只係有日期嘅嘢先用。完咗就會喺地圖消失。', 'Separate them with commas. The first one gets a star.': '用逗號分開。第一個會有粒星。',
   'Optional. The place card’s Reserve button opens it.': '可以唔填。地方卡上面嘅「訂位」掣會開佢。', 'How pricey is it? Optional.': '貴唔貴？可以唔填。',
-  'Coffee Shop': '咖啡店', 'Coffee Shop To Work At': '可以坐低做野既地方', 'Coffee Shops/Cafes To Work At': '可以坐低做野既地方', 'Places To Work At': '可以坐低做野既地方', 'Gourmet Grocery': '高級超市', 'Cute Shop': '賣得意野既', 'Restaurant': '餐廳', 'Bakery': '麵包舖', 'Cafe': 'Cafe', 'Bar': '酒吧',
+  'Coffee Shop': '咖啡店', 'Coffee Shop To Work At': '可以坐低做野既地方', 'Places To Work At': '可以坐低做野既地方', 'Gourmet Grocery': '高級超市', 'Cute Shop': '賣得意野既', 'Restaurant': '餐廳', 'Bakery': '麵包舖', 'Cafe': 'Cafe', 'Bar': '酒吧',
   'Link added. Tap ✨ Fill From Link to read it.': '加咗link。㩒 ✨ 由link填寫去讀佢。', 'That spot was already on your map. Kept just one.': '呢個地方本身已經喺你地圖。只留咗一個。', 'Cleaned up': '執咗', 'duplicate spots.': '個重複地方。',
   'Type an address or place name first.': '打個地址或者地方名先。', 'Address lookup is down right now. Drop a pin instead.': '地址搜尋暫時用唔到。放個 pin 啦。', 'No matches in': '搵唔到，喺', 'Found it': '搵到喇',
   'Couldn’t find it. Drop a pin or pick a neighborhood.': '搵唔到。放個 pin 或者揀個地區。', 'Added to the list.': '加咗入list。', 'Saved to': 'save咗入', 'Saved. Looking good!': 'save低咗 勁正!', 'Stuck it on the map!!': '釘咗上地圖喇！！',
