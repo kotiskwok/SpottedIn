@@ -26,7 +26,9 @@ const BIG = 1200;
 const crypto = require('crypto');
 const SB = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co', BUCKET = 'gphotos';
 const DAY = 864e5, KEEP = 30 * DAY, KEEP_NONE = 14 * DAY;
-const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+// The key as saved in Vercel has a stray character in it (an arrow, Dec 2026), which fetch refuses in a header,
+// so only the key itself is used: a Supabase secret key (sb_secret_…) or a service_role JWT (eyJ….….…).
+const sbKey = () => { const v = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; return (v.match(/sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/) || [v.replace(/[^\x21-\x7e]/g, '')])[0]; };
 const sbH = (h) => ({ apikey: sbKey(), authorization: 'Bearer ' + sbKey(), ...(h || {}) });
 async function sb(path, opts, ms) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 4000);
