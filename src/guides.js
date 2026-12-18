@@ -61,10 +61,10 @@ Object.assign(Component.prototype, {
   async guideAdminDraft() { this.setState({ guideAdminBusy: true }); const d = await this.gApi({ action: 'admin-draft' }); this.setState({ guideAdminBusy: false });
     if (d.error) { this.toast(d.error); return; } this.guideAdminLoad(); },
   async guideAdminSend(id) { this.setState({ guideAdminBusy: true }); const d = await this.gApi({ action: 'admin-send', id }); this.setState({ guideAdminBusy: false, guideAdminAsk: false });
-    if (d.error) { this.toast(d.error); return; } this.toast(d.failed ? 'Sent ' + d.sent + ', ' + d.failed + ' Failed. Check Stripe’s Balance And Try Again.' : 'Payouts Sent.'); this.guideAdminLoad(); },
+    if (d.error) { this.toast(d.error); return; } this.toast(d.failed ? 'Sent ' + d.sent + ', ' + d.failed + ' Failed. Check Stripe’s Balance and Try Again.' : 'Payouts Sent.'); this.guideAdminLoad(); },
   // Buying a paid guide: the store's purchase sheet, then the server checks it with RevenueCat and unlocks the guide.
   // A claim that didn't reach the server is kept and tried again the next time Guides loads.
-  async guideBuy(g) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In To Get Guides.'); return; }
+  async guideBuy(g) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In to Get Guides.'); return; }
     if (!window.NYCPlus || !NYCPlus.native) { this.setState({ guideMenu: 'app' }); return; }
     if (this.state.guideBuying) return;
     this.setState({ guideBuying: g.id });
@@ -83,8 +83,8 @@ Object.assign(Component.prototype, {
     if (d.ok) { this.guideClaimKeep(c, false); if (loud) this.toast('It’s Yours. Every Spot Is Unlocked.');
       this.setState(st => ({ guideGotIds: { ...(st.guideGotIds || {}), [c.guide]: 1 } })); this.guidesLoad();
       if (this.state.guideOpen && this.state.guideOpen.id === c.guide) this.guideShow(c.guide); return true; }
-    if (d.retry || !d.status || d.status >= 500) { if (loud) this.toast('Paid. Unlocking Can Take A Minute; It’ll Appear In Plans → Guides.'); return false; }
-    this.guideClaimKeep(c, false); if (loud) this.toast(d.error || 'Couldn’t Unlock The Guide.'); return false; },
+    if (d.retry || !d.status || d.status >= 500) { if (loud) this.toast('Paid. Unlocking Can Take a Minute; It’ll Appear in Plans → Guides.'); return false; }
+    this.guideClaimKeep(c, false); if (loud) this.toast(d.error || 'Couldn’t Unlock the Guide.'); return false; },
   async guideClaimRetry() { let l = []; try { l = JSON.parse(localStorage.getItem(GUIDE_CLAIMS) || '[]'); } catch (e) {}
     for (const c of l) { if (Date.now() - (c.t || 0) > 30 * 864e5) { this.guideClaimKeep(c, false); continue; } await this.guideClaim(c, false); } },
   async guideOpenLink() { let id = ''; try { id = localStorage.getItem(GUIDE_LINK) || ''; localStorage.removeItem(GUIDE_LINK); } catch (e) {} if (id) this.guideShow(id); },
@@ -94,13 +94,13 @@ Object.assign(Component.prototype, {
       if (!r.data) { this.setState({ guideOpen: null }); this.toast('That Guide Isn’t Available.'); return; }
       const [cr, n] = await Promise.all([k.c.from('nyc_creators').select('user_id,handle,name,avatar,bio').eq('user_id', r.data.owner).maybeSingle(), k.c.rpc('nyc_guide_save_count', { g: id })]);
       this.setState({ guideOpen: { id, g: r.data, who: cr.data || null, saves: +n.data || 0, open: {} } });
-    } catch (e) { this.setState({ guideOpen: null }); this.toast('Couldn’t Open The Guide. Check Your Connection?'); } },
-  async guideGet(g) { if (g.price_cents) return this.guideBuy(g); const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In To Get Guides.'); return; }
+    } catch (e) { this.setState({ guideOpen: null }); this.toast('Couldn’t Open the Guide. Check Your Connection?'); } },
+  async guideGet(g) { if (g.price_cents) return this.guideBuy(g); const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In to Get Guides.'); return; }
     const r = await k.c.from('nyc_guide_saves').insert({ guide_id: g.id });
-    if (r.error && !/duplicate/i.test(r.error.message || '')) { this.toast('Couldn’t Get The Guide. Check Your Connection?'); return; }
+    if (r.error && !/duplicate/i.test(r.error.message || '')) { this.toast('Couldn’t Get the Guide. Check Your Connection?'); return; }
     this.setState(st => ({ guideGot: [g, ...(st.guideGot || []).filter(x => x.id !== g.id)], guideGotIds: { ...(st.guideGotIds || {}), [g.id]: 1 },
       guideOpen: st.guideOpen && st.guideOpen.id === g.id ? { ...st.guideOpen, saves: (st.guideOpen.saves || 0) + 1 } : st.guideOpen }));
-    this.toast('Got It. It’s In Plans → Guides.'); },
+    this.toast('Got It. It’s in Plans → Guides.'); },
   async guideDrop(g) { const k = this.gClient(); if (!k || !k.u) return; await k.c.from('nyc_guide_saves').delete().eq('guide_id', g.id).eq('user_id', k.u.id);
     this.setState(st => { const ids = { ...(st.guideGotIds || {}) }; delete ids[g.id]; return { guideGot: (st.guideGot || []).filter(x => x.id !== g.id), guideGotIds: ids }; }); },
   // Copies the guide's spots onto your map (skipping ones you already have), with the creator's tip as the note.
@@ -108,7 +108,7 @@ Object.assign(Component.prototype, {
     guideSpots(g).forEach(p => { if (have.some(h => h.name === p.name && Math.abs(h.lat - p.lat) < .002 && Math.abs(h.lng - p.lng) < .002)) return;
       const c = s.cats.find(x => x.name === p.catName) || null; if (!c && p.cat) cats[p.cat] = { id: p.cat, name: p.catName || 'Spot', color: p.catColor || '#8A8FA8', emoji: p.emoji || '📍' };
       this.saveToMyMap({ ...p, cat: c ? c.id : p.cat, note: p.tip || '', source: 'guide' }, cats); n++; });
-    this.toast(n ? 'Added ' + n + ' Spot' + (n > 1 ? 's' : '') + ' To Your Map.' : 'You Already Have Every Spot In This Guide.'); },
+    this.toast(n ? 'Added ' + n + ' Spot' + (n > 1 ? 's' : '') + ' to Your Map.' : 'You Already Have Every Spot in This Guide.'); },
   // Share a guide: a story-size picture (the cover, title, creator, the first spots and the price) plus the link,
   // so it posts well to Instagram or TikTok stories; the plain link when a picture can't be shared.
   async guideShare(g) { const url = SITE() + '/?guide=' + g.id, text = g.title + ' · A Spotted In Guide ' + url;
@@ -150,20 +150,20 @@ Object.assign(Component.prototype, {
       y += 50; sp.slice(0, 3).forEach((p, i) => { const bh = 104; x.save(); rr(M, y, CW, bh, 30); x.clip(); if ('filter' in x) { x.filter = 'blur(18px)'; x.drawImage(c, 0, 0); x.filter = 'none'; } let gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,.07)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); gr = x.createRadialGradient(M + CW * .2, y, 0, M + CW * .2, y, CW * .6); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); x.restore(); gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.28)'); x.strokeStyle = gr; x.lineWidth = 2.5; rr(M + 1, y + 1, CW - 2, bh - 2, 29); x.stroke();
         x.fillStyle = '#FFC425'; x.beginPath(); x.arc(M + 56, y + 52, 27, 0, Math.PI * 2); x.fill(); x.fillStyle = '#10183F'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(String(i + 1), M + 56, y + 63); x.textAlign = 'left';
         x.fillStyle = '#FFFFFF'; x.font = F(700, 36); x.fillText(p.name || '', M + 106, y + 49, CW - 130); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(p.area || '', M + 106, y + 84, CW - 130); y += 118; });
-      if (n > 3) { x.fillStyle = '#C9CDE3'; x.font = F(600, 30); x.fillText('+ ' + (n - 3) + ' More On Spotted In', M, y + 32); }
+      if (n > 3) { x.fillStyle = '#C9CDE3'; x.font = F(600, 30); x.fillText('+ ' + (n - 3) + ' More on Spotted In', M, y + 32); }
       // Price and where to get it, above the reply bar.
       const pr = guidePrice(g); x.font = F(800, 40); const pw = x.measureText(pr).width + 64, py = BOT - 88;
       x.fillStyle = g.price_cents ? '#FFC425' : '#1E9E5A'; rr(M, py, pw, 88, 44); x.fill(); x.fillStyle = g.price_cents ? '#10183F' : '#FFFFFF'; x.fillText(pr, M + 32, py + 58);
-      x.fillStyle = '#FFFFFF'; x.font = F(700, 34); x.textAlign = 'right'; x.fillText('Get It On Spotted In', W - M, py + 40); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(SITE().replace(/^https?:\/\//, ''), W - M, py + 76); x.textAlign = 'left';
+      x.fillStyle = '#FFFFFF'; x.font = F(700, 34); x.textAlign = 'right'; x.fillText('Get It on Spotted In', W - M, py + 40); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(SITE().replace(/^https?:\/\//, ''), W - M, py + 76); x.textAlign = 'left';
       return new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (e) { res(null); } }); }); },
-  async guideReport(g, reason) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In To Report A Guide.'); return; }
+  async guideReport(g, reason) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In to Report a Guide.'); return; }
     await k.c.from('nyc_guide_reports').insert({ guide_id: g.id, reason: reason || '' });
     this.setState(st => ({ guideOpen: null, guideMenu: '', guideAll: (st.guideAll || []).filter(x => x.id !== g.id) }));
-    this.toast('Thanks For Telling Us. We’ll Look At It Within 24 Hours, And You Won’t See It Again.'); },
+    this.toast('Thanks for Telling Us. We’ll Look at It Within 24 Hours, and You Won’t See It Again.'); },
   async guideBlock(owner) { const k = this.gClient(); if (!k || !k.u) return;
     await k.c.from('nyc_blocks').insert({ blocked: owner });
     this.setState(st => ({ guideOpen: null, creatorOpen: null, guideMenu: '', guideAll: (st.guideAll || []).filter(x => x.owner !== owner) }));
-    this.toast('Blocked. You Won’t See Their Guides Or Stories.'); },
+    this.toast('Blocked. You Won’t See Their Guides or Stories.'); },
   async guideDelete(g) { const k = this.gClient(); if (!k || !k.u) return;
     const r = await k.c.from('nyc_guides').delete().eq('id', g.id); if (r.error) { this.toast('Couldn’t Delete It. Check Your Connection?'); return; }
     this.setState(st => ({ guideOpen: null, guideMenu: '', guideMine: (st.guideMine || []).filter(x => x.id !== g.id), guideAll: (st.guideAll || []).filter(x => x.id !== g.id) }));
@@ -180,7 +180,7 @@ Object.assign(Component.prototype, {
       const got = {}; list.forEach((g, i) => { got[g.id] = ns[i]; });
       this.setState({ creatorOpen: { uid, c: cr.data, guides: list, got, followers: +fc.data || 0, following: !!mf.data } });
     } catch (e) { this.setState({ creatorOpen: null }); } },
-  async creatorFollow() { const k = this.gClient(), o = this.state.creatorOpen; if (!o || !o.c) return; if (!k || !k.u) { this.toast('Sign In To Follow Creators.'); return; }
+  async creatorFollow() { const k = this.gClient(), o = this.state.creatorOpen; if (!o || !o.c) return; if (!k || !k.u) { this.toast('Sign In to Follow Creators.'); return; }
     if (o.uid === k.u.id) return;
     const r = o.following ? await k.c.from('nyc_creator_follows').delete().eq('creator', o.uid).eq('user_id', k.u.id) : await k.c.from('nyc_creator_follows').insert({ creator: o.uid });
     if (r.error) { this.toast('Couldn’t Update That. Check Your Connection?'); return; }
@@ -190,7 +190,7 @@ Object.assign(Component.prototype, {
     this.setState({ guideApply: { handle: (m && m.handle) || (name.toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 30)), name: (m && m.name) || name, bio: (m && m.bio) || '', busy: false, err: '' } }); },
   async guideApplySend() { const k = this.gClient(), a = this.state.guideApply; if (!k || !k.u || !a || a.busy) return;
     const handle = a.handle.trim().toLowerCase().replace(/^@/, '');
-    if (!/^[a-z0-9._]{2,30}$/.test(handle)) { this.setState({ guideApply: { ...a, err: 'Use 2 To 30 Letters, Numbers, Dots Or Underscores.' } }); return; }
+    if (!/^[a-z0-9._]{2,30}$/.test(handle)) { this.setState({ guideApply: { ...a, err: 'Use 2 to 30 Letters, Numbers, Dots or Underscores.' } }); return; }
     this.setState({ guideApply: { ...a, busy: true, err: '' } });
     const row = { user_id: k.u.id, handle, name: a.name.trim().slice(0, 80), bio: a.bio.trim().slice(0, 160) };
     const r = await k.c.from('nyc_creators').upsert(row, { onConflict: 'user_id' }).select('*').maybeSingle();
@@ -210,14 +210,14 @@ Object.assign(Component.prototype, {
       .catch(() => { this.gEd({ coverBusy: false }); this.toast('Couldn’t Upload It.'); }); },
   async guidePublish() { const k = this.gClient(), e = this.state.guideEd; if (!k || !k.u || !e || e.busy) return;
     const title = toTitle(e.title.trim()), spots = e.spots.map(x => ({ ...x, day: Math.min(e.days, Math.max(1, x.day || 1)), tip: (x.tip || '').trim().slice(0, 280) }));
-    if (title.length < 3) { this.toast('Give Your Guide A Title.'); return; }
-    if (spots.length < 3) { this.toast('Add At Least 3 Spots.'); return; }
-    if (e.price && spots.length < 5) { this.toast('A Paid Guide Needs At Least 5 Spots, Since The First 3 Are A Free Preview.'); return; }
+    if (title.length < 3) { this.toast('Give Your Guide a Title.'); return; }
+    if (spots.length < 3) { this.toast('Add at Least 3 Spots.'); return; }
+    if (e.price && spots.length < 5) { this.toast('A Paid Guide Needs at Least 5 Spots, Since the First 3 Are a Free Preview.'); return; }
     const first = spots[0], city = cityAt([first.lat, first.lng]) || CUR.id;
     const row = { title, intro: e.intro.trim().slice(0, 400), city, cover: e.cover || first.photo || '', days: e.days, spots, price_cents: e.price || 0, status: 'published' };
     this.gEd({ busy: true });
     const r = e.id ? await k.c.from('nyc_guides').update(row).eq('id', e.id).select(GUIDE_COLS).maybeSingle() : await k.c.from('nyc_guides').insert(row).select(GUIDE_COLS).maybeSingle();
-    if (r.error || !r.data) { this.gEd({ busy: false }); this.toast(r.error && /payouts/i.test(r.error.message || '') ? 'Set Up Payouts Before Selling A Guide.' : r.error && /row-level|policy/i.test(r.error.message || '') ? 'Only Approved Creators Can Publish Guides.' : 'Couldn’t Publish It. Check Your Connection?'); return; }
+    if (r.error || !r.data) { this.gEd({ busy: false }); this.toast(r.error && /payouts/i.test(r.error.message || '') ? 'Set Up Payouts Before Selling a Guide.' : r.error && /row-level|policy/i.test(r.error.message || '') ? 'Only Approved Creators Can Publish Guides.' : 'Couldn’t Publish It. Check Your Connection?'); return; }
     this.setState(st => ({ guideEd: null, guideMine: [r.data, ...(st.guideMine || []).filter(x => x.id !== r.data.id)], guideAll: [r.data, ...(st.guideAll || []).filter(x => x.id !== r.data.id)] }));
     if (e.id) { this.toast('Guide Updated.'); this.guideShow(r.data.id); return; }
     this.setState({ guideDone: { id: r.data.id, title: r.data.title, cover: r.data.cover || '' } }); },
@@ -253,7 +253,7 @@ Object.assign(Component.prototype, {
       short: !!(ad.draft && ad.balance != null && ad.balance < ad.draft.total_cents),
       draft: ad.draft ? { total: gMoney(ad.draft.total_cents), date: new Date(ad.draft.pay_date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
         items: ad.draft.items.map(i => ({ key: i.creator, who: '@' + (i.handle || 'creator'), amount: gMoney(i.amount_cents), status: i.status, error: i.error })), empty: !ad.draft.items.length } : null,
-      last: ad.last ? gMoney(ad.last.total_cents) + ' On ' + new Date(ad.last.pay_date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '',
+      last: ad.last ? gMoney(ad.last.total_cents) + ' on ' + new Date(ad.last.pay_date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '',
       build: () => this.guideAdminDraft(), askSend: () => this.setState({ guideAdminAsk: true }), cancel: () => this.setState({ guideAdminAsk: false }),
       send: () => ad.draft && this.guideAdminSend(ad.draft.id) };
     // The guide page.
@@ -291,7 +291,7 @@ Object.assign(Component.prototype, {
         payOn, payReady: ready, paid: e.price > 0, priceLabel: gMoney(e.price), youGet: e.price ? 'You Get About ' + gMoney(Math.round(e.price * cut)) + ' A Sale' : '',
         priceList: GUIDE_PRICES.map(c => guidePrice({ price_cents: c })), priceIdx: Math.max(0, GUIDE_PRICES.indexOf(e.price)),
         setPriceIdx: i => { const c = GUIDE_PRICES[Math.max(0, Math.min(GUIDE_PRICES.length - 1, i))]; if (c !== e.price) this.gEd({ price: c }); },
-        setFree: () => this.gEd({ price: 0 }), setPaid: () => { if (!payOn) return; if (!ready) { this.toast('Set Up Payouts First, From Plans → Guides.'); return; } this.gEd(st => ({ price: st.price || 499 })); },
+        setFree: () => this.gEd({ price: 0 }), setPaid: () => { if (!payOn) return; if (!ready) { this.toast('Set Up Payouts First, from Plans → Guides.'); return; } this.gEd(st => ({ price: st.price || 499 })); },
         spots: e.spots.map((p, i) => ({ ...p, key: p.id + i, n: i + 1, photo: p.photo || placeImg(p), tipOpen: e.tipFor === i,
           up: i > 0 ? () => this.gEd(st => { const a = st.spots.slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; return { spots: a }; }) : null,
           down: i < e.spots.length - 1 ? () => this.gEd(st => { const a = st.spots.slice(); [a[i + 1], a[i]] = [a[i], a[i + 1]]; return { spots: a }; }) : null,
@@ -309,8 +309,8 @@ Object.assign(Component.prototype, {
         step: e.step || 0, me: s.guideMe ? '@' + s.guideMe.handle : '', coverShown: e.cover || (e.spots[0] && (e.spots[0].photo || placeImg(e.spots[0]))) || '',
         back: () => this.gEd(st => ({ step: Math.max(0, (st.step || 0) - 1), tipFor: null })),
         next: () => { const st = e.step || 0;
-          if (st === 0 && toTitle(e.title.trim()).length < 3) { this.toast('Give Your Guide A Title.'); return; }
-          if (st === 1 && e.spots.length < 3) { this.toast('Add At Least 3 Spots.'); return; }
+          if (st === 0 && toTitle(e.title.trim()).length < 3) { this.toast('Give Your Guide a Title.'); return; }
+          if (st === 1 && e.spots.length < 3) { this.toast('Add at Least 3 Spots.'); return; }
           this.gEd({ step: Math.min(2, st + 1), tipFor: null, pick: false }); } }; }
     else out.guideEd = null;
     const dn = s.guideDone;
