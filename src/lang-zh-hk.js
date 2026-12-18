@@ -289,6 +289,24 @@ I18N.add('zh-HK', {
 {
   const T = s => I18N.t(s);
   const P = (re, fn) => I18N.pattern('zh-HK', re, fn);
+  // Badge counts, number inside the phrase (Kotis, Dec 18 2026).
+  P(/^(\d+) More Places? Been$/i, m => `去多${m[1]}個地方`);
+  P(/^(\d+) More Neighborhoods?$/i, m => `去多${m[1]}個區`);
+  P(/^(\d+) More Shared Lists?$/i, m => `多${m[1]}個共享list`);
+  P(/^(\d+) More Spots? Saved$/i, m => `save多${m[1]}個地方`);
+  P(/^(\d+) More Food Spots?$/i, m => `spot多${m[1]}個餐廳`);
+  P(/^(\d+) More \$\$\$ Spots?$/i, m => `多${m[1]}個貴價地方`);
+  P(/^(\d+) More Coffee Spots?$/i, m => `多${m[1]}間咖啡店`);
+  P(/^(\d+) More Matcha Spots?$/i, m => `多${m[1]}間抹茶舖`);
+  P(/^(\d+) More \$ Spots?$/i, m => `多${m[1]}個抵食點`);
+  P(/^(\d+) Places? Been$/i, m => `去過${m[1]}個地方`);
+  P(/^(\d+) Neighborhoods?$/i, m => `去過${m[1]}個區`);
+  P(/^(\d+) Shared Lists?$/i, m => `${m[1]}個共享list`);
+  P(/^(\d+) Spots? Saved$/i, m => `save咗${m[1]}個地方`);
+  P(/^(\d+) Food Spots?$/i, m => `spot左${m[1]}個餐廳`);
+  P(/^(\d+) Fancy Spots?$/i, m => `${m[1]}個貴價地方`);
+  P(/^(\d+) Matcha Spots?$/i, m => `${m[1]}間抹茶舖`);
+  P(/^(\d+) Cheap Eats$/i, m => `${m[1]}個抵食點`);
   P(/^(\d+) MATCH(ES)?$/i, m => `${m[1]} 個結果`);
   P(/^ALL (\d+) · TAP ONE TO JUMP$/i, m => `共 ${m[1]} 個 · 㩒一個跳過去`);
   P(/^DONE (.+)$/, m => `${m[1]} 收工`);
