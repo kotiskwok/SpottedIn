@@ -3282,7 +3282,7 @@ function AuthScreen(v) {
   <div data-screen-label="Sign In" style=${S('position:absolute;inset:0;z-index:1250')}>
     ${AuthBackdrop()}
     <div class="noscroll" style=${S(`position:absolute;inset:0;overflow-y:auto;padding:${T(60)} 20px ${B(30)};display:flex;flex-direction:column;align-items:stretch;gap:22px;text-align:left`)}>
-      <div style=${S('margin-top:auto;width:100%;max-width:420px;margin-left:auto;margin-right:auto;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#10183F;display:flex;align-items:center;gap:10px')}>${Mark(40)}Spotted In</div>
+      <div style=${S('margin-top:auto;width:100%;max-width:420px;margin-left:auto;margin-right:auto;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#10183F;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px')}>${Mark(56)}Spotted In</div>
       ${v.hasJoin && html`
       <div style=${S('align-self:stretch;width:100%;max-width:420px;margin:0 auto;background:#F45FA0;color:#FFFFFF;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:0 10px 24px rgba(244,95,160,.3),inset 0 1px 0 rgba(255,255,255,.4)')}>
         <span style=${S('font-weight:900;font-style:italic;font-size:20px;line-height:1.1')}>${v.joinTitle}</span>
