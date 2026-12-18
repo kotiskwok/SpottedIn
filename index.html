@@ -106,6 +106,63 @@ button.lg:active{transform:scale(.95)}
 </style>
 </head>
 <body>
+<!-- Launch animation (app and home-screen app only): the S from the launch screen, a yellow dot rides the line to the last stop, then it fades into the app. Matches the native launch image size and spot so the hand-off doesn't jump. -->
+<div id="intro" aria-hidden="true"><div class="im"><svg viewBox="0 0 100 100"><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" fill="none" stroke="#1B3DB8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg><i class="s1"></i><i class="s2"></i><i class="rd"></i></div></div>
+<style>
+#intro{display:none}
+.intro #intro{display:grid;place-items:center;position:fixed;inset:0;z-index:2147483647;background:#fff;pointer-events:none}
+#intro .im{position:relative;font-size:calc(max(100vw,100vh)*.002633);width:100em;height:100em}
+#intro svg{position:absolute;inset:0;width:100%;height:100%}
+#intro i{position:absolute;display:block;box-sizing:border-box;border-radius:50%;border:solid #10183F;background:#FFC425}
+#intro .s1{left:59.25em;top:15.25em;width:21.5em;height:21.5em;border-width:3.5em}
+#intro .s2{left:18.75em;top:62.75em;width:22.5em;height:22.5em;border-width:4.5em;transform:scale(0)}
+#intro .rd{left:62.75em;top:18.75em;width:14.5em;height:14.5em;border-width:2.5em;opacity:0}
+</style>
+<script>
+(function () {
+  var d = document.documentElement, C = window.Capacitor;
+  var app = !!(C && C.isNativePlatform && C.isNativePlatform()) || !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!app) return;
+  d.classList.add('intro');
+  var ov = document.getElementById('intro'), gone = false;
+  function end() { if (gone) return; gone = true; d.classList.remove('intro'); if (ov.parentNode) ov.parentNode.removeChild(ov); }
+  setTimeout(end, 4000); // never left up, whatever happens below
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!ov.animate) { setTimeout(end, 600); return; }
+  // Fade out once the app has drawn underneath (or after 3 s), never before the ride ends.
+  function out(at) {
+    setTimeout(function () {
+      var root = document.getElementById('root'), go = function () {
+        var a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+        a.onfinish = end;
+      };
+      if (!root || root.firstChild) return go();
+      var mo = new MutationObserver(function () { if (root.firstChild) { mo.disconnect(); go(); } });
+      mo.observe(root, { childList: true });
+      setTimeout(function () { mo.disconnect(); go(); }, 3000 - at);
+    }, at);
+  }
+  function play() {
+    if (calm) return out(150);
+    var im = ov.querySelector('.im'), rd = ov.querySelector('.rd'), s1 = ov.querySelector('.s1'), s2 = ov.querySelector('.s2');
+    var path = ov.querySelector('path'), L = path.getTotalLength(), k = [], n = 48, p0 = path.getPointAtLength(0);
+    // The ride: points sampled along the S so it runs as one smooth (off-main-thread) transform animation.
+    for (var j = 0; j <= n; j++) { var p = path.getPointAtLength(L * j / n); k.push({ transform: 'translate(' + (p.x - p0.x) + 'em,' + (p.y - p0.y) + 'em)' }); }
+    var T = 120, D = 720;
+    s1.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
+    rd.animate([{ opacity: 1 }, { opacity: 1 }], { duration: D, delay: T, fill: 'none' });
+    rd.animate(k, { duration: D, delay: T, easing: 'cubic-bezier(.65,0,.35,1)' });
+    s2.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.3)', offset: .6 }, { transform: 'scale(1)' }], { duration: 320, delay: T + D - 40, easing: 'ease-out', fill: 'forwards' });
+    im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }], { duration: 300, delay: 1150, easing: 'ease-in', fill: 'forwards' });
+    out(1150);
+  }
+  // In the app, take the native launch screen down at once (it shows the same S, so it's seamless), then play.
+  var SS = C && C.Plugins && C.Plugins.SplashScreen, started = false;
+  function go() { if (started) return; started = true; requestAnimationFrame(function () { requestAnimationFrame(play); }); }
+  if (SS && SS.hide) { try { Promise.resolve(SS.hide({ fadeOutDuration: 0 })).then(go, go); } catch (e) { go(); } setTimeout(go, 700); }
+  else go();
+})();
+</script>
 <div id="root"></div>
 <script src="/vendor/react.production.min.js"></script>
 <script src="/vendor/react-dom.production.min.js"></script>
