@@ -1,7 +1,10 @@
 const C={blue:'#1B3DB8',navy:'#10183F',orange:'#FF6B1A',yellow:'#FFC425',red:'#E8242C',pink:'#F45FA0',green:'#1F9D6B',purple:'#7A4FD6'};
 const SWATCHES=[C.orange,C.blue,C.red,C.green,C.pink,C.yellow,C.purple];
 const fgFor=c=>c===C.yellow?C.navy:'#fff';
-const CATS0=[{id:'coffee',name:'Coffee Shop',color:C.orange,emoji:'☕'},{id:'work',name:'Coffee Shop To Work At',color:C.blue,emoji:'💻'},{id:'food',name:'Restaurant',color:C.red,emoji:'🍽️'},{id:'bakery',name:'Bakery',color:C.yellow,emoji:'🥐'},{id:'grocery',name:'Gourmet Grocery',color:C.green,emoji:'🧀'},{id:'shop',name:'Cute Shop',color:C.pink,emoji:'🛍️'}];
+const CATS0=[{id:'coffee',name:'Coffee Shop',color:C.orange,emoji:'☕'},{id:'work',name:'Coffee Shops/Cafes To Work At',color:C.blue,emoji:'💻'},{id:'food',name:'Restaurant',color:C.red,emoji:'🍽️'},{id:'bakery',name:'Bakery',color:C.yellow,emoji:'🥐'},{id:'grocery',name:'Gourmet Grocery',color:C.green,emoji:'🧀'},{id:'shop',name:'Cute Shop',color:C.pink,emoji:'🛍️'}];
+// Old names for the work category, renamed for everyone (Kotis, Dec 2026).
+const WORK_OLD=['places to work at','coffee shop to work at'];
+const fixCats=cs=>(cs||[]).map(c=>c&&WORK_OLD.includes(String(c.name||'').trim().toLowerCase())?{...c,name:'Coffee Shops/Cafes To Work At'}:c);
 const EMO_DEF=Object.fromEntries(CATS0.map(c=>[c.id,c.emoji]));
 const emo=c=>(c&&(c.emoji||EMO_DEF[c.id]))||'📍';
 // Line icons drawn for each category emoji (24px grid, stroked). Emojis without one fall back to the emoji itself.
@@ -337,7 +340,9 @@ const openInfo=(p,now)=>{const h=p.hours;if(!h||h.none)return null;
     const d=((o-w)%WEEK+WEEK)%WEEK;if(next==null||d<next.d)next={d,o};}
   if(close!=null){const at=w+close;return {open:true,soon:close<=60,label:(close<=60?'Closes Soon · ':'Open · Closes ')+clock(at)};}
   if(!next)return null;const day=Math.floor((((w+next.d)%WEEK)+WEEK)%WEEK/1440),today=Math.floor(w/1440)%7;
-  return {open:false,label:'Asleep · Back '+(day===today&&next.d<1440?'':day===(today+1)%7&&next.d<2880?'Tomorrow ':DAYS[day]+' ')+clock(next.o)};};
+  const when=day===today&&next.d<1440?'':day===(today+1)%7&&next.d<2880?'Tomorrow':DAYS[day];
+  if(I18N.zh)return {open:false,label:'休息緊 · '+(when==='Tomorrow'?'聽日':when?'星期'+'日一二三四五六'[DAYS.indexOf(when)]:'')+clock(next.o).replace(/\s+/g,'')+'返黎'};
+  return {open:false,label:'Asleep · Back '+(when?when+' ':'')+clock(next.o)};};
 // Reservations: one real booking page per restaurant (found by /api/booking on a tap, or saved from a post), never a guess.
 const bookSite=u=>{const h=(()=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}})();
   return /resy\.com$/.test(h)?'Resy':/opentable\./.test(h)?'OpenTable':/(exploretock|tock)\.com$/.test(h)?'Tock':/sevenrooms\.com$/.test(h)?'SevenRooms':/chope\.co$/.test(h)?'Chope':/yelp\./.test(h)?'Yelp':h?'Website':'';};
@@ -348,7 +353,7 @@ class Component extends DCLogic {
   mainMapRef=React.createRef(); exMapRef=React.createRef(); planMapRef=React.createRef(); tripMapRef=React.createRef();
   state=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
     const all=refile(s?.places||SEED),cur=CUR.id,cm={nyc:{home:s?.home||null,plan:s?.plan||{ids:['s3','s10','s5','s11'],start:'first'}},...(s?.cities||{})},m0=cm[cur]||{};
-    return {places:all.filter(p=>cityOf(p)===cur),otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,city:cur,cityOpen:false,cats:s?.cats||CATS0,listOrder:Array.isArray(s?.listOrder)?s.listOrder:[],walletDrag:null,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
+    return {places:all.filter(p=>cityOf(p)===cur),otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,city:cur,cityOpen:false,cats:fixCats(s?.cats||CATS0),listOrder:Array.isArray(s?.listOrder)?s.listOrder:[],walletDrag:null,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
       tab:(this.props?.startTab==='Explore')?'explore':(this.props?.startTab==='Plan')?'plan':'map',mapCats:[],selId:null,confirmDel:false,desk:isDesk(),deskWide:isDeskWide(),
       exCats:[],exAreas:[],exPrices:[],exQuery:'',exFilters:false,deck:{key:'',pos:0},deckSeed:1,feedMenu:'',deckDx:0,deckFly:'',planSheet:'half',planStartOpen:false,planEdit:false,exStage:'pick',exView:'list',hideVisited:false,openNow:false,hoursBusy:false,vibe:null,vibeBusy:false,vibeMsg:'',orderBusy:null,nudge:null,nudgesOn:nudgesOn(),evOnly:false,friendRev:null,frOpen:false,frState:{},frData:{},frMe:null,frSetup:'',frTab:'feed',frProfile:null,frProfTab:'lists',frListOpen:null,frAddOpen:false,frSeeOpen:false,frConfirm:null,frAt:0,frQ:'',frRes:null,frSearching:false,frUDraft:null,frUMsg:'',frUBusy:false,frUEdit:false,pubMap:null,pubState:'',bookBusy:null,stopNoteDraft:null,reviews:{},reviewSheet:null,reviewMenu:null,listsTab:null,themeV:0,tourOpen:false,tourStep:0,tourFirst:false,addOpen:false,placing:false,placingReturn:null,form:blank(),saving:false,toast:null,coach:null,emptyHide:false,emptyReady:false,
       showSubway:LAYERS.sub2===true,showBus:!!LAYERS.bus,showBike:!!LAYERS.bike,showTram:!!LAYERS.tram,showFerry:!!LAYERS.ferry,layersOpen:false,busState:'',bikeState:'',tramState:'',ferryState:'',avatarBusy:false,avatarMsg:'',avatarV:0,spotPhotoBusy:false,gphoto:false,obNeed:false,obStep:0,obName:'',obAddr:'',obRes:[],obBusy:false,obMsg:'',obHome:null,showPass:false,here:null,locating:false,hereFailed:false,routeFor:null,routeMode:'home',routeSpot:null,routeOther:null,routeOtherQ:'',routeOtherRes:[],routeOtherBusy:false,routeOtherMsg:'',routePick:0,pickerOpen:false,
@@ -368,7 +373,7 @@ class Component extends DCLogic {
   applyRemote(d){const moved=!!(d.city&&CITIES[d.city]&&d.city!==CUR.id);if(moved){setCityData(d.city);try{localStorage.setItem('nycList.city',d.city);}catch(e){}}
     const names=new Set(areas().map(a=>a.name)),cur=CUR.id,all=refile(d.places||[]),cm={nyc:{home:d.home||null,plan:d.plan||{ids:[],start:'first'}},...(d.cities||{})},m0=cm[cur]||{};
     const places=all.filter(p=>cityOf(p)===cur).map(p=>names.size&&!names.has(p.area)?{...p,area:hoodAt([p.lat,p.lng])||p.area}:p);
-    this.setState(st=>({places,otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,cats:d.cats&&d.cats.length?d.cats:CATS0,listOrder:Array.isArray(d.listOrder)?d.listOrder:st.listOrder,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
+    this.setState(st=>({places,otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,cats:d.cats&&d.cats.length?fixCats(d.cats):CATS0,listOrder:Array.isArray(d.listOrder)?d.listOrder:st.listOrder,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
       selId:places.some(p=>p.id===st.selId)?st.selId:null,routeFor:places.some(p=>p.id===st.routeFor)?st.routeFor:null,
       ...(moved?{city:cur,mapCats:[],exCats:[],exAreas:[],exPrices:[],exQuery:'',vibe:null,vibeMsg:'',exStage:'pick',busState:'',tramState:'',ferryState:'',bikeState:''}:{})}),()=>{if(moved)this.cityMoved();});}
   setCity(id){if(!CITIES[id])return;const s=this.state,prev=CUR.id;if(id===prev){this.setState({cityOpen:false});return;}

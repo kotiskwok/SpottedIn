@@ -412,7 +412,7 @@ function FeedSearch(v, mono) {
     <div onClick=${v.closeExFilters} style=${S('position:absolute;inset:0;background:rgba(10,15,46,.45)')}></div>
     <div class="lg noscroll" style=${S(`position:absolute;left:12px;right:12px;top:${T(112)};max-height:calc(100% - ${T(112)} - ${B(34)});overflow-y:auto;${GL};border-radius:30px;padding:14px;display:flex;flex-direction:column;gap:12px`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0')}>
-        <div style=${S('font-size:24px;letter-spacing:-.7px')}><span style=${S('font-weight:900;font-style:italic')}>Filter</span> <span style=${S('font-weight:200')}>Your Spots</span></div>
+        <div style=${S('font-size:24px;letter-spacing:-.7px')}>${I18N.zh ? html`<span style=${S('font-weight:800')}>Filter Your Spots</span>` : html`<span style=${S('font-weight:900;font-style:italic')}>Filter</span> <span style=${S('font-weight:200')}>Your Spots</span>`}</div>
         <button onClick=${v.closeExFilters} aria-label="Close Filters" style=${S('width:36px;height:36px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.08);color:#10183F;font-weight:800;cursor:pointer')}>${XI()}</button>
       </div>
       <label style=${S('flex:none;height:48px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(16,24,63,.1);display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;box-sizing:border-box')}>
@@ -535,7 +535,7 @@ function PlanScreen(v) {
         ${v.planHas ? html`<span style=${S('display:flex;align-items:baseline;white-space:nowrap')}>${v.planHr > 0 && html`<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planHr}</span><span style=${S('font-size:13px;font-weight:300;margin:0 5px 0 2px')}>hr</span>`}<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planMin}</span><span style=${S('font-size:13px;font-weight:300;margin-left:2px')}>min</span></span>
           <span aria-hidden="true" style=${S('width:1px;height:26px;background:rgba(16,24,63,.15);flex:none')}></span>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(`${v.planStopsN} ${v.planStopsN === 1 ? 'Stop' : 'Stops'} · ${v.planRide > 0 ? v.planRide + ' Ride' : 'All Walk'}`, '#10183F', 'font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}${mono(`${v.planEndLabel === 'Back Home' ? 'Home' : 'Done'} ${v.endClock}`, '#4A5275', 'font-size:9.5px;white-space:nowrap')}</span>`
-        : html`<span style=${S('flex:1;font-size:21px;font-weight:900;font-style:italic;letter-spacing:-.5px;white-space:nowrap')}>Plan <span style=${S('font-weight:200;font-style:normal')}>A Day</span></span>`}
+        : html`<span style=${S('flex:1;font-size:21px;font-weight:900;font-style:italic;letter-spacing:-.5px;white-space:nowrap')}>Plan${I18N.zh ? '' : html` <span style=${S('font-weight:200;font-style:normal')}>A Day</span>`}</span>`}
         <button onClick=${v.togglePlanStart} aria-expanded=${v.planStartOpen} aria-label=${'Start From: ' + startLbl} style=${S('flex:none;height:40px;max-width:130px;padding:0 12px 0 14px;border-radius:999px;border:0;background:#10183F;color:#FFC425;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px')}>${startLbl.replace(/ \(Set It\)$/, '')}${Ico('M6 9l6 6 6-6', 13, 'currentColor', 2.8)}</button>
       </div>
       ${v.planStartOpen && html`<div class="lg" style=${S(`${GL};border-radius:24px;padding:12px;display:flex;flex-direction:column;gap:10px`)}>
@@ -1321,7 +1321,7 @@ function TripShareSheet(v) {
         ${sh.canNativeShare && html`<button onClick=${sh.share} style=${S(`${PEN};border:0;background:#FF6B1A;color:#fff;font-size:14px`)}>Send Invite…</button>`}
         <button onClick=${sh.copy} style=${S(`${PEN};border:1.5px solid rgba(16,24,63,.14);background:#fff;color:#10183F;font-size:14px`)}>Copy Link</button>
       </div>
-      <div style=${S('font-size:12px;line-height:1.4;color:#4A5275')}>They Open The Link, Make An Account (Or Sign In), And Join. Anyone With The Link Can Join, So Send It Just To Your People.</div>
+      ${!I18N.zh && html`<div style=${S('font-size:12px;line-height:1.4;color:#4A5275')}>They Open The Link, Make An Account (Or Sign In), And Join. Anyone With The Link Can Join, So Send It Just To Your People.</div>`}
       <button onClick=${sh.newLink} style=${S('align-self:flex-start;border:0;background:none;color:#E8242C;font-weight:700;font-size:12.5px;cursor:pointer;padding:2px 0')}>${sh.newLinkLabel}</button>
     </div>
     ${sh.hasPeople && html`
@@ -2515,12 +2515,13 @@ function TabBar(v) {
     <button onClick=${go} aria-current=${active ? 'page' : null} style=${S(`position:relative;height:38px;padding:0 13px;border:0;border-radius:999px;background:${active ? '#FFFFFF' : 'transparent'};color:#10183F;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:${active ? '0 1px 4px rgba(16,24,63,.14)' : 'none'}`)}>${label}${badge ? html`<span aria-label=${badge + ' New'} style=${S('position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#E5402B')}></span>` : null}</button>`;
   const showTop = !((v.hasSel && v.onMapTab && !frOn) || v.frProf || v.routeOpen || v.hasTripSel || v.placing || v.storyNew || v.storyView || v.storyCam || v.guideOpen || v.creatorOpen || v.guideEd);
   return html`
-  <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;${v.onMapTab && !frOn ? 'left:16px' : 'left:50%;transform:translateX(-50%)'};top:${T(56)};z-index:950;${MDT};border-radius:999px;display:${showTop ? 'flex' : 'none'};align-items:center;gap:2px;padding:3px`)}>
+  <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;left:16px;top:${T(56)};z-index:950;${MDT};border-radius:999px;display:${showTop ? 'flex' : 'none'};align-items:center;gap:2px;padding:3px`)}>
     ${tab(leave(v.goMap), on(v.tabMapFg) && !frOn, 'Map')}
     ${tab(leave(v.goExplore), on(v.tabExFg) && !frOn, 'Explore')}
     ${tab(goPlans, plansOn && !frOn, 'Plans', v.planCount > 0 && !plansOn)}
     ${tab(goFriends, frOn, 'Friends', v.frBadge > 0)}
   </nav>
+  ${showTop && v.syncOn && (!v.onMapTab || frOn) && html`<button class="lg" onClick=${v.openMe} aria-label=${'Your Profile' + (v.frBadge ? ': ' + v.frBadge + ' Friend Request' + (v.frBadge > 1 ? 's' : '') : '')} style=${S(`position:absolute;right:16px;top:${T(56)};z-index:950;border:0;padding:0;background:none;border-radius:50%;cursor:pointer`)}>${Avatar(v.avatarSrc, v.avatarInitial, 44, '#1B3DB8', 'box-sizing:border-box;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(16,24,63,.2);font-size:18px;font-weight:700')}${v.frBadge > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFFFFF;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frBadge}</span>`}</button>`}
   ${plansOn && showTop && !frOn && html`
   <div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(112)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
     ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)], ['Guides', v.goGuides, on(v.tabGuideFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S(`margin-left:6px;opacity:.7`)}>${v.planCount}</span>` : null}</button>`)}
