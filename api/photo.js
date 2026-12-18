@@ -110,6 +110,12 @@ module.exports = async (req, res) => {
   if (process.env.VERCEL_ENV === 'preview' && url.searchParams.get('site')) {
     const t0 = Date.now(), why = [], img = await siteImage(url.searchParams.get('site'), url.searchParams.get('n') || 'this place', why).catch(e => (why.push('err ' + e.message), null));
     res.setHeader('x-ms', String(Date.now() - t0)); res.setHeader('x-why', encodeURIComponent(why.join(' | ')).slice(0, 500));
+    if (url.searchParams.get('store')) {
+      const tk = 'selftest-' + storeKey('', 'selftest', 0, 0), t1 = Date.now();
+      if (img) await save(tk, img.type, img.buf); else await save(tk, 'application/json', JSON.stringify({ none: 1, at: Date.now() }));
+      const t2 = Date.now(), back = await loadSaved(tk), t3 = Date.now();
+      return send(res, 200, { saveMs: t2 - t1, loadMs: t3 - t2, back: back ? (back.none ? 'none' : back.type + ' ' + back.buf.length) : null, sent: img ? img.type + ' ' + img.buf.length : 'none' });
+    }
     return img ? sendImg(res, img, 'site-test') : sendNone(res, 'site-test');
   }
   if (!q) return send(res, 400, { error: 'Missing q.' });
