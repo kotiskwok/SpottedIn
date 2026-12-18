@@ -309,3 +309,10 @@ grant select (id, owner, title, intro, city, cover, days, price_cents, status, c
   on public.nyc_guides to anon, authenticated;
 grant execute on function public.nyc_guide_full(uuid, uuid, integer), public.nyc_guide_spots(uuid[]), public.nyc_guide_is_free(uuid) to anon, authenticated;
 grant execute on function public.nyc_my_earnings() to authenticated;
+
+-- Recommendations (Plans → Guides → Picked for You): how many people got each guide, in one call.
+create or replace function public.nyc_guide_save_counts(ids uuid[]) returns table (id uuid, n integer)
+  language sql stable security definer set search_path = '' as $$
+  select x.guide_id, count(*)::integer from public.nyc_guide_saves x where x.guide_id = any(ids) group by x.guide_id;
+$$;
+grant execute on function public.nyc_guide_save_counts(uuid[]) to anon, authenticated;
