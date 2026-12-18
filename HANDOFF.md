@@ -664,6 +664,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
 - Guides are free for now (`price_cents` is checked = 0). Paid guides (Jan 1, 2027) use one store product per price point; creators get 75%, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum.
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
+- Recommendations (Dec 18): Plans → Guides opens with "Picked for You" (`guideRecs()` in src/guides.js: the open city, cities of your spots, spots you already saved, creators you follow, saves, new). Also: "In a Creator Guide" on the spot sheet, a dot on Plans/Guides for guides published since you last looked, "Want More Spots?" at the end of Explore and Browse Guides on an empty map. Not Interested (guide ⋯ menu) hides one on that device. Saves come from `nyc_guide_save_counts()` (end of guides.sql; falls back to one count per guide).
 
 ### Paid Creator Guides
 - Buying: `NYCPlus.guideProduct/buyGuide` (src/plus.js) buy the consumable store product `guide_<cents + 1>` ($4.99 is `guide_500`; Apple never reuses ids, and the first `guide_499` set was deleted); then `/api/guides` `claim` checks the purchase with RevenueCat, records it in `nyc_guide_sales` and adds the guide to `nyc_guide_saves`. A claim that fails is kept in localStorage (`nycList.guideClaims`) and retried.
