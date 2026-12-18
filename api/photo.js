@@ -108,8 +108,8 @@ module.exports = async (req, res) => {
   if (!fromApp(req)) return send(res, 403, { error: 'Not Allowed.' });
   // TEMP (preview only, removed before merge): test the website photo reader on a given site.
   if (process.env.VERCEL_ENV === 'preview' && url.searchParams.get('site')) {
-    const t0 = Date.now(), img = await siteImage(url.searchParams.get('site'), url.searchParams.get('n') || 'this place').catch(e => null);
-    res.setHeader('x-ms', String(Date.now() - t0));
+    const t0 = Date.now(), why = [], img = await siteImage(url.searchParams.get('site'), url.searchParams.get('n') || 'this place', why).catch(e => (why.push('err ' + e.message), null));
+    res.setHeader('x-ms', String(Date.now() - t0)); res.setHeader('x-why', encodeURIComponent(why.join(' | ')).slice(0, 500));
     return img ? sendImg(res, img, 'site-test') : sendNone(res, 'site-test');
   }
   if (!q) return send(res, 400, { error: 'Missing q.' });

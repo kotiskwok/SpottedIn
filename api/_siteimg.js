@@ -91,20 +91,22 @@ Reply yes or no only.` }
   } catch (e) { return true; } finally { clearTimeout(t); }
 }
 
-async function siteImage(site, name) {
-  const page = safeUrl(site); if (!page) return null;
+async function siteImage(site, name, why) {
+  const no = r => { if (why) why.push(r); return null; };
+  const page = safeUrl(site); if (!page) return no('bad site');
   const html = await get(page, 5000, 600000);
-  if (!html || !/html|xml/.test(html.type || 'text/html')) return null;
+  if (!html || !/html|xml/.test(html.type || 'text/html')) return no('page ' + (html ? html.type : 'failed'));
   const src = safeUrl(shareImage(html.buf.toString('utf8'), html.url) || '');
-  if (!src || /logo|favicon|icon|placeholder|default|blank|\.svg(\?|$)/i.test(src)) return null;
+  if (!src) return no('no share image');
+  if (/logo|favicon|icon|placeholder|default|blank|\.svg(\?|$)/i.test(src)) return no('logo-like ' + src);
   const img = await get(src, 6000, 8e6);
-  if (!img || !img.buf.length) return null;
+  if (!img || !img.buf.length) return no('image failed ' + src);
   const type = TYPES[img.type] ? img.type : sniff(img.buf);
-  if (!TYPES[type]) return null;
+  if (!TYPES[type]) return no('type ' + img.type);
   const d = size(img.buf);
-  if (!d || d.w < 600 || d.h < 300 || d.w / d.h > 2.4 || d.h / d.w > 2) return null;
+  if (!d || d.w < 600 || d.h < 300 || d.w / d.h > 2.4 || d.h / d.w > 2) return no('size ' + JSON.stringify(d));
   const out = { type, buf: img.buf };
-  return (await looksLikePhoto(out, name)) ? out : null;
+  return (await looksLikePhoto(out, name)) ? out : no('AI said no ' + src);
 }
 
 module.exports = { siteImage, shareImage, size, safeUrl };
