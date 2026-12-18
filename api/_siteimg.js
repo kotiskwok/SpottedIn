@@ -70,9 +70,9 @@ const TYPES = { 'image/jpeg': 1, 'image/png': 1, 'image/webp': 1 };
 const sniff = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : '';
 
 // Does Claude see a real, appealing photo of the place (not a logo, text graphic, menu or flyer)?
-async function looksLikePhoto(img, name) {
+async function looksLikePhoto(img, name, why) {
   if (!process.env.ANTHROPIC_API_KEY) return true;
-  if (img.buf.length > 4.5e6) return false;
+  if (img.buf.length > 3.7e6) { if (why) why.push('too big for AI ' + img.buf.length); return false; }
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -85,9 +85,10 @@ Answer no for logos, wordmarks, text or graphic designs, menus, flyers, posters,
 Reply yes or no only.` }
       ] }] })
     });
-    if (!r.ok) return true; // the AI being down shouldn't send every spot to Google's paid photos
+    if (!r.ok) { if (why) why.push('AI http ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 160)); return true; } // the AI being down shouldn't send every spot to Google's paid photos
     const j = await r.json(), txt = ((j.content || []).find(b => b.type === 'text') || {}).text || '';
-    return /^\s*yes/i.test(txt);
+    if (why) why.push('AI: ' + txt.slice(0, 40));
+    return /\byes\b/i.test(txt) && !/\bno\b/i.test(txt);
   } catch (e) { return true; } finally { clearTimeout(t); }
 }
 
@@ -106,7 +107,7 @@ async function siteImage(site, name, why) {
   const d = size(img.buf);
   if (!d || d.w < 600 || d.h < 300 || d.w / d.h > 2.4 || d.h / d.w > 2) return no('size ' + JSON.stringify(d));
   const out = { type, buf: img.buf };
-  return (await looksLikePhoto(out, name)) ? out : no('AI said no ' + src);
+  return (await looksLikePhoto(out, name, why)) ? out : no('AI said no ' + src);
 }
 
 module.exports = { siteImage, shareImage, size, safeUrl };
