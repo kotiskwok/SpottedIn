@@ -357,7 +357,7 @@ const openInfo=(p,now)=>{const h=p.hours;if(!h||h.none)return null;
   if(!next)return null;const day=Math.floor((((w+next.d)%WEEK)+WEEK)%WEEK/1440),today=Math.floor(w/1440)%7;
   const when=day===today&&next.d<1440?'':day===(today+1)%7&&next.d<2880?'Tomorrow':DAYS[day];
   if(I18N.zh)return {open:false,label:'休息緊 · '+(when==='Tomorrow'?'聽日':when?'星期'+'日一二三四五六'[DAYS.indexOf(when)]:'')+clock(next.o).replace(/\s+/g,'')+'返黎'};
-  return {open:false,label:'Asleep · Back '+(when?when+' ':'')+clock(next.o)};};
+  return {open:false,label:'Asleep · Back '+(when?when+' ':'')+'At '+clock(next.o)};};
 // Reservations: one real booking page per restaurant (found by /api/booking on a tap, or saved from a post), never a guess.
 const bookSite=u=>{const h=(()=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}})();
   return /resy\.com$/.test(h)?'Resy':/opentable\./.test(h)?'OpenTable':/(exploretock|tock)\.com$/.test(h)?'Tock':/sevenrooms\.com$/.test(h)?'SevenRooms':/chope\.co$/.test(h)?'Chope':/yelp\./.test(h)?'Yelp':h?'Website':'';};
