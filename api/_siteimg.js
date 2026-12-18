@@ -78,7 +78,7 @@ async function looksLikePhoto(img, name, why) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ac.signal,
       headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 5, messages: [{ role: 'user', content: [
+      body: JSON.stringify({ model: MODEL, max_tokens: 64, messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: img.type, data: img.buf.toString('base64') } },
         { type: 'text', text: `This is the share image from the website of "${name}". Would it work as this place's cover photo in a map app: a real photo of its food, drinks, products, the inside, or an attractive shot of the place?
 Answer no for logos, wordmarks, text or graphic designs, menus, flyers, posters, maps, illustrations, mostly people, blank or very dark images.
@@ -87,7 +87,7 @@ Reply yes or no only.` }
     });
     if (!r.ok) { if (why) why.push('AI http ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 160)); return true; } // the AI being down shouldn't send every spot to Google's paid photos
     const j = await r.json(), txt = ((j.content || []).find(b => b.type === 'text') || {}).text || '';
-    if (why) why.push('AI: ' + txt.slice(0, 40));
+    if (why) why.push('AI: ' + txt.slice(0, 40) + ' ' + j.stop_reason + ' ' + JSON.stringify((j.content || []).map(b => b.type)));
     return /\byes\b/i.test(txt) && !/\bno\b/i.test(txt);
   } catch (e) { return true; } finally { clearTimeout(t); }
 }
