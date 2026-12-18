@@ -12,6 +12,8 @@ const GUIDE_COLS = 'id,owner,title,intro,city,cover,days,price_cents,status,crea
 // The store prices a creator can pick (each is a store product "guide_<cents>"; keep in step with guides.sql).
 const GUIDE_PRICES = Array.from({ length: 50 }, (_, i) => i * 100 + 99); // $0.99 … $49.99, one store product each (guide_100 … guide_5000)
 const GUIDE_CLAIMS = 'nycList.guideClaims';
+const GUIDE_NOPE = 'nycList.guideNope', GUIDE_SEEN = 'nycList.guideSeen';
+const guideNope = () => { try { return JSON.parse(localStorage.getItem(GUIDE_NOPE) || '{}') || {}; } catch (e) { return {}; } };
 const gMoney = c => '$' + ((c || 0) / 100).toFixed(2);
 const gNum = g => g && g.spot_count != null ? g.spot_count : guideSpots(g).length;
 const guidePrice = g => !g || !g.price_cents ? 'Free' : '$' + (g.price_cents / 100).toFixed(2);
@@ -31,25 +33,53 @@ Object.assign(Component.prototype, {
   gMissing(e) { return !!e && (/nyc_guides|nyc_creators|nyc_guide_|nyc_creator_/.test(e.message || '') || e.code === '42P01' || e.code === 'PGRST205'); },
   // Plans → Guides: new guides from everyone, the ones you got, the ones you made, and your creator status.
   async guidesLoad() { const k = this.gClient(); if (!k) return;
-    try { const r = await k.c.from('nyc_guides').select(GUIDE_COLS).eq('status', 'published').order('updated_at', { ascending: false }).limit(40);
+    try { const r = await k.c.from('nyc_guides').select(GUIDE_COLS).eq('status', 'published').order('updated_at', { ascending: false }).limit(60);
       if (r.error) { if (this.gMissing(r.error)) this.setState({ guideSetup: 'missing' }); return; }
-      let all = r.data || [], mine = [], got = [], me = null;
-      if (k.u) { const [m, sv, cr] = await Promise.all([
+      let all = r.data || [], mine = [], got = [], me = null, follows = {}, ids = [];
+      all = await this.gFill(k, all).catch(() => all);
+      if (k.u) { const [m, sv, cr, fl] = await Promise.all([
           k.c.from('nyc_guides').select(GUIDE_COLS).eq('owner', k.u.id).order('updated_at', { ascending: false }),
           k.c.from('nyc_guide_saves').select('guide_id,created_at').eq('user_id', k.u.id).order('created_at', { ascending: false }),
-          k.c.from('nyc_creators').select('*').eq('user_id', k.u.id).maybeSingle()]);
-        mine = await this.gFill(k, m.data || []); me = cr.data || null;
-        const ids = (sv.data || []).map(x => x.guide_id);
+          k.c.from('nyc_creators').select('*').eq('user_id', k.u.id).maybeSingle(),
+          k.c.from('nyc_creator_follows').select('creator').eq('user_id', k.u.id)]);
+        mine = await this.gFill(k, m.data || []); me = cr.data || null; ((fl && fl.data) || []).forEach(x => { follows[x.creator] = 1; });
+        ids = (sv.data || []).map(x => x.guide_id);
         if (ids.length) { const g = await k.c.from('nyc_guides').select(GUIDE_COLS).in('id', ids); const full = await this.gFill(k, g.data || []); got = ids.map(id => full.find(x => x.id === id)).filter(Boolean); } }
       const owners = [...new Set([...all, ...got].map(g => g.owner))].filter(Boolean);
       const cr = owners.length ? await k.c.from('nyc_creators').select('user_id,handle,name,avatar').in('user_id', owners) : { data: [] };
       const who = {}; (cr.data || []).forEach(c => { who[c.user_id] = c; }); if (me) who[me.user_id] = me;
-      this.setState({ guideSetup: '', guideAll: all, guideMine: mine, guideGot: got, guideMe: me, guideWho: who, guideGotIds: ids2set(got) });
+      this.setState({ guideSetup: '', guideAll: all, guideMine: mine, guideGot: got, guideMe: me, guideWho: who, guideGotIds: ids2set(got), guideFollows: follows });
+      this.guideSaveCounts(k, all);
       if (k.u) { this.guidesMe(me); this.guideClaimRetry(); }
       if (k.u && me && me.approved) { // Saves per guide and your followers, for the card on top.
         const pub = mine.filter(g => g.status === 'published'), [fc, ...ns] = await Promise.all([k.c.rpc('nyc_creator_follower_count', { c: k.u.id }), ...pub.map(g => k.c.rpc('nyc_guide_save_count', { g: g.id }))]);
         const saves = {}; pub.forEach((g, i) => { saves[g.id] = +(ns[i] && ns[i].data) || 0; }); this.setState({ guideMeStats: { followers: +fc.data || 0, saves } }); }
     } catch (e) {} },
+  // How many people got each guide, for "Popular" in the recommendations: one call (nyc_guide_save_counts in
+  // guides.sql), or one count per guide for the newest 20 when that function hasn't been added yet.
+  async guideSaveCounts(k, all) { if (!all.length) return; const n = {};
+    try { const r = await k.c.rpc('nyc_guide_save_counts', { ids: all.map(g => g.id) });
+      if (!r.error) (r.data || []).forEach(x => { n[x.id] = +x.n || 0; });
+      else { const few = all.slice(0, 20), ns = await Promise.all(few.map(g => k.c.rpc('nyc_guide_save_count', { g: g.id }).then(x => +x.data || 0, () => 0))); few.forEach((g, i) => { n[g.id] = ns[i]; }); }
+      this.setState({ guideSaveN: n }); } catch (e) {} },
+  // Guides picked for you: the city you're looking at, spots you already saved, creators you follow, what's popular and
+  // what's new. Leaves out your own guides, ones you got, and ones you said Not Interested to. Each comes with why.
+  guideRecs() { const s = this.state, key = [s.guideAll, s.places, s.otherPlaces, s.guideGotIds, s.guideSaveN, s.guideFollows, s.guideWho, s.guideNopeN, CUR.id];
+    if (this._recKey && key.every((x, i) => x === this._recKey[i])) return this._recs; this._recKey = key; return (this._recs = this.guideRecsNow()); },
+  guideRecsNow() { const s = this.state, k = this.gClient(), me = k && k.u ? k.u.id : null, got = s.guideGotIds || {}, no = guideNope(), sn = s.guideSaveN || {}, fol = s.guideFollows || {}, who = s.guideWho || {};
+    const mine = [...(s.places || []), ...(s.otherPlaces || [])].filter(p => isFinite(p.lat)), cities = {};
+    mine.forEach(p => { const c = cityAt([p.lat, p.lng]); if (c) cities[c] = (cities[c] || 0) + 1; });
+    const has = p => mine.some(h => (p.gid && h.gid === p.gid) || (h.name === p.name && Math.abs(h.lat - p.lat) < .002 && Math.abs(h.lng - p.lng) < .002));
+    return (s.guideAll || []).filter(g => g.owner !== me && !got[g.id] && !no[g.id]).map(g => {
+      const sp = guideSpots(g), overlap = sp.filter(has).length, saves = sn[g.id] || 0, w = who[g.owner] || {}, city = (CITIES[g.city] || {}).name || '';
+      const age = (Date.now() - new Date(g.created_at || g.updated_at).getTime()) / 864e5;
+      const why = [[g.city === CUR.id ? 30 : 0, 'In ' + city], [cities[g.city] ? Math.min(12, 4 + cities[g.city]) : 0, 'For Your ' + city + ' Spots'],
+        [fol[g.owner] ? 26 : 0, 'From ' + (w.handle ? '@' + w.handle : 'a Creator') + ' You Follow'], [Math.min(5, overlap) * 6, overlap + ' of Your Spots Are in It'],
+        [saves ? Math.min(18, Math.log2(1 + saves) * 4) : 0, 'Popular · ' + guideCount(saves) + ' Got It'], [age < 14 ? 6 : 0, 'New']];
+      const score = why.reduce((a, x) => a + x[0], 0) + (g.cover ? 2 : 0) + Math.min(4, gNum(g) / 3), top = [why[2], overlap >= 2 && why[3], saves >= 10 && why[4], why[0], why[1], why[5], why[3], why[4]].find(x => x && x[0] > 0);
+      return { g, score, why: top ? top[1] : city ? 'In ' + city : 'New Guide', saves }; }).sort((a, b) => b.score - a.score); },
+  guideNotFor(g) { const no = guideNope(); no[g.id] = Date.now(); try { localStorage.setItem(GUIDE_NOPE, JSON.stringify(no)); } catch (e) {}
+    this.setState(st => ({ guideNopeN: (st.guideNopeN || 0) + 1, guideOpen: st.guideOpen && st.guideOpen.id === g.id ? null : st.guideOpen, guideMenu: '' })); this.toast('Got It. We’ll Show You Other Guides.'); },
   // Paid guides: whether they're on, your earnings and payouts (creators), and the payout run (Kotis).
   async guidesMe(me) { const d = await this.gApi({ action: 'me' }); if (d.error) return;
     if (me && me.approved && d.stripe && d.stripe.started && !d.stripe.ready) { const c = await this.gApi({ action: 'payouts-check' }); if (!c.error) d.stripe = { ...d.stripe, ready: !!c.ready }; }
@@ -226,13 +256,25 @@ Object.assign(Component.prototype, {
     const card = g => { const w = who[g.owner] || {}; return { key: g.id, id: g.id, title: g.title, cover: g.cover || (guideSpots(g)[0] || {}).photo || '', price: guidePrice(g), free: !g.price_cents,
       n: gNum(g), by: w.handle ? '@' + w.handle : '', status: g.status === 'published' ? 'Published' : g.status === 'draft' ? 'Draft' : 'Hidden',
       open: () => this.guideShow(g.id) }; };
-    const out = { guidesDisplay: s.tab === 'guides' ? 'block' : 'none', goGuides: () => { this.setState({ tab: 'guides', selId: null, placing: false, routeFor: null, tripSel: null }); this.guidesLoad(); },
+    let seen = 0; try { seen = +(localStorage.getItem(GUIDE_SEEN) || 0); } catch (e) {}
+    const recs = this.guideRecs(), newest = Math.max(0, ...(s.guideAll || []).filter(g => g.owner !== me).map(g => new Date(g.created_at).getTime() || 0));
+    const goGuides = () => { try { localStorage.setItem(GUIDE_SEEN, String(Date.now())); } catch (e) {} this.setState({ tab: 'guides', selId: null, placing: false, routeFor: null, tripSel: null }); this.guidesLoad(); };
+    const out = { guidesDisplay: s.tab === 'guides' ? 'block' : 'none', goGuides,
+      // A dot on the Guides tab when a creator published something since you last looked (not the first time: then every guide is new).
+      guideDot: s.tab !== 'guides' && seen > 0 && newest > seen,
+      guideRecs: recs.slice(0, 8).map(r => ({ ...card(r.g), why: r.why, city: (CITIES[r.g.city] || {}).name || '', notFor: () => this.guideNotFor(r.g) })),
+      guideMore: recs.slice(8).map(card), guideRecN: recs.length,
       tabGuideFg: s.tab === 'guides' ? C.blue : '#3A4470', guideSetup: s.guideSetup, guideSignedIn: !!me,
-      guideAll: (s.guideAll || []).filter(g => g.owner !== me).map(card), guideMine: (s.guideMine || []).map(card), guideGot: (s.guideGot || []).map(card),
+      guideAll: recs.map(r => card(r.g)), guideMine: (s.guideMine || []).map(card), guideGot: (s.guideGot || []).map(card),
       guideCreator: s.guideMe ? { ...s.guideMe, pending: !s.guideMe.approved } : null, guideNew: () => this.guideNew(), guideApplyStart: () => this.guideApplyStart(),
       guideStats: { guides: (s.guideMine || []).filter(g => g.status === 'published').length, spots: (s.guideMine || []).reduce((a, g) => a + gNum(g), 0) },
       guideSeg: s.guideSeg === 'got' ? 'got' : 'mine', setGuideSeg: x => this.setState({ guideSeg: x }),
       guideAddAllGot: () => (s.guideGot || []).forEach(g => this.guideAddAll(g)), guideGotSpots: (s.guideGot || []).reduce((a, g) => a + gNum(g), 0) };
+    // The spot sheet: "In a Guide" when a creator's guide has the spot you're looking at.
+    const sp = s.selId && [...(s.places || []), ...(s.otherPlaces || [])].find(p => p.id === s.selId);
+    const inG = sp && (s.guideAll || []).filter(g => g.owner !== me && guideSpots(g).some(p => (sp.gid && p.gid === sp.gid) || (p.name === sp.name && Math.abs(p.lat - sp.lat) < .002 && Math.abs(p.lng - sp.lng) < .002)));
+    out.guideForSel = !inG || !inG.length ? null : (() => { const g = inG.sort((a, b) => ((s.guideSaveN || {})[b.id] || 0) - ((s.guideSaveN || {})[a.id] || 0))[0], c = card(g);
+      return { ...c, line: (c.by ? 'By ' + c.by + ' · ' : '') + c.n + ' Spots · ' + c.price, more: inG.length - 1, got: !!(s.guideGotIds || {})[g.id] }; })();
     // Paid guides: earnings and payouts for creators, the monthly payout run for Kotis.
     const pay = s.guidePay || null, earn = pay && pay.earnings;
     out.guidePay = !pay ? null : { on: !!pay.paid, ready: !!(pay.stripe && pay.stripe.ready), started: !!(pay.stripe && pay.stripe.started), busy: !!s.guidePayBusy,
@@ -268,7 +310,7 @@ Object.assign(Component.prototype, {
           locked: !!p.locked, open: !!(o.open || {})[i], toggle: () => this.setState(st => st.guideOpen ? { guideOpen: { ...st.guideOpen, open: { ...(st.guideOpen.open || {}), [i]: !(st.guideOpen.open || {})[i] } } } : null) })),
         close: () => this.setState({ guideOpen: null, guideMenu: '' }), get: () => this.guideGet(g), drop: () => this.guideDrop(g), addAll: () => this.guideAddAll(g), share: () => this.guideShare(g),
         openCreator: () => this.creatorShow(g.owner), setMenu: m => this.setState({ guideMenu: m }),
-        report: r => this.guideReport(g, r), block: () => this.guideBlock(g.owner), edit: () => this.guideEdit(g), del: () => this.guideDelete(g), signedIn: !!me }; })();
+        report: r => this.guideReport(g, r), block: () => this.guideBlock(g.owner), notFor: () => this.guideNotFor(g), edit: () => this.guideEdit(g), del: () => this.guideDelete(g), signedIn: !!me }; })();
     // A creator's page.
     const c = s.creatorOpen;
     out.creatorOpen = !c ? null : c.loading ? { loading: true, close: () => this.setState({ creatorOpen: null }) } : (() => { const t = s.creatorTab || 'all';
