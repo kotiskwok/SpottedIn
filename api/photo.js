@@ -55,12 +55,13 @@ async function save(k, type, body) {
   if (!sbKey()) return;
   const put = () => sb('object/' + BUCKET + '/' + k, { method: 'POST', headers: sbH({ 'content-type': type, 'x-upsert': 'true', 'cache-control': 'max-age=60' }), body }, 5000);
   try {
-    let r = await put();
-    if (!r.ok && /bucket not found|not.?found/i.test(await r.text().catch(() => ''))) {
-      await sb('bucket', { method: 'POST', headers: sbH({ 'content-type': 'application/json' }), body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
-      r = await put();
+    let r = await put(), msg = r.ok ? '' : await r.text().catch(() => '');
+    if (!r.ok && /bucket not found|not.?found/i.test(msg)) {
+      const b = await sb('bucket', { method: 'POST', headers: sbH({ 'content-type': 'application/json' }), body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
+      if (!b.ok) console.error('photo bucket', b.status, (await b.text().catch(() => '')).slice(0, 200));
+      r = await put(); msg = r.ok ? '' : await r.text().catch(() => '');
     }
-    if (!r.ok) console.error('photo save', r.status, (await r.text().catch(() => '')).slice(0, 200));
+    if (!r.ok) console.error('photo save', r.status, msg.slice(0, 200));
     if (Math.random() < 0.1) await prune();
   } catch (e) { console.error('photo save', e.message); }
 }
