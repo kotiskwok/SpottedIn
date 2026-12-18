@@ -75,20 +75,20 @@ Object.assign(Component.prototype, {
       if (error) { if (this.pubMissing(error) || /nyc_circles/.test(error.message || '')) this.setState({ circSetup: true }); return; }
       this.setState({ circles: data || [], circSetup: false }); } catch (e) {} },
   async circSave() { const k = this.frClient(), d = this.state.circDraft; if (!k || !d || this.state.circBusy) return;
-    const name = String(d.name || '').trim().slice(0, 40); if (!name) { this.toast('Give your circle a name.'); return; }
-    if (!d.members.length) { this.toast('Pick at least one friend.'); return; }
+    const name = String(d.name || '').trim().slice(0, 40); if (!name) { this.toast('Give Your Circle A Name.'); return; }
+    if (!d.members.length) { this.toast('Pick At Least One Friend.'); return; }
     const fr = (this.state.frState && this.state.frState.friends) || [], names = {}; d.members.forEach(id => { const f = fr.find(x => x.id === id); names[id] = frFirst(f && (f.name || f.username)); });
     names[k.u.id] = frFirst(window.NYCLists ? NYCLists.myName() : 'You');
     const row = { name, letter: (String(d.letter || name).trim()[0] || 'C').toUpperCase(), color: d.color, members: d.members, member_names: names, updated_at: new Date().toISOString() };
     this.setState({ circBusy: true });
     const q = d.id ? k.c.from('nyc_circles').update(row).eq('id', d.id) : k.c.from('nyc_circles').insert(row);
     const { error } = await q; this.setState({ circBusy: false });
-    if (error) { this.toast(this.pubMissing(error) ? 'Circles need one setup step first.' : 'Couldn’t save the circle. Check your connection?'); return; }
-    this.setState({ circDraft: null }); this.toast(d.id ? 'Circle saved.' : name + ' is a circle now.'); this.circLoad(); },
+    if (error) { this.toast(this.pubMissing(error) ? 'Circles Need One Setup Step First.' : 'Couldn’t Save The Circle. Check Your Connection?'); return; }
+    this.setState({ circDraft: null }); this.toast(d.id ? 'Circle Saved.' : name + ' Is A Circle Now.'); this.circLoad(); },
   async circDelete(id) { const k = this.frClient(); if (!k) return; const { error } = await k.c.from('nyc_circles').delete().eq('id', id);
-    if (error) { this.toast('Couldn’t delete it. Try again?'); return; } this.setState({ circOpen: null, circConfirm: false }); this.circLoad(); },
+    if (error) { this.toast('Couldn’t Delete It. Try Again?'); return; } this.setState({ circOpen: null, circConfirm: false }); this.circLoad(); },
   async circLeave(id) { const k = this.frClient(); if (!k) return; const { error } = await k.c.rpc('nyc_circle_leave', { c: id });
-    if (error) { this.toast('Couldn’t leave it. Try again?'); return; } this.setState({ circOpen: null, circConfirm: false }); this.toast('You left the circle.'); this.circLoad(); },
+    if (error) { this.toast('Couldn’t Leave It. Try Again?'); return; } this.setState({ circOpen: null, circConfirm: false }); this.toast('You Left The Circle.'); this.circLoad(); },
   // Friends who have this spot too (same Google place, or same name within 250 m), with what they thought.
   frOnSpot(p) { const s = this.state, out = []; if (!p || !s.frState) return out; const nm = String(p.name || '').trim().toLowerCase();
     (s.frState.friends || []).forEach(f => { const q = this.frSpots(f.id).find(x => (p.gid && x.gid === p.gid) || (String(x.name || '').trim().toLowerCase() === nm && isFinite(x.lat) && km([x.lat, x.lng], [p.lat, p.lng]) < 0.25));
@@ -100,12 +100,12 @@ Object.assign(Component.prototype, {
     try { const { data, error } = await k.c.rpc('nyc_friend_add_user', { p_username: u }); await this.frAddResult(data, error); } catch (e) {}
     if (this.state.frQ) this.frSearch(this.state.frQ, true); },
   async frAddResult(data, error) { try {
-      if (error) { this.toast(/too many/i.test(error.message || '') ? 'That’s a lot of friend requests. Try again later.' : 'Couldn’t send that friend request. Check your connection?'); return; }
+      if (error) { this.toast(/too many/i.test(error.message || '') ? 'That’s A Lot Of Friend Requests. Try Again Later.' : 'Couldn’t Send That Friend Request. Check Your Connection?'); return; }
       const st = data && data.status, n = frFirst(data && data.name);
-      if (st === 'self') this.toast('That’s your own friend link. Send it to a friend!');
-      else if (st === 'bad') this.toast('Couldn’t find them. Ask for their link or username.');
-      else if (st === 'friends') { this.toast('You and ' + n + ' are friends!!'); await this.frRefresh(); this.setState({ frOpen: true, frAddOpen: false, frProfile: data.id, frProfTab: 'lists', acctOpen: false }); return; }
-      else this.toast('Friend request sent to ' + n + '.\nYou’ll see their spots once they say yes.');
+      if (st === 'self') this.toast('That’s Your Own Friend Link. Send It To A Friend!');
+      else if (st === 'bad') this.toast('Couldn’t Find Them. Ask For Their Link Or Username.');
+      else if (st === 'friends') { this.toast('You And ' + n + ' Are Friends!!'); await this.frRefresh(); this.setState({ frOpen: true, frAddOpen: false, frProfile: data.id, frProfTab: 'lists', acctOpen: false }); return; }
+      else this.toast('Friend Request Sent To ' + n + '.\nYou’ll See Their Spots Once They Say Yes.');
       this.frRefresh(); } catch (e) {} },
   // Find people by username (as you type, after 2 characters).
   frSearch(q, now) { this.setState({ frQ: q }); clearTimeout(this._frQT); const u = String(q || '').trim().replace(/^@/, '').toLowerCase();
@@ -115,15 +115,15 @@ Object.assign(Component.prototype, {
       try { const { data, error } = await k.c.rpc('nyc_friend_find', { q: u }); if (this.state.frQ !== q) return;
         this.setState({ frRes: error ? [] : (data || []), frSearching: false }); } catch (e) { this.setState({ frSearching: false }); } }, now ? 0 : 300); },
   async frSetUsername() { const k = this.frClient(), raw = String(this.state.frUDraft || '').trim().replace(/^@/, '').toLowerCase(); if (!k || this.state.frUBusy) return;
-    if (raw && !/^[a-z0-9_.]{3,20}$/.test(raw)) { this.setState({ frUMsg: 'Use 3–20 letters, numbers, _ or .' }); return; }
+    if (raw && !/^[a-z0-9_.]{3,20}$/.test(raw)) { this.setState({ frUMsg: 'Use 3–20 Letters, Numbers, _ Or .' }); return; }
     this.setState({ frUBusy: true, frUMsg: '' });
     try { const { data, error } = await k.c.rpc('nyc_friend_set_username', { p_username: raw });
-      if (error) { this.setState({ frUBusy: false, frUMsg: this.pubMissing(error) ? 'Usernames need one setup step first.' : 'Couldn’t save that. Check your connection?' }); return; }
-      if (data === 'taken') { this.setState({ frUBusy: false, frUMsg: '@' + raw + ' is taken. Try another?' }); return; }
-      if (data === 'bad') { this.setState({ frUBusy: false, frUMsg: 'Use 3–20 letters, numbers, _ or .' }); return; }
+      if (error) { this.setState({ frUBusy: false, frUMsg: this.pubMissing(error) ? 'Usernames Need One Setup Step First.' : 'Couldn’t Save That. Check Your Connection?' }); return; }
+      if (data === 'taken') { this.setState({ frUBusy: false, frUMsg: '@' + raw + ' Is Taken. Try Another?' }); return; }
+      if (data === 'bad') { this.setState({ frUBusy: false, frUMsg: 'Use 3–20 Letters, Numbers, _ Or .' }); return; }
       this.setState({ frUBusy: false, frUEdit: false, frMe: { ...(this.state.frMe || {}), username: raw || null } });
-      this.toast(raw ? 'You’re @' + raw + ' now.\nFriends can find you by it.' : 'Username removed.'); }
-    catch (e) { this.setState({ frUBusy: false, frUMsg: 'Couldn’t save that. Check your connection?' }); } },
+      this.toast(raw ? 'You’re @' + raw + ' Now.\nFriends Can Find You By It.' : 'Username Removed.'); }
+    catch (e) { this.setState({ frUBusy: false, frUMsg: 'Couldn’t Save That. Check Your Connection?' }); } },
   frUserVals() { const s = this.state, m = s.frMe || {};
     return { name: m.username || '', has: !!m.username, editing: !!s.frUEdit || !m.username, draft: s.frUDraft == null ? (m.username || '') : s.frUDraft, msg: s.frUMsg || '', busy: !!s.frUBusy, ready: !!s.frMe,
       onInput: e => this.setState({ frUDraft: e.target.value.replace(/\s/g, '').toLowerCase().slice(0, 21), frUMsg: '' }),
@@ -131,23 +131,23 @@ Object.assign(Component.prototype, {
       edit: () => this.setState({ frUEdit: true, frUDraft: m.username || '', frUMsg: '' }), cancel: () => this.setState({ frUEdit: false, frUDraft: null, frUMsg: '' }) }; },
   async frAccept(id) { const k = this.frClient(); if (!k) return; const r = (this.state.frState.incoming || []).find(x => x.id === id);
     const { data, error } = await k.c.rpc('nyc_friend_accept', { other: id });
-    if (error || !data) { this.toast('Couldn’t accept that. Try again?'); return; }
-    this.toast('You and ' + frFirst(r && r.name) + ' are friends!!'); this.frRefresh(); },
+    if (error || !data) { this.toast('Couldn’t Accept That. Try Again?'); return; }
+    this.toast('You And ' + frFirst(r && r.name) + ' Are Friends!!'); this.frRefresh(); },
   async frDecline(id, mine) { const k = this.frClient(); if (!k) return;
     const q = k.c.from('nyc_friend_requests').delete(); await (mine ? q.eq('from_id', k.u.id).eq('to_id', id) : q.eq('from_id', id).eq('to_id', k.u.id)); this.frRefresh(); },
   async frRemove(id) { const k = this.frClient(); if (!k) return; const f = (this.state.frState.friends || []).find(x => x.id === id);
-    const { error } = await k.c.rpc('nyc_friend_remove', { other: id }); if (error) { this.toast('Couldn’t remove them. Try again?'); return; }
-    this.setState({ frProfile: null, frConfirm: null }); this.toast(frFirst(f && f.name) + ' is off your friends list.'); this.frRefresh(); },
-  async frShare() { const url = this.frLink(); if (!url) { this.toast('Friends need one setup step first.'); return; }
-    const un = this.state.frMe && this.state.frMe.username, text = 'Be my friend on Spotted In 🗽 ' + (un ? 'I’m @' + un + '. ' : '') + 'You’ll see my spots and I’ll see yours.';
+    const { error } = await k.c.rpc('nyc_friend_remove', { other: id }); if (error) { this.toast('Couldn’t Remove Them. Try Again?'); return; }
+    this.setState({ frProfile: null, frConfirm: null }); this.toast(frFirst(f && f.name) + ' Is Off Your Friends List.'); this.frRefresh(); },
+  async frShare() { const url = this.frLink(); if (!url) { this.toast('Friends Need One Setup Step First.'); return; }
+    const un = this.state.frMe && this.state.frMe.username, text = 'Be My Friend On Spotted In 🗽 ' + (un ? 'I’m @' + un + '. ' : '') + 'You’ll See My Spots And I’ll See Yours.';
     if (navigator.share) { try { await navigator.share({ title: 'Spotted In', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => this.toast('Link copied. Go send it!')).catch(() => this.toast('Press and hold the link to copy it.')); },
-  frCopy() { const url = this.frLink(); if (!url) return; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => this.toast('Link copied.')).catch(() => this.toast('Press and hold the link to copy it.')); },
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => this.toast('Link Copied. Go Send It!')).catch(() => this.toast('Press And Hold The Link To Copy It.')); },
+  frCopy() { const url = this.frLink(); if (!url) return; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => this.toast('Link Copied.')).catch(() => this.toast('Press And Hold The Link To Copy It.')); },
   // Who sees what. mode: 'all' | 'been' | 'none'; lists: ids of lists friends can open.
   async frSetSee(ch) { const k = this.frClient(), m = this.state.frMe; if (!k || !m) return;
     const next = { ...m, ...ch }; this.setState({ frMe: next });
     const { error } = await k.c.from('nyc_friend_profiles').update({ mode: next.mode, lists: next.lists || [], data: this.frSnapshot(next), updated_at: new Date().toISOString() }).eq('owner', k.u.id);
-    if (error) { this.setState({ frMe: m }); this.toast('Couldn’t save that. Check your connection?'); return; }
+    if (error) { this.setState({ frMe: m }); this.toast('Couldn’t Save That. Check Your Connection?'); return; }
     this._frPubSig = null; },
   frSnapshot(m) { const s = this.state; m = m || s.frMe || {}; const spotsOn = m.mode === 'all' || m.mode === 'been'; if (!spotsOn && !(m.lists || []).length) return {};
     const all = [...s.places.map(p => p.city ? p : { ...p, city: CUR.id }), ...(s.otherPlaces || [])].filter(p => !GONE_MAPS.has(p.city) && !p.draft && !p.fpriv && isFinite(p.lat) && !evOver(p));
@@ -192,7 +192,7 @@ Object.assign(Component.prototype, {
         if (byId[id]) this.frSpots(id).forEach(p => add(id, p, byId[id], false)); });
       const picks = Object.values(pool).map(e => ({ ...e, score: e.who.length * 2 + e.loved.length * 2 - e.skip.length * 3 })).filter(e => e.score > 2 || e.loved.length)
         .sort((a, b) => b.score - a.score).slice(0, 5).map((e, i) => { const f = e.fid ? fmtSpot(e.fid, e.p) : { key: 'm' + e.p.id, name: e.p.name, sub: e.p.area || '', img: placeImg(e.p), col: '#1B3DB8', emoji: '', mine: true, save: () => {} };
-          const why = e.loved.length ? e.loved.map(w => w.name).slice(0, 2).join(' & ') + ' loved it' : e.who.length + ' of you saved it';
+          const why = e.loved.length ? e.loved.map(w => w.name).slice(0, 2).join(' & ') + ' Loved It' : e.who.length + ' Of You Saved It';
           return { ...f, key: 'pk' + i + f.key, who: e.who.slice(0, 4), why, mine: e.mine || f.mine, top: i === 0,
             open: e.mine ? () => { const mp = s.places.find(x => x.name.trim().toLowerCase() === String(e.p.name).trim().toLowerCase()); if (mp) this.setState({ frOpen: false, circOpen: null, tab: 'map', selId: mp.id }); } : null }; });
       const feed = this.frFeed().filter(x => oc.ids.includes(x.f.id)).slice(0, 6).map(x => ({ ...fmtSpot(x.f.id, x.p), key: 'cf' + x.f.id + x.t, who: person(x.f), verb: x.verb, when: ago(x.t) }));
@@ -208,7 +208,7 @@ Object.assign(Component.prototype, {
       save: e => { e && e.preventDefault && e.preventDefault(); this.circSave(); }, close: () => this.setState({ circDraft: null }) } : null;
     return { frCircles: circles, frCircSetup: !!s.circSetup, frCircle: circle, frCircDraft: draft,
       frNewCircle: () => this.setState({ circDraft: { name: '', letter: '', color: CIRC_COLS[(s.circles || []).length % CIRC_COLS.length], members: [] } }) }; },
-  frSave(fid, p) { if (this.onMyMap(p)) { this.toast('Already on your map.'); return; }
+  frSave(fid, p) { if (this.onMyMap(p)) { this.toast('Already On Your Map.'); return; }
     this.saveToMyMap({ ...p, source: 'friend' }, this.frCats(fid)); },
   myBadges() { const s = this.state, sp = [...(s.places || []), ...(s.otherPlaces || [])].filter(p => !p.home), been = sp.filter(p => p.visited);
     const cats = Object.fromEntries((s.cats || []).map(c => [c.id, c])), lists = s.trips || [];
@@ -221,7 +221,7 @@ Object.assign(Component.prototype, {
     return { name, handle: user ? '@' + user : '', initial: (name.trim()[0] || 'Y').toUpperCase(),
       stats: [[sp.length, 'Spots'], [been.length, 'Been'], [lists.length, 'Lists'], [(st.friends || []).length, 'Friends']],
       badges: [...earned, ...all.filter(b => !b.ok)].map(b => ({ ...b, share: b.ok ? () => this.setState({ badgeNew: { key: b.key, mine: 1 } }) : null })), nEarned: earned.length, nAll: all.length,
-      next: next && { label: next.label, pct: Math.round(100 * Math.min(1, next.have / next.need)), left: next.left + ' to go.' },
+      next: next && { label: next.label, pct: Math.round(100 * Math.min(1, next.have / next.need)), left: next.left + ' To Go.' },
       close: () => this.setState({ meOpen: false }),
       openAcct: () => this.setState({ meOpen: false, acctOpen: true }),
       openFriends: () => { this.setState({ meOpen: false, frOpen: true, frProfile: null }); if (Date.now() - (s.frAt || 0) > 30000) this.frRefresh(); },
@@ -256,7 +256,7 @@ Object.assign(Component.prototype, {
       G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t),
         withN, liked: lk.some(l => l.user_id === me), likes: lk.length, like: () => this.likeToggle(x.f.id, item), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); });
     const friends = (st.friends || []).map(f => { const d = (s.frData || {})[f.id], sp = this.frSpots(f.id);
-      return { ...person(f), sub: !d || d.mode === 'none' || !d.data || !d.data.spots ? 'Not sharing spots yet' : sp.length + (sp.length === 1 ? ' spot' : ' spots') + ' · ' + sp.filter(p => p.been).length + ' been',
+      return { ...person(f), sub: !d || d.mode === 'none' || !d.data || !d.data.spots ? 'Not Sharing Spots Yet' : sp.length + (sp.length === 1 ? ' Spot' : ' Spots') + ' · ' + sp.filter(p => p.been).length + ' Been',
         open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }),
         // For the livelier panel: their taste colors, when they last did something, and how many spots you share.
         ...(() => { const c = this.frCats(f.id), m = {}; sp.forEach(p => { const k = p.cat || '_'; m[k] = (m[k] || 0) + 1; });
@@ -315,31 +315,31 @@ Object.assign(Component.prototype, {
         prof.badges = pick && !showAll ? String(pick).split(',').map(k => (all.find(([, b]) => b.key === k) || [])[1]).filter(Boolean)
           : all.filter(([ok]) => ok || showAll).map(([ok, b]) => showAll ? { ...b, sub: b.rule } : b); }
       prof.myMode = (s.frMe || {}).mode || 'none';
-      prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' hasn’t shared any lists yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' isn’t sharing spots yet.' : tab === 'been' ? 'No Been There spots yet.' : 'Nothing saved to show yet.') : ''; }
+      prof.empty = tab === 'lists' ? (!lists.length ? frFirst(pf.name) + ' Hasn’t Shared Any Lists Yet.' : '') : !prof.spots.length ? (!prof.sharing ? frFirst(pf.name) + ' Isn’t Sharing Spots Yet.' : tab === 'been' ? 'No Been There Spots Yet.' : 'Nothing Saved To Show Yet.') : ''; }
     const m = s.frMe || {}, mine = (s.trips || []).filter(t => t.owner === me);
     return { ...base,
       frClose: () => this.setState({ frOpen: false, frProfile: null, frAddOpen: false, frSeeOpen: false, frConfirm: null }),
       frSetup: s.frSetup === 'missing', frTab: s.frTab || 'feed', frSetTab: t => this.setState({ frTab: t }),
       frMeName: (window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'You', frOpenAcct: () => this.setState({ frOpen: false, acctOpen: true }),
       frPeople: friends, frCount: friends.length, frGroups: groups, frTrending: trending, frMeCard: meCard, frIncoming: incoming,
-      frFeedEmpty: !groups.length ? (friends.length ? 'Nothing new from your friends yet.\nWhen they add spots or go somewhere, it shows up here.' : 'Add your friends to see where they’re going and what they’re saving.') : '',
+      frFeedEmpty: !groups.length ? (friends.length ? 'Nothing New From Your Friends Yet.\nWhen They Add Spots Or Go Somewhere, It Shows Up Here.' : 'Add Your Friends To See Where They’re Going And What They’re Saving.') : '',
       frProf: prof,
       frAdd: s.frAddOpen ? { q: s.frQ || '', onQ: e => this.frSearch(e.target.value), clearQ: () => this.frSearch(''), searching: !!s.frSearching,
         results: (s.frRes || []).map(r => ({ ...person(r), status: r.status, add: () => this.frAddUser(r.username), accept: () => this.frAccept(r.id).then(() => this.frSearch(s.frQ, true)),
           open: r.status === 'friends' ? () => this.setState({ frAddOpen: false, frProfile: r.id, frProfTab: 'lists' }) : null })),
-        none: s.frRes && !s.frRes.length && !s.frSearching ? 'No one with that username yet.' : '',
+        none: s.frRes && !s.frRes.length && !s.frSearching ? 'No One With That Username Yet.' : '',
         link: this.frLink().replace(/^https?:\/\//, ''), share: () => this.frShare(), copy: () => this.frCopy(), close: () => this.setState({ frAddOpen: false }),
         incoming: (st.incoming || []).map(r => ({ ...person(r), when: ago(new Date(r.at).getTime()), accept: () => this.frAccept(r.id), decline: () => this.frDecline(r.id) })),
         outgoing: (st.outgoing || []).map(r => ({ ...person(r), name: r.name ? frFirst(r.name) : 'Someone', when: ago(new Date(r.at).getTime()), cancel: () => this.frDecline(r.id, true) })),
         friends: friends.map(f => ({ ...f, remove: () => this.setState({ frConfirm: f.id }), confirm: s.frConfirm === f.id, sure: () => this.frRemove(f.id), notSure: () => this.setState({ frConfirm: null }) })) } : null,
       frOpenAdd: () => this.setState({ frAddOpen: true, frConfirm: null, frQ: '', frRes: null }),
-      frSee: s.frSeeOpen ? { modes: [['all', 'Everything', 'Spots you add and places you’ve been'], ['been', 'Only Places I’ve Been', 'Not your to-try list'], ['none', 'Nobody', 'Friends see nothing new from you']]
+      frSee: s.frSeeOpen ? { modes: [['all', 'Everything', 'Spots You Add And Places You’ve Been'], ['been', 'Only Places I’ve Been', 'Not Your To-Try List'], ['none', 'Nobody', 'Friends See Nothing New From You']]
           .map(([key, label, sub]) => ({ key, label, sub, on: (m.mode || 'none') === key, pick: () => this.frSetSee({ mode: key }) })),
         lists: mine.map((t, i) => { const on = (m.lists || []).includes(t.id); return { key: t.id, name: t.name, col: WALLET[i % WALLET.length][1], on,
           toggle: () => this.frSetSee({ lists: on ? (m.lists || []).filter(x => x !== t.id) : [...(m.lists || []), t.id] }) }; }),
         noLists: !mine.length, kept: [...s.places, ...(s.otherPlaces || [])].filter(p => p.fpriv).length, close: () => this.setState({ frSeeOpen: false }) } : null,
       frOpenSee: () => this.setState({ frSeeOpen: true }),
       ...this.circVals(friends, person, fmtSpot),
-      frSeeLabel: { all: 'Friends see everything', been: 'Friends see places you’ve been', none: 'Friends see nothing yet' }[m.mode || 'none'] };
+      frSeeLabel: { all: 'Friends See Everything', been: 'Friends See Places You’ve Been', none: 'Friends See Nothing Yet' }[m.mode || 'none'] };
   }
 });

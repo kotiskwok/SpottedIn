@@ -129,18 +129,18 @@ const NYCSync = (() => {
 
   const friendly = m => {
     m = String(m || '');
-    if (/invalid login/i.test(m)) return 'That email and password don’t match. Try again?';
-    if (/not confirmed/i.test(m)) return 'Confirm your email first. Check your inbox for the link.';
-    if (/already registered|already exists/i.test(m)) return 'You already have an account. Sign in instead.';
-    if (/signups not allowed|signup is disabled/i.test(m)) return 'New accounts are turned off right now. Ask the person who invited you to turn them on.';
-    if (/fetch|network/i.test(m)) return 'Can’t reach the server. Check your connection?';
+    if (/invalid login/i.test(m)) return 'That Email And Password Don’t Match. Try Again?';
+    if (/not confirmed/i.test(m)) return 'Confirm Your Email First. Check Your Inbox For The Link.';
+    if (/already registered|already exists/i.test(m)) return 'You Already Have An Account. Sign In Instead.';
+    if (/signups not allowed|signup is disabled/i.test(m)) return 'New Accounts Are Turned Off Right Now. Ask The Person Who Invited You To Turn Them On.';
+    if (/fetch|network/i.test(m)) return 'Can’t Reach The Server. Check Your Connection?';
     return m;
   };
 
   async function submit() {
     if (!sb) return;
     const s = app.state, email = (s.authEmail || '').trim(), password = s.authPass || '';
-    if (!email || !password) { set({ authMsg: 'Enter your email and password.' }); return; }
+    if (!email || !password) { set({ authMsg: 'Enter Your Email And Password.' }); return; }
     if (s.authMode === 'up' && password.length < 6) { set({ authMsg: 'Use At Least 6 Characters For Your Password.' }); return; }
     set({ authBusy: true, authMsg: '' });
     try {
@@ -150,7 +150,7 @@ const NYCSync = (() => {
         : await sb.auth.signInWithPassword({ email, password });
       if (r.error) { set({ authBusy: false, authMsg: friendly(r.error.message) }); return; }
       if (s.authMode === 'up' && !r.data.session) {
-        set({ authBusy: false, authMode: 'in', authPass: '', authMsg: 'Almost there. Tap the link we emailed you, then sign in here.' });
+        set({ authBusy: false, authMode: 'in', authPass: '', authMsg: 'Almost There. Tap The Link We Emailed You, Then Sign In Here.' });
         return;
       }
       set({ authBusy: false });
@@ -180,21 +180,21 @@ const NYCSync = (() => {
   // Your Account → Password. Checks the current password first (a fresh sign-in as the same user, which
   // handle() ignores), then sets the new one. After a reset link, recover is true and there's no current password.
   async function changePassword(current, next, recover) {
-    if (!sb || !user) return { error: 'Sign in first.' };
+    if (!sb || !user) return { error: 'Sign In First.' };
     try {
       if (!recover) {
         const chk = await sb.auth.signInWithPassword({ email: user.email, password: current });
-        if (chk.error) return { error: /invalid login/i.test(chk.error.message || '') ? 'That current password isn’t right.' : friendly(chk.error.message) };
+        if (chk.error) return { error: /invalid login/i.test(chk.error.message || '') ? 'That Current Password Isn’t Right.' : friendly(chk.error.message) };
       }
       const r = await sb.auth.updateUser({ password: next });
-      if (r.error) return { error: /different from the old|same/i.test(r.error.message || '') ? 'Pick a password you haven’t used here before.' : /weak|at least/i.test(r.error.message || '') ? 'That password is too weak. Try a longer one.' : friendly(r.error.message) };
+      if (r.error) return { error: /different from the old|same/i.test(r.error.message || '') ? 'Pick A Password You Haven’t Used Here Before.' : /weak|at least/i.test(r.error.message || '') ? 'That Password Is Too Weak. Try A Longer One.' : friendly(r.error.message) };
       if (r.data && r.data.user) user = r.data.user;
       return { ok: true };
     } catch (e) { return { error: friendly(e && e.message) }; }
   }
   // "Forgot it?" under Password: emails a link that signs you in and opens Your Account → Password.
   async function sendReset() {
-    if (!sb || !user || !user.email) return { error: 'Sign in first.' };
+    if (!sb || !user || !user.email) return { error: 'Sign In First.' };
     try { const r = await sb.auth.resetPasswordForEmail(user.email, { redirectTo: SITE() + '/' }); return r.error ? { error: friendly(r.error.message) } : { ok: true }; }
     catch (e) { return { error: friendly(e && e.message) }; }
   }
@@ -208,7 +208,7 @@ const NYCSync = (() => {
   // Any photo you add (a spot's or a list's) goes in your own folder of the same bucket: <user id>/<name>.jpg.
   // Answers { url } with a cache-busting version, or { error } ('setup' when avatars.sql hasn't been run).
   async function uploadImage(name, blob) {
-    if (!sb || !user) return { error: 'Sign in to add photos.' };
+    if (!sb || !user) return { error: 'Sign In To Add Photos.' };
     const path = user.id + '/' + name + '.jpg';
     const up = await sb.storage.from(AVATAR).upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '300' });
     if (up.error) return { error: /bucket|not found/i.test(up.error.message || '') ? 'setup' : (up.error.message || 'Upload Failed.') };
@@ -216,7 +216,7 @@ const NYCSync = (() => {
   }
   async function removeImage(name) { if (!sb || !user) return; try { await sb.storage.from(AVATAR).remove([user.id + '/' + name + '.jpg']); } catch (e) {} }
   async function setAvatar(blob) {
-    if (!sb || !user) return { error: 'Sign in first.' };
+    if (!sb || !user) return { error: 'Sign In First.' };
     const up = await sb.storage.from(AVATAR).upload(user.id + '/avatar.jpg', blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '300' });
     if (up.error) return { error: /bucket|not found/i.test(up.error.message || '') ? 'setup' : (up.error.message || 'Upload Failed.') };
     const v = Date.now();
@@ -224,9 +224,9 @@ const NYCSync = (() => {
     set({ avatarV: v }); return { ok: true };
   }
   async function removeAvatar() {
-    if (!sb || !user) return { error: 'Sign in first.' };
+    if (!sb || !user) return { error: 'Sign In First.' };
     const r = await sb.storage.from(AVATAR).remove([user.id + '/avatar.jpg']);
-    if (r.error) return { error: r.error.message || 'Couldn’t remove it.' };
+    if (r.error) return { error: r.error.message || 'Couldn’t Remove It.' };
     try { const u = await sb.auth.updateUser({ data: { avatar_v: null } }); if (u.data && u.data.user) user = u.data.user; } catch (e) {}
     set({ avatarV: 0 }); return { ok: true };
   }

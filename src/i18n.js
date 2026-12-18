@@ -24,7 +24,8 @@ const I18N = (() => {
   const put = (k, v) => { exact.set(k, v); lower.set(k.toLowerCase(), v); };
   // Labels with a number or a name inside: [pattern, (match) => Cantonese]. Added with I18N.pattern().
   const pats = [];
-  const pattern = (code, re, fn) => { if (code === lang) { pats.push([re, fn]); cache.clear(); } };
+  // Patterns match in any case, since the app shows its copy in Title Case.
+  const pattern = (code, re, fn) => { if (code === lang) { pats.push([re.flags.includes('i') ? re : new RegExp(re.source, re.flags + 'i'), fn]); cache.clear(); } };
   const add = (code, dict) => {
     if (code !== lang) return;
     for (const k in dict) {
@@ -43,12 +44,14 @@ const I18N = (() => {
     for (const [re, fn] of pats) { const m = n.match(re); if (m) return fn(m); }
     // A sentence built from pieces ("Saved to " + city + "."): swap the known pieces in place.
     if (!frags) frags = [...exact.entries()].filter(([k]) => k.length >= 8 && /\s/.test(k)).sort((a, b) => b[0].length - a[0].length);
+    // Pieces match in any case ("Saved To " finds "Saved to ").
     let out = n, did = false;
     for (const [k, v] of frags) {
-      let i = out.indexOf(k);
+      const kl = k.toLowerCase();
+      let i = out.toLowerCase().indexOf(kl);
       while (i !== -1) {
-        if (!isWord(out[i - 1]) && !isWord(out[i + k.length])) { out = out.slice(0, i) + v + out.slice(i + k.length); did = true; i = out.indexOf(k, i + v.length); }
-        else i = out.indexOf(k, i + 1);
+        if (!isWord(out[i - 1]) && !isWord(out[i + k.length])) { out = out.slice(0, i) + v + out.slice(i + k.length); did = true; i = out.toLowerCase().indexOf(kl, i + v.length); }
+        else i = out.toLowerCase().indexOf(kl, i + 1);
       }
     }
     return did ? out : null;
