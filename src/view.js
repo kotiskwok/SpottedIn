@@ -1675,14 +1675,11 @@ const fpjBadges = p => html`<div style=${S('display:flex;flex-direction:column;g
   <div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:6px 16px 4px')}>${p.badges.map((b, i) => html`<div key=${b.key} class="fp-row fb-pin" style=${S(`animation-delay:${i * 70}ms;flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center`)}>
     <svg viewBox="0 0 120 90" width="112" height="84" role="img" aria-label=${b.label} style=${S('filter:drop-shadow(0 4px 6px rgba(16,24,63,.18));overflow:visible')}>${fbPin(b)}</svg>
     <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:12.5px;font-weight:800;color:#10183F;line-height:1.2')}>${b.label}</span><span style=${S('font-size:11px;font-weight:600;color:#4A5275')}>${b.sub}</span></span></div>`)}</div></div>`;
-// The friend profile header: a clear liquid glass member card, transit lines running behind it from the top of the screen.
+// The friend profile header: a clear liquid glass member card over the squared-paper grid.
 const fphChips = (p, pickMix, tot) => html`<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${p.mix.map(m => { const on = p.cat === m.key; return html`<button key=${m.key} onClick=${() => pickMix(m.key)} aria-pressed=${on} style=${S(`height:30px;padding:0 11px;border-radius:999px;border:1px solid ${on ? m.col : 'rgba(16,24,63,.1)'};background:${on ? tintOf(m.col) : '#FFFFFF'};color:#10183F;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;opacity:${p.cat && !on ? .5 : 1}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${m.col}`)}></span>${m.name}</button>`; })}</div>`;
 const fphGlass = (p, pickMix, tot, dark) => { const fg = dark ? '#FFFFFF' : '#10183F', sub = dark ? 'opacity:.75' : 'color:#4A5275';
-  const lines = (p.mix.length ? p.mix : [{ key: '_', col: '#FF6B1A' }]).slice(0, 4);
   return html`<div style=${S(`padding:${T(104)} 16px 4px`)}><div style=${S('max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:14px')}>
   <div style=${S('position:relative')}>
-    <svg aria-hidden="true" viewBox="0 0 360 330" preserveAspectRatio="none" style=${S('position:absolute;left:-16px;top:-110px;width:calc(100% + 32px);height:calc(100% + 136px)')}>${lines.map((m, i) => html`<path key=${m.key} d=${`M${215 + i * 18} -10 L${215 + i * 18} ${180 + i * 12} Q${215 + i * 18} ${220 + i * 12} ${255 + i * 18} ${230 + i * 12} L370 ${230 + i * 12}`} fill="none" stroke=${m.col} stroke-width="11" stroke-linecap="round" opacity=${p.cat && p.cat !== m.key ? .25 : 1}/>`)}
-</svg>
     <div style=${S(`position:relative;aspect-ratio:1.586;max-height:240px;border-radius:24px;overflow:hidden;box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;
       -webkit-backdrop-filter:blur(9px) saturate(190%);backdrop-filter:blur(9px) saturate(190%);
       background:${dark ? 'linear-gradient(140deg,rgba(30,42,107,.78),rgba(16,24,63,.9) 70%)' : 'linear-gradient(140deg,rgba(232,236,252,.5),rgba(232,236,252,.22))'};
@@ -2516,6 +2513,7 @@ function TabBar(v) {
   const goFriends = v.frAvail ? v.openFriends : v.openAcct;
   const tab = (go, active, label, badge) => html`
     <button onClick=${go} aria-current=${active ? 'page' : null} style=${S(`position:relative;height:38px;padding:0 13px;border:0;border-radius:999px;background:${active ? '#FFFFFF' : 'transparent'};color:#10183F;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:${active ? '0 1px 4px rgba(16,24,63,.14)' : 'none'}`)}>${label}${badge ? html`<span aria-label=${badge + ' New'} style=${S('position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#E5402B')}></span>` : null}</button>`;
+  { const k = [v.tabPlanFg, v.tabListFg, v.tabGuideFg, v.trip && v.trip.name].join(); if (k !== PBAR.key) { PBAR.key = k; PBAR.hide = false; pbarApply(); } }
   const showTop = !((v.hasSel && v.onMapTab && !frOn) || v.frProf || v.routeOpen || v.hasTripSel || v.placing || v.storyNew || v.storyView || v.storyCam || v.guideOpen || v.creatorOpen || v.guideEd);
   return html`
   <nav aria-label="Tabs" class="lg" style=${S(`position:absolute;left:16px;top:${T(56)};z-index:950;${MDT};border-radius:999px;display:${showTop ? 'flex' : 'none'};align-items:center;gap:2px;padding:3px`)}>
@@ -2526,10 +2524,24 @@ function TabBar(v) {
   </nav>
   ${showTop && v.syncOn && (!v.onMapTab || frOn) && html`<button class="lg" onClick=${v.openMe} aria-label=${'Your Profile' + (v.frBadge ? ': ' + v.frBadge + ' Friend Request' + (v.frBadge > 1 ? 's' : '') : '')} style=${S(`position:absolute;right:16px;top:${T(56)};z-index:950;border:0;padding:0;background:none;border-radius:50%;cursor:pointer`)}>${Avatar(v.avatarSrc, v.avatarInitial, 44, '#1B3DB8', 'box-sizing:border-box;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(16,24,63,.2);font-size:18px;font-weight:700')}${v.frBadge > 0 && html`<span aria-hidden="true" style=${S('position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFFFFF;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frBadge}</span>`}</button>`}
   ${plansOn && showTop && !frOn && html`
-  <div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(112)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
+  <div ref=${pbarRef} role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:${T(112)};z-index:950;${GL};border-radius:999px;display:flex;padding:3px`)}>
     ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)], ['Guides', v.goGuides, on(v.tabGuideFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S(`margin-left:6px;opacity:.7`)}>${v.planCount}</span>` : null}</button>`)}
   </div>`}`;
 }
+
+// Plans' Today / Lists / Guides bar hides while you scroll down a Plans page and comes back when you scroll up
+// (or switch pages). Done on the element directly so scrolling never re-renders the app.
+const PBAR = { el: null, hide: false, key: '', last: new WeakMap() };
+const pbarApply = () => { const el = PBAR.el; if (!el) return;
+  el.style.transition = 'opacity .2s ease, translate .2s ease'; el.style.opacity = PBAR.hide ? '0' : '1';
+  el.style.translate = PBAR.hide ? '0 -14px' : '0 0'; el.style.pointerEvents = PBAR.hide ? 'none' : 'auto'; };
+document.addEventListener('scroll', e => {
+  const t = e.target; if (!PBAR.el || !(t instanceof Element)) return;
+  const y = t.scrollTop, prev = PBAR.last.get(t) || 0; PBAR.last.set(t, y);
+  const hide = y <= 40 ? false : y > prev + 2 ? true : y < prev - 4 ? false : PBAR.hide;
+  if (hide !== PBAR.hide) { PBAR.hide = hide; pbarApply(); }
+}, true);
+const pbarRef = el => { PBAR.el = el; pbarApply(); };
 
 function AddSheet(v) {
   const f = v.form, mode = v.addMode, open = v.addY === '0%';
