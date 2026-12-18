@@ -84,14 +84,14 @@ Object.assign(Component.prototype, {
       filter: 'none', texts: [], strokes: [], mode: '', col: '#FFFFFF', tdraft: '', tbg: false, editId: null, sticker: { x: .5, y: .78, k: 1, r: 0, look: 0 }, stickerOn: true } }); },
   storyEd(patch) { this.setState(st => ({ storyNew: st.storyNew && { ...st.storyNew, ...(typeof patch === 'function' ? patch(st.storyNew) : patch) } })); },
   // The finished picture: the photo (cover-cropped to 9:16) with its filter, the drawing, the words and the spot sticker.
-  storyRender() { const n = this.state.storyNew, s = this.state, W = 1080, H = Math.round(1080 * storyAR());
+  storyRender() { const n = this.state.storyNew, s = this.state, W = 1440, H = Math.round(1440 * storyAR());
     const p = [...s.places, ...(s.otherPlaces || [])].find(x => x.id === n.spotId);
     return new Promise((res, rej) => { const im = new Image(); im.onload = () => { try {
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), css = (STORY_FILTERS.find(f => f[0] === n.filter) || [])[2] || '';
       const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
       g.fillStyle = '#000'; g.fillRect(0, 0, W, H); let canFilter = false;
       if (css) { try { g.filter = css; canFilter = g.filter === css; } catch (e) {} }
-      g.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih); g.filter = 'none';
+      g.imageSmoothingQuality = 'high'; g.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih); g.filter = 'none';
       if (css && !canFilter) storyPixels(g, W, H, css);
       n.strokes.forEach(st => { if (st.pts.length < 2 && !st.pts.length) return; g.strokeStyle = st.col; g.lineWidth = st.w * W; g.lineCap = 'round'; g.lineJoin = 'round';
         g.beginPath(); st.pts.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); if (st.pts.length === 1) g.lineTo(st.pts[0][0] * W + .1, st.pts[0][1] * H); g.stroke(); });
@@ -130,7 +130,8 @@ Object.assign(Component.prototype, {
         y += hK / 2 + gap + hN / 2; g.fillStyle = L.name; drawSpaced(nm, STK.name * u, 800, -.025, 0, y);
         if (sb) { y += hN / 2 + gap + hS / 2; g.fillStyle = L.sub; drawSpaced(sb, STK.sub * u, 700, STK.subSp, 0, y); }
         g.restore(); }
-      c.toBlob(b => b ? res(b) : rej(new Error('Couldn’t make the picture.')), 'image/jpeg', .84); } catch (e) { rej(e); } };
+      const enc = q => c.toBlob(b => { if (!b) return rej(new Error('Couldn’t make the picture.')); if (b.size > 1000000 && q > .6) return enc(Math.round((q - .08) * 100) / 100); res(b); }, 'image/jpeg', q);   // stories are stored under 1 MB
+      enc(.92); } catch (e) { rej(e); } };
       im.onerror = () => rej(new Error('Couldn’t read that photo.')); im.src = n.url; }); },
   storyItem(tg) { const n = this.state.storyNew; return !n || !tg ? null : tg.kind === 'sticker' ? n.sticker : n.texts.find(t => t.id === tg.id); },
   storyBase() { const g = this._sg, it = this.storyItem(g && g.target); if (!it) return; const ps = Object.values(g.pts);
@@ -163,9 +164,10 @@ Object.assign(Component.prototype, {
   async storyCamOpen(facing) { const f = facing || (this.state.storyCam && this.state.storyCam.facing) || 'environment';
     this.storyCamStop(); this.setState({ storyCam: { facing: f, ready: false, err: '' } });
     try { if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: f, width: { ideal: 4096 }, height: { ideal: 4096 } }, audio: false });
       if (!this.state.storyCam) { st.getTracks().forEach(t => t.stop()); return; }
-      this._camStream = st; this.setState({ storyCam: { ...this.state.storyCam, ready: true } }); this.storyCamBind(this._camVideo);
+      this._camStream = st; try { const tk = st.getVideoTracks()[0], cp = tk.getCapabilities ? tk.getCapabilities() : {}; if ((cp.focusMode || []).includes('continuous')) tk.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
+      this.setState({ storyCam: { ...this.state.storyCam, ready: true } }); this.storyCamBind(this._camVideo);
     } catch (e) { if (this.state.storyCam) this.setState({ storyCam: { ...this.state.storyCam, err: e && e.name === 'NotAllowedError' ? 'denied' : 'none' } }); } },
   storyCamBind(el) { this._camVideo = el; if (el && this._camStream && el.srcObject !== this._camStream) { el.srcObject = this._camStream; const p = el.play(); if (p && p.catch) p.catch(() => {}); } },
   storyCamStop() { if (this._camStream) { this._camStream.getTracks().forEach(t => t.stop()); this._camStream = null; } },
@@ -173,11 +175,11 @@ Object.assign(Component.prototype, {
   storyCamShoot() { const v = this._camVideo, cam = this.state.storyCam; if (!v || !v.videoWidth || !cam) return;
     const ar = storyAR(), vw = v.videoWidth, vh = v.videoHeight, el = v.getBoundingClientRect(), sa = el.height / el.width || ar;
     let sw = vw, sh = vw * sa; if (sh > vh) { sh = vh; sw = vh / sa; }   // the part of the camera picture that's on screen
-    const W = Math.min(1440, Math.round(sw)), H = Math.round(W * sa), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const W = Math.min(2160, Math.round(sw)), H = Math.round(W * sa), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
     if (cam.facing === 'user') { g.translate(W, 0); g.scale(-1, 1); }   // the selfie camera is shown mirrored; keep it that way
     g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
     this.setState({ storyCam: { ...cam, flash: true } });
-    c.toBlob(b => { if (!b) return; this.storyCamClose(); this.storyStart(new File([b], 'story.jpg', { type: 'image/jpeg' })); }, 'image/jpeg', .92); },
+    c.toBlob(b => { if (!b) return; this.storyCamClose(); this.storyStart(new File([b], 'story.jpg', { type: 'image/jpeg' })); }, 'image/jpeg', .95); },
   storyCamVals() { const c = this.state.storyCam; if (!c) return null;
     return { ...c, bind: el => this.storyCamBind(el), shoot: () => this.storyCamShoot(), close: () => this.storyCamClose(),
       flip: () => this.storyCamOpen(c.facing === 'user' ? 'environment' : 'user'), mirror: c.facing === 'user',

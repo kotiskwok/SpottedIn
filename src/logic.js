@@ -1,7 +1,14 @@
 const C={blue:'#1B3DB8',navy:'#10183F',orange:'#FF6B1A',yellow:'#FFC425',red:'#E8242C',pink:'#F45FA0',green:'#1F9D6B',purple:'#7A4FD6'};
 const SWATCHES=[C.orange,C.blue,C.red,C.green,C.pink,C.yellow,C.purple];
 const fgFor=c=>c===C.yellow?C.navy:'#fff';
-const CATS0=[{id:'coffee',name:'Coffee Shop',color:C.orange,emoji:'☕'},{id:'work',name:'Coffee Shop To Work At',color:C.blue,emoji:'💻'},{id:'food',name:'Restaurant',color:C.red,emoji:'🍽️'},{id:'bakery',name:'Bakery',color:C.yellow,emoji:'🥐'},{id:'grocery',name:'Gourmet Grocery',color:C.green,emoji:'🧀'},{id:'shop',name:'Cute Shop',color:C.pink,emoji:'🛍️'}];
+const CATS0=[{id:'coffee',name:'Coffee Shop',color:C.orange,emoji:'☕'},{id:'work',name:'Places To Work At',color:C.blue,emoji:'💻'},{id:'food',name:'Restaurant',color:C.red,emoji:'🍽️'},{id:'bakery',name:'Bakery',color:C.yellow,emoji:'🥐'},{id:'grocery',name:'Gourmet Grocery',color:C.green,emoji:'🧀'},{id:'shop',name:'Cute Shop',color:C.pink,emoji:'🛍️'}];
+// The work category goes by one name (Kotis, Dec 2026): older copies called "Coffee Shop To Work At" or
+// "Coffee Shops/Cafes To Work At" are merged into a single "Places To Work At", and their spots move with them.
+const WORK_NAMES=['places to work at','coffee shop to work at','coffee shops/cafes to work at'];
+const workMerge=cs=>{cs=cs||[];const isW=c=>c&&WORK_NAMES.includes(String(c.name||'').trim().toLowerCase());const ws=cs.filter(isW);
+  if(!ws.length)return {cats:cs,remap:{}};const keep=ws.find(c=>c.id==='work')||ws[0],remap={};ws.forEach(c=>{if(c.id!==keep.id)remap[c.id]=keep.id;});
+  return {cats:cs.filter(c=>!isW(c)||c.id===keep.id).map(c=>c.id===keep.id?{...c,name:'Places To Work At'}:c),remap};};
+const remapCat=(ps,r)=>Object.keys(r).length?ps.map(p=>r[p.cat]?{...p,cat:r[p.cat]}:p):ps;
 const EMO_DEF=Object.fromEntries(CATS0.map(c=>[c.id,c.emoji]));
 const emo=c=>(c&&(c.emoji||EMO_DEF[c.id]))||'📍';
 // Line icons drawn for each category emoji (24px grid, stroked). Emojis without one fall back to the emoji itself.
@@ -343,18 +350,22 @@ const openInfo=(p,now)=>{const h=p.hours;if(!h||h.none)return null;
     const d=((o-w)%WEEK+WEEK)%WEEK;if(next==null||d<next.d)next={d,o};}
   if(close!=null){const at=w+close;return {open:true,soon:close<=60,label:(close<=60?'Closes Soon · ':'Open · Closes ')+clock(at)};}
   if(!next)return null;const day=Math.floor((((w+next.d)%WEEK)+WEEK)%WEEK/1440),today=Math.floor(w/1440)%7;
-  return {open:false,label:'Asleep · Back '+(day===today&&next.d<1440?'':day===(today+1)%7&&next.d<2880?'Tomorrow ':DAYS[day]+' ')+clock(next.o)};};
+  const when=day===today&&next.d<1440?'':day===(today+1)%7&&next.d<2880?'Tomorrow':DAYS[day];
+  if(I18N.zh)return {open:false,label:'休息緊 · '+(when==='Tomorrow'?'聽日':when?'星期'+'日一二三四五六'[DAYS.indexOf(when)]:'')+clock(next.o).replace(/\s+/g,'')+'返黎'};
+  return {open:false,label:'Asleep · Back '+(when?when+' ':'')+clock(next.o)};};
 // Reservations: one real booking page per restaurant (found by /api/booking on a tap, or saved from a post), never a guess.
 const bookSite=u=>{const h=(()=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}})();
   return /resy\.com$/.test(h)?'Resy':/opentable\./.test(h)?'OpenTable':/(exploretock|tock)\.com$/.test(h)?'Tock':/sevenrooms\.com$/.test(h)?'SevenRooms':/chope\.co$/.test(h)?'Chope':/yelp\./.test(h)?'Yelp':h?'Website':'';};
 const BOOK_TTL=30*864e5;
 const placeQ=p=>p.address?`${p.name}, ${p.address}, ${CITIES[cityOf(p)].q}`:`${p.name}, ${p.area}, ${CITIES[cityOf(p)].q}`;
 
+const zh0=a=>[...a.state.places,...(a.state.otherPlaces||[])].some(p=>{const t=String(p.note||'').trim();return t&&/[A-Za-z]{3}/.test(t)&&!/[\u4e00-\u9fff]/.test(t)&&!(t in (a._zhNotes||{}))&&!(a._zhTried||new Set()).has(t);});
+
 class Component extends DCLogic {
   mainMapRef=React.createRef(); exMapRef=React.createRef(); planMapRef=React.createRef(); tripMapRef=React.createRef();
   state=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
-    const all=refile(s?.places||SEED),cur=CUR.id,cm={nyc:{home:s?.home||null,plan:s?.plan||{ids:['s3','s10','s5','s11'],start:'first'}},...(s?.cities||{})},m0=cm[cur]||{};
-    return {places:all.filter(p=>cityOf(p)===cur),otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,city:cur,cityOpen:false,cats:s?.cats||CATS0,listOrder:Array.isArray(s?.listOrder)?s.listOrder:[],walletDrag:null,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
+    const WM=workMerge(s?.cats||CATS0),all=remapCat(refile(s?.places||SEED),WM.remap),cur=CUR.id,cm={nyc:{home:s?.home||null,plan:s?.plan||{ids:['s3','s10','s5','s11'],start:'first'}},...(s?.cities||{})},m0=cm[cur]||{};
+    return {places:all.filter(p=>cityOf(p)===cur),otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,city:cur,cityOpen:false,cats:WM.cats,listOrder:Array.isArray(s?.listOrder)?s.listOrder:[],walletDrag:null,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
       tab:(this.props?.startTab==='Explore')?'explore':(this.props?.startTab==='Plan')?'plan':'map',mapCats:[],selId:null,confirmDel:false,desk:isDesk(),deskWide:isDeskWide(),
       exCats:[],exAreas:[],exPrices:[],exQuery:'',exFilters:false,deck:{key:'',pos:0},deckSeed:1,feedMenu:'',deckDx:0,deckFly:'',planSheet:'half',planStartOpen:false,planEdit:false,exStage:'pick',exView:'list',hideVisited:false,openNow:false,hoursBusy:false,vibe:null,vibeBusy:false,vibeMsg:'',orderBusy:null,nudge:null,nudgesOn:nudgesOn(),evOnly:false,friendRev:null,frOpen:false,frState:{},frData:{},frMe:null,frSetup:'',frTab:'feed',frProfile:null,frProfTab:'lists',frListOpen:null,frAddOpen:false,frSeeOpen:false,frConfirm:null,frAt:0,frQ:'',frRes:null,frSearching:false,frUDraft:null,frUMsg:'',frUBusy:false,frUEdit:false,pubMap:null,pubState:'',bookBusy:null,stopNoteDraft:null,reviews:{},reviewSheet:null,reviewMenu:null,listsTab:null,themeV:0,tourOpen:false,tourStep:0,tourFirst:false,addOpen:false,placing:false,placingReturn:null,form:blank(),saving:false,toast:null,coach:null,emptyHide:false,emptyReady:false,
       showSubway:LAYERS.sub2===true,showBus:!!LAYERS.bus,showBike:!!LAYERS.bike,showTram:!!LAYERS.tram,showFerry:!!LAYERS.ferry,layersOpen:false,busState:'',bikeState:'',tramState:'',ferryState:'',avatarBusy:false,avatarMsg:'',avatarV:0,spotPhotoBusy:false,gphoto:false,obNeed:false,obStep:0,obName:'',obAddr:'',obRes:[],obBusy:false,obMsg:'',obHome:null,showPass:false,here:null,locating:false,hereFailed:false,routeFor:null,routeMode:'home',routeSpot:null,routeOther:null,routeOtherQ:'',routeOtherRes:[],routeOtherBusy:false,routeOtherMsg:'',routePick:0,pickerOpen:false,
@@ -372,9 +383,9 @@ class Component extends DCLogic {
   isExampleOnly(){const ids=new Set(SEED.map(p=>p.id)),s=this.state;return !(s.otherPlaces||[]).length&&s.places.length===SEED.length&&s.places.every(p=>ids.has(p.id))&&s.cats.length===CATS0.length;}
   // The picked city syncs too: when another device switched, this one follows.
   applyRemote(d){const moved=!!(d.city&&CITIES[d.city]&&d.city!==CUR.id);if(moved){setCityData(d.city);try{localStorage.setItem('nycList.city',d.city);}catch(e){}}
-    const names=new Set(areas().map(a=>a.name)),cur=CUR.id,all=refile(d.places||[]),cm={nyc:{home:d.home||null,plan:d.plan||{ids:[],start:'first'}},...(d.cities||{})},m0=cm[cur]||{};
+    const names=new Set(areas().map(a=>a.name)),cur=CUR.id,WM=workMerge(d.cats&&d.cats.length?d.cats:CATS0),all=remapCat(refile(d.places||[]),WM.remap),cm={nyc:{home:d.home||null,plan:d.plan||{ids:[],start:'first'}},...(d.cities||{})},m0=cm[cur]||{};
     const places=all.filter(p=>cityOf(p)===cur).map(p=>names.size&&!names.has(p.area)?{...p,area:hoodAt([p.lat,p.lng])||p.area}:p);
-    this.setState(st=>({places,otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,cats:d.cats&&d.cats.length?d.cats:CATS0,listOrder:Array.isArray(d.listOrder)?d.listOrder:st.listOrder,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
+    this.setState(st=>({places,otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,cats:WM.cats,listOrder:Array.isArray(d.listOrder)?d.listOrder:st.listOrder,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
       selId:places.some(p=>p.id===st.selId)?st.selId:null,routeFor:places.some(p=>p.id===st.routeFor)?st.routeFor:null,
       ...(moved?{city:cur,mapCats:[],exCats:[],exAreas:[],exPrices:[],exQuery:'',vibe:null,vibeMsg:'',exStage:'pick',busState:'',tramState:'',ferryState:'',bikeState:''}:{})}),()=>{if(moved)this.cityMoved();});}
   setCity(id){if(!CITIES[id])return;const s=this.state,prev=CUR.id;if(id===prev){this.setState({cityOpen:false});return;}
@@ -421,7 +432,12 @@ class Component extends DCLogic {
     const open=sheets.find(([k])=>s[k]);if(open){const v=(open[0]==='addOpen'||open[0]==='routeFor')&&this.renderVals(),fn=v&&(open[0]==='addOpen'?v.closeAdd:v.closeRoute);
       if(fn)fn();else this.setState({[open[0]]:open[1]});return true;}
     if(s.tab&&s.tab!=='map'){this.setState({tab:'map'});return true;}return false;}
-  componentDidUpdate(){const s=this.state;if(this._ptAuth!==s.auth){this._ptAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.savePushToken(),1500);setTimeout(()=>this.ensureShareKey(),2000);setTimeout(()=>this.takeShareJobs(),2500);setTimeout(()=>this.clipLook(),3500);setTimeout(()=>this._on&&this.setState({emptyReady:true}),4000);}}if(this._pubAuth!==s.auth){this._pubAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.loadPubMap(),1200);setTimeout(()=>this.frInit(),1800);setTimeout(()=>this.guidesLoad&&this.guidesLoad(),2400);}else{if(this.state.pubMap)this.setState({pubMap:null});if(this.state.frMe||this.state.frOpen)this.setState({frMe:null,frState:{},frData:{},frOpen:false,frProfile:null});}}if(s.frMe&&(s.frMe.mode!=='none'||(s.frMe.lists||[]).length)&&(this._frP!==s.places||this._frO!==s.otherPlaces||this._frTr!==s.trips)){this._frP=s.places;this._frO=s.otherPlaces;this._frTr=s.trips;clearTimeout(this._frPubT);this._frPubT=setTimeout(()=>this.frPublish(),4000);}if(this._frF!==s.frState&&s.auth==='signedIn'){this._frF=s.frState;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._frT!==s.trips&&s.auth==='signedIn'){this._frT=s.trips;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._nh!==s.here){this._nh=s.here;if(s.here)setTimeout(()=>this._on&&this.checkNudge(),0);}if((this._dp!==s.places||this._do!==s.otherPlaces)&&!s.aiAdding){this._dp=s.places;this._do=s.otherPlaces;const n=this.foldDupes();if(n){this.toast(n===1?'That spot was already on your map. Kept just one.':'Cleaned up '+n+' duplicate spots.');return;}}
+  componentDidUpdate(){const s=this.state;if(I18N.zh&&s.auth==='signedIn'&&s.places!==this._zhPl){this._zhPl=s.places;clearTimeout(this._zhT);this._zhT=setTimeout(()=>this.zhNotes(),1500);}
+    // spottedinapp.com/creators "Apply" opens /app?creator=apply: once you're signed in, open Guides and the Become A Creator form.
+    if(!this._crApply&&s.auth==='signedIn'&&/[?&]creator=apply\b/.test(location.search)){this._crApply=true;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+      this.setState({tab:'guides',selId:null});this.guidesLoad&&this.guidesLoad();setTimeout(()=>this.guideApplyStart&&this.guideApplyStart(),1500);}
+    if(!this._crHint&&s.auth==='signedOut'&&/[?&]creator=apply\b/.test(location.search)){this._crHint=true;setTimeout(()=>this.toast&&this.toast('Sign in or make an account, then you can apply.'),600);}
+if(this._ptAuth!==s.auth){this._ptAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.savePushToken(),1500);setTimeout(()=>this.ensureShareKey(),2000);setTimeout(()=>this.takeShareJobs(),2500);setTimeout(()=>this.clipLook(),3500);setTimeout(()=>this._on&&this.setState({emptyReady:true}),4000);}}if(this._pubAuth!==s.auth){this._pubAuth=s.auth;if(s.auth==='signedIn'){setTimeout(()=>this.loadPubMap(),1200);setTimeout(()=>this.frInit(),1800);setTimeout(()=>this.guidesLoad&&this.guidesLoad(),2400);}else{if(this.state.pubMap)this.setState({pubMap:null});if(this.state.frMe||this.state.frOpen)this.setState({frMe:null,frState:{},frData:{},frOpen:false,frProfile:null});}}if(s.frMe&&(s.frMe.mode!=='none'||(s.frMe.lists||[]).length)&&(this._frP!==s.places||this._frO!==s.otherPlaces||this._frTr!==s.trips)){this._frP=s.places;this._frO=s.otherPlaces;this._frTr=s.trips;clearTimeout(this._frPubT);this._frPubT=setTimeout(()=>this.frPublish(),4000);}if(this._frF!==s.frState&&s.auth==='signedIn'){this._frF=s.frState;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._frT!==s.trips&&s.auth==='signedIn'){this._frT=s.trips;clearTimeout(this._frTo);this._frTo=setTimeout(()=>this.loadFriendScores(),1500);}if(this._nh!==s.here){this._nh=s.here;if(s.here)setTimeout(()=>this._on&&this.checkNudge(),0);}if((this._dp!==s.places||this._do!==s.otherPlaces)&&!s.aiAdding){this._dp=s.places;this._do=s.otherPlaces;const n=this.foldDupes();if(n){this.toast(n===1?'That spot was already on your map. Kept just one.':'Cleaned up '+n+' duplicate spots.');return;}}
 if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._shareQ&&this._shareQ.length&&(s.auth==='signedIn'||s.auth==='local'))this._share=this._shareQ.shift();if(this._share)this.takeShared();
     if(this._pl!==s.places||this._ct!==s.cats||this._hm!==s.home||this._pn!==s.plan||this._op!==s.otherPlaces||this._cm!==s.cityMeta||this._lo!==s.listOrder){this._lo=s.listOrder;this._pl=s.places;this._ct=s.cats;this._hm=s.home;this._pn=s.plan;this._op=s.otherPlaces;this._cm=s.cityMeta;
       try{localStorage.setItem(LS,JSON.stringify(this.snapshot()))}catch(e){}
@@ -568,6 +584,19 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     return {main:s.places.filter(p=>live(p)&&(!s.mapCats.length||s.mapCats.includes(p.cat))&&open(p)),ex};}
   // Vibe search results stay on while the search box still says what was asked.
   vibeOn(){const v=this.state.vibe;if(!v||v.q!==this.state.exQuery.trim())return null;if(!v.rank)v.rank=new Map(v.ids.map((id,i)=>[id,i]));return v;}
+  // In Cantonese, the notes on spots show in Cantonese too: notes are translated once (AI, only if the user
+  // already agreed to AI use) and kept on this device; the dictionary then swaps them wherever they show.
+  zhNotesLoad(){if(this._zhLoaded)return;this._zhLoaded=true;let m={};try{m=JSON.parse(localStorage.getItem('nycList.zhNotes')||'{}')||{};}catch(e){}
+    this._zhNotes=m;if(Object.keys(m).length)I18N.add('zh-HK',m);}
+  async zhNotes(){if(!I18N.zh)return;if(!this._zhLoaded){this.zhNotesLoad();this.forceUpdate();}if(this._zhBusy||!this.aiAgreed())return;const s=this.state,m=this._zhNotes;
+    const todo=[...new Set([...s.places,...(s.otherPlaces||[])].map(p=>String(p.note||'').trim()).filter(t=>t&&/[A-Za-z]{3}/.test(t)&&!/[\u4e00-\u9fff]/.test(t)&&!(t in m)&&!(this._zhTried||new Set()).has(t)))].slice(0,40);
+    if(!todo.length)return;const token=window.NYCSync&&NYCSync.getToken?await NYCSync.getToken():null;if(!token)return;
+    this._zhBusy=true;(this._zhTried=this._zhTried||new Set());todo.forEach(t=>this._zhTried.add(t));
+    try{const r=await fetch(API('/api/vibe'),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({op:'zh',texts:todo})});
+      const j=await r.json().catch(()=>null);const zh=(j&&j.zh)||[];
+      if(zh.length===todo.length){const add={};todo.forEach((t,i)=>{if(zh[i])add[t]=zh[i];});Object.assign(m,add);
+        try{localStorage.setItem('nycList.zhNotes',JSON.stringify(m));}catch(e){}I18N.add('zh-HK',add);this.forceUpdate();}}catch(e){}
+    this._zhBusy=false;if(zh0(this))setTimeout(()=>this.zhNotes(),500);}
   async runVibe(){const s=this.state,q=s.exQuery.trim();if(s.vibeBusy||q.length<2)return;
     const token=window.NYCSync&&NYCSync.getToken?await NYCSync.getToken():null;
     if(!token){this.setState({vibeMsg:'Sign in to use vibe search.'});return;}

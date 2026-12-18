@@ -139,6 +139,14 @@
       "destination": "/map.html"
     },
     {
+      "source": "/creators",
+      "destination": "/creators.html"
+    },
+    {
+      "source": "/zh/creators",
+      "destination": "/creators-zh.html"
+    },
+    {
       "source": "/zh",
       "destination": "/home-zh.html"
     },
