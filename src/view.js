@@ -1361,14 +1361,16 @@ function TripSelCard(v) {
 
 // "Open in Maps" asks which app: Apple Maps or Google Maps (openMaps in logic.js).
 function MapsPicker(m) {
-  const btn = (go, label, icon, bg, fg) => html`<button onClick=${go} style=${S(`height:54px;border-radius:18px;border:0;background:${bg};color:${fg};font-family:inherit;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer`)}>${icon}${label}</button>`;
+  // Liquid Glass: a frosted card over a light blur of the app, with glass pill buttons.
+  const pin = Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 19, 'currentColor', 2.2);
+  const btn = (go, label, tint, fg) => html`<button class="lg press" onClick=${go} style=${S(`height:56px;border-radius:999px;${GL};${tint ? `background:${tint};border-color:rgba(255,255,255,.35)` : ''};color:${fg};font-family:inherit;font-size:16.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer`)}>${pin}${label}</button>`;
   return html`
-  <div onClick=${m.close} style=${S('position:absolute;inset:0;z-index:1250;background:rgba(10,14,35,.38);display:flex;align-items:flex-end;justify-content:center')}>
-    <div role="dialog" aria-label=${m.title} onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:440px;box-sizing:border-box;margin:0 10px ${B(10)};padding:16px;border-radius:28px;background:#FFFFFF;box-shadow:0 -10px 40px rgba(16,24,63,.25);display:flex;flex-direction:column;gap:10px`)}>
-      <div style=${S('text-align:center;font-size:14px;font-weight:800;color:#4A5275;padding:2px 0 4px')}>${m.title}</div>
-      ${btn(m.apple, 'Apple Maps', Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 19, 'currentColor', 2.2), '#10183F', '#FFFFFF')}
-      ${btn(m.google, 'Google Maps', Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 19, 'currentColor', 2.2), 'rgba(16,24,63,.07)', '#1B3DB8')}
-      <button onClick=${m.close} style=${S('height:46px;border:0;background:none;color:#4A5275;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>Cancel</button>
+  <div onClick=${m.close} style=${S('position:absolute;inset:0;z-index:1250;background:rgba(10,14,35,.14);display:flex;align-items:flex-end;justify-content:center')}>
+    <div ref=${dragDown(m.close)} role="dialog" aria-label=${m.title} class="lg" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:440px;box-sizing:border-box;margin:0 12px ${B(12)};padding:16px;border-radius:34px;${GL};background:rgba(255,255,255,.46);-webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 20px 50px rgba(16,24,63,.25);display:flex;flex-direction:column;gap:10px`)}>
+      <div style=${S('text-align:center;font-size:14px;font-weight:800;color:#3A4470;padding:2px 0 4px')}>${m.title}</div>
+      ${btn(m.apple, 'Apple Maps', 'rgba(16,24,63,.82)', '#FFFFFF')}
+      ${btn(m.google, 'Google Maps', '', '#1B3DB8')}
+      <button onClick=${m.close} style=${S('height:44px;border:0;background:none;color:#3A4470;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>Cancel</button>
     </div>
   </div>`;
 }
