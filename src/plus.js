@@ -242,7 +242,7 @@ function PlusSheet(v) {
   const small = 'font-size:11.5px;line-height:1.45;font-weight:600;color:#6A7090;text-align:center';
   return html`
   <div role="dialog" aria-modal="true" aria-label="Spotted In Plus" onClick=${x.close} style=${S('position:absolute;inset:0;z-index:1080;background:rgba(16,24,63,.3);display:flex;flex-direction:column;justify-content:flex-end')}>
-    <div class="lg" onClick=${e => e.stopPropagation()} style=${S(`max-height:92%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
+    <div class="lg" ref=${dragDown(x.close)} onClick=${e => e.stopPropagation()} style=${S(`max-height:92%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
       ${Grab()}
       <div class="noscroll" style=${S(`flex:1;min-height:0;overflow-y:auto;padding:12px 18px ${B(28)};display:flex;flex-direction:column;gap:14px`)}>
         <div style=${S('display:flex;align-items:flex-start;justify-content:space-between;gap:10px')}>

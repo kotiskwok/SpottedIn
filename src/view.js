@@ -672,18 +672,37 @@ const dragLeft = onClose => el => {
   el.addEventListener('click', e => { if (Date.now() - just < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 };
 const dragDown = onClose => el => {
-  // Swipe down to close: the sheet follows your finger 1:1, starts the moment you pull down from the top of its scroll
-  // (even mid-gesture), and either glides away at your swipe's speed or springs back.
+  // Swipe down to close, like iPhone sheets: the sheet follows your finger 1:1, starts the moment you pull down with
+  // everything under your finger scrolled to the top (even mid-gesture), and either glides away at your swipe's speed
+  // or springs back. Works on any bottom sheet, with or without its own scrolling list inside. The dimmed backdrop
+  // (the sheet's parent, or a backdrop just before it) fades as you pull. Sideways swipes, sliders, text boxes and
+  // anything with its own drag (touch-action:none, or data-nodrag) are left alone.
   if (!el) return; el._close = onClose; if (el._dd) return; el._dd = 1;
   el.style.overscrollBehavior = 'contain';
-  let y0 = null, yAnchor = null, dy = 0, on = false, just = 0, raf = 0, last = [];
-  const paint = () => { raf = 0; el.style.transform = `translate3d(0,${dy}px,0)`; };
-  const start = y => { y0 = y; yAnchor = null; dy = 0; on = false; last = [[y, performance.now()]]; };
-  const move = (y, e) => {
+  let y0 = null, x0 = 0, yAnchor = null, dy = 0, on = false, just = 0, raf = 0, last = [], tgt = null, dim = null, dimBg = null, saved = null;
+  const scrolled = () => { for (let n = tgt; n && n.nodeType === 1; n = n.parentElement) { if (n.scrollTop > 0) return true; if (n === el) break; } return false; };
+  const blocked = t => { if (!t || !t.closest) return false;
+    if (t.closest('[data-nodrag],textarea,select,input[type=range],[contenteditable=true]')) return true;
+    for (let n = t; n && n !== el; n = n.parentElement) { const ta = getComputedStyle(n).touchAction; if (ta === 'none' || ta === 'pan-x') return true; }
+    return false; };
+  const findDim = () => {
+    const pick = n => { if (!n || n.nodeType !== 1) return null; const c = getComputedStyle(n).backgroundColor, m = /rgba?\(([^)]+)\)/.exec(c || '');
+      if (!m) return null; const p = m[1].split(',').map(x => parseFloat(x)); if (p.length < 4 || !(p[3] > 0)) return null; return [n, p, n.style.backgroundColor]; };
+    const prev = el.previousElementSibling, prevDim = prev && !prev.children.length && pick(prev);
+    return prevDim || (el.parentElement && el.parentElement.children.length <= 2 && pick(el.parentElement)) || null; };
+  const paint = () => { raf = 0; el.style.transform = `translate3d(0,${dy}px,0)`;
+    if (dim) { const h = el.offsetHeight || 600, k = Math.max(0, 1 - Math.max(0, dy) / h), p = dim[1]; dim[0].style.backgroundColor = `rgba(${p[0]},${p[1]},${p[2]},${p[3] * k})`; } };
+  const start = (y, x, t) => { y0 = blocked(t) ? null : y; x0 = x; tgt = t; yAnchor = null; dy = 0; on = false; last = [[y, performance.now()]]; };
+  const move = (y, x, e) => {
     if (y0 == null) return; last.push([y, performance.now()]); if (last.length > 6) last.shift();
     if (!on) {
-      if (el.scrollTop > 0) { y0 = y; return; }                 // still scrolling the content: wait until it reaches the top
-      const d = y - y0; if (d > 6) { on = true; yAnchor = y; el.style.transition = 'none'; el.style.willChange = 'transform'; } else if (d < -6) { y0 = y; return; } else return;
+      if (scrolled()) { y0 = y; x0 = x; return; }               // still scrolling the content: wait until it reaches the top
+      const d = y - y0, dx = x - x0;
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(d)) { y0 = null; return; }   // a sideways swipe (a row of chips): not ours
+      if (d > 6) { on = true; yAnchor = y; saved = [el.style.transition, el.style.transform]; el.style.transition = 'none'; el.style.willChange = 'transform';
+        dim = findDim(); if (dim) dim[0].style.transition = 'none';
+        const ae = document.activeElement; if (ae && el.contains(ae) && ae.blur && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) ae.blur(); }
+      else if (d < -6) { y0 = y; x0 = x; return; } else return;
     }
     const d = y - yAnchor; dy = d > 0 ? d : d / 6;               // a little give if you push back up
     if (e && e.cancelable) e.preventDefault(); if (!raf) raf = requestAnimationFrame(paint);
@@ -691,19 +710,25 @@ const dragDown = onClose => el => {
   const end = () => {
     if (y0 == null) return; y0 = null; if (!on) return; on = false; just = Date.now(); if (raf) { cancelAnimationFrame(raf); raf = 0; }
     const [a, b] = [last[0], last[last.length - 1]], vel = (b[0] - a[0]) / Math.max(1, b[1] - a[1]);   // px per ms, recent moves only
-    const h = el.offsetHeight || 600;
+    const h = el.offsetHeight || 600, d = dim;
     if (dy > Math.min(140, h * .25) || (vel > .45 && dy > 24)) {
       const left = h + 40 - dy, ms = Math.round(Math.max(160, Math.min(320, left / Math.max(vel, 1.6))));
       el.style.transition = `transform ${ms}ms cubic-bezier(.25,.6,.35,1)`; el.style.transform = `translate3d(0,${h + 40}px,0)`;
-      setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.willChange = ''; el._close && el._close(); }, ms);
-    } else { el.style.transition = 'transform .38s cubic-bezier(.2,1.25,.35,1)'; el.style.transform = ''; setTimeout(() => { el.style.willChange = ''; }, 400); }
+      if (d) { const p = d[1]; d[0].style.transition = `background-color ${ms}ms linear`; d[0].style.backgroundColor = `rgba(${p[0]},${p[1]},${p[2]},0)`; }
+      setTimeout(() => { el.style.transition = saved ? saved[0] : 'none'; el.style.transform = saved ? saved[1] : ''; el.style.willChange = '';
+        if (d) { d[0].style.transition = ''; d[0].style.backgroundColor = d[2]; } el._close && el._close(); }, ms);
+    } else {
+      el.style.transition = 'transform .38s cubic-bezier(.2,1.25,.35,1)'; el.style.transform = saved ? saved[1] : '';
+      if (d) { d[0].style.transition = 'background-color .3s'; d[0].style.backgroundColor = d[2]; }
+      setTimeout(() => { el.style.willChange = ''; if (saved && !on && y0 == null) el.style.transition = saved[0]; if (d) d[0].style.transition = ''; }, 400);
+    }
   };
-  el.addEventListener('touchstart', e => start(e.touches[0].clientY), { passive: true });
-  el.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
+  el.addEventListener('touchstart', e => { if (e.touches.length > 1) { y0 = null; return; } start(e.touches[0].clientY, e.touches[0].clientX, e.target); }, { passive: true });
+  el.addEventListener('touchmove', e => { if (e.touches.length > 1) { if (on) end(); y0 = null; return; } move(e.touches[0].clientY, e.touches[0].clientX, e); }, { passive: false });
   el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-  // Mouse (desktop testing): drag from anywhere on the sheet.
-  el.addEventListener('mousedown', e => { if (e.button) return; start(e.clientY);
-    const mm = ev => move(ev.clientY, ev), mu = () => { end(); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
+  // Mouse (desktop testing): drag from anywhere on the sheet that isn't a text box or button.
+  el.addEventListener('mousedown', e => { if (e.button || (e.target.closest && e.target.closest('input,button,a,label'))) return; start(e.clientY, e.clientX, e.target);
+    const mm = ev => move(ev.clientY, ev.clientX, ev), mu = () => { end(); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
     window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
   // A drag isn't a tap on whatever it started over.
   el.addEventListener('click', e => { if (Date.now() - just < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -920,7 +945,7 @@ function ReviewSheet(v) {
   const r = v.reviewSheet, img = r.preview || r.photo;
   return html`
   <div onClick=${r.close} style=${S('position:absolute;inset:0;z-index:1100;background:rgba(16,24,63,.32);display:flex;flex-direction:column;justify-content:flex-end')}>
-    <div role="dialog" aria-modal="true" aria-label=${'Review ' + r.name} class="lg noscroll" onClick=${e => e.stopPropagation()} style=${S(`${GL2};border-bottom:0;border-radius:34px 34px 0 0;padding:18px 18px ${B(26)};display:flex;flex-direction:column;gap:14px;max-height:calc(100% - var(--st) - 40px);overflow-y:auto`)}>
+    <div ref=${dragDown(r.close)} role="dialog" aria-modal="true" aria-label=${'Review ' + r.name} class="lg noscroll" onClick=${e => e.stopPropagation()} style=${S(`${GL2};border-bottom:0;border-radius:34px 34px 0 0;padding:18px 18px ${B(26)};display:flex;flex-direction:column;gap:14px;max-height:calc(100% - var(--st) - 40px);overflow-y:auto`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
         <span style=${S('min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${r.mine ? 'Edit Your Review' : 'Your Review'}</span><span style=${S('font-size:24px;font-weight:900;font-style:italic;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span></span>
         <button onClick=${r.close} style=${S('flex:none;height:38px;padding:0 16px;border-radius:999px;border:0;background:rgba(16,24,63,.07);color:#10183F;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer')}>Cancel</button>
@@ -1065,7 +1090,7 @@ function RouteSheet(v) {
 function Picker(v) {
   return html`
   <div style=${S('position:absolute;inset:0;z-index:1050;background:rgba(16,24,63,.26);display:flex;flex-direction:column;justify-content:flex-end')}>
-    <div class="lg" style=${S(`max-height:78%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
+    <div class="lg" ref=${dragDown(v.closePicker)} style=${S(`max-height:78%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
       ${Grab()}
       <div style=${S('flex:none;padding:10px 18px 10px;display:flex;align-items:center;justify-content:space-between')}>
         <div style=${S('font-weight:900;font-stretch:100%;font-style:italic;font-size:24px;color:#1B3DB8')}>Add to Plan</div>
@@ -1097,7 +1122,7 @@ const QR = (text, px) => { const q = qrPath(text); if (!q) return null;
 const PEN = 'height:44px;border-radius:14px;font-weight:800;font-size:13.5px;cursor:pointer';
 const Sheet = (title, close, body, closeLabel, z, titlePx) => html`
   <div onClick=${close} style=${S(`position:absolute;inset:0;z-index:${z || 1050};background:rgba(16,24,63,.26);display:flex;flex-direction:column;justify-content:flex-end`)}>
-    <div class="lg" onClick=${e => e.stopPropagation()} style=${S(`max-height:86%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
+    <div class="lg" ref=${dragDown(close)} onClick=${e => e.stopPropagation()} style=${S(`max-height:86%;${GL2};border-bottom:0;border-radius:34px 34px 0 0;display:flex;flex-direction:column;padding-top:10px`)}>
       ${Grab()}
       <div style=${S('flex:none;margin:6px 18px 14px;padding-bottom:12px;border-bottom:1px solid rgba(16,24,63,.12);display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
         <div style=${S(`min-width:0;font-weight:700;font-size:${titlePx || 28}px;line-height:1.05;letter-spacing:-.025em;color:#10183F`)}>${title}</div>
@@ -2108,7 +2133,7 @@ const gdRec = g => html`<button key=${g.key} onClick=${g.open} style=${S(`flex:n
 const gdBack = (onClick, light) => html`<button onClick=${onClick} aria-label="Back" style=${S(`width:40px;height:40px;border-radius:50%;border:0;background:${light ? 'rgba(255,255,255,.9)' : '#FFFFFF'};${light ? '' : 'box-shadow:0 2px 8px rgba(16,24,63,.1);'}display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}>${Ico('M15 6l-6 6 6 6', 20, '#10183F', 2.2)}</button>`;
 const gdMore = (onClick, light) => html`<button onClick=${onClick} aria-label="More" style=${S(`width:40px;height:40px;border-radius:50%;border:0;background:${light ? 'rgba(255,255,255,.9)' : '#FFFFFF'};${light ? '' : 'box-shadow:0 2px 8px rgba(16,24,63,.1);'}display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer`)}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="#10183F"/><circle cx="12" cy="12" r="2" fill="#10183F"/><circle cx="19" cy="12" r="2" fill="#10183F"/></svg></button>`;
 const gdSheet = (close, label, body) => html`<div onClick=${close} style=${S('position:absolute;inset:0;z-index:30;background:rgba(16,24,63,.35)')}></div>
-  <div role="dialog" aria-label=${label} style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:78%;overflow-y:auto;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px ${B(18)};display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(16,24,63,.18);color:#10183F`)}>
+  <div ref=${dragDown(close)} role="dialog" aria-label=${label} style=${S(`position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:78%;overflow-y:auto;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px ${B(18)};display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(16,24,63,.18);color:#10183F`)}>
     <span aria-hidden="true" style=${S('align-self:center;width:38px;height:5px;border-radius:999px;background:#D9DCE6')}></span>${body}</div>`;
 const gdBtn = (label, onClick, kind) => html`<button onClick=${onClick} style=${S(`height:48px;border-radius:999px;border:${kind === 'line' ? '1px solid rgba(16,24,63,.14)' : '0'};background:${kind === 'line' ? '#FFFFFF' : kind === 'red' ? '#FBE6E6' : kind === 'plain' ? 'transparent' : '#1B3DB8'};color:${kind === 'red' ? '#C22A2A' : kind === 'line' || kind === 'plain' ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:0 18px`)}>${label}</button>`;
 
@@ -2131,7 +2156,7 @@ function GuideAdmin(a) {
 const WHEEL_ROW = 38;
 const priceWheel = e => html`<div style=${S('position:relative;height:' + WHEEL_ROW * 5 + 'px;margin:2px 0')}>
   <div style=${S(`position:absolute;left:0;right:0;top:${WHEEL_ROW * 2}px;height:${WHEEL_ROW}px;border-radius:12px;background:#FFF4D1;pointer-events:none`)}></div>
-  <div class="noscroll" role="listbox" aria-label="Price"
+  <div class="noscroll" data-nodrag role="listbox" aria-label="Price"
     ref=${el => { if (el && el.__idx !== e.priceIdx && !el.__moving) { el.__idx = e.priceIdx; el.scrollTop = e.priceIdx * WHEEL_ROW; } }}
     onScroll=${ev => { const el = ev.currentTarget; el.__moving = 1; clearTimeout(el.__t); el.__t = setTimeout(() => { el.__moving = 0; const i = Math.round(el.scrollTop / WHEEL_ROW); el.__idx = i; e.setPriceIdx(i); }, 120); }}
     style=${S(`position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 35%,#000 65%,transparent)`)}>
@@ -2541,7 +2566,7 @@ function StoryComposer(v) {
     </div>`}
     ${n.picking && html`
     <div onClick=${n.closePick} style=${S('position:absolute;inset:0;background:rgba(0,0,0,.45)')}></div>
-    <div role="dialog" aria-label="Tag a Spot" style=${S(`position:absolute;left:0;right:0;bottom:0;max-height:70%;background:#FFFFFF;color:#10183F;border-radius:26px 26px 0 0;padding:16px 16px ${B(20)};display:flex;flex-direction:column;gap:12px;box-sizing:border-box`)}>
+    <div ref=${dragDown(n.closePick)} role="dialog" aria-label="Tag a Spot" style=${S(`position:absolute;left:0;right:0;bottom:0;max-height:70%;background:#FFFFFF;color:#10183F;border-radius:26px 26px 0 0;padding:16px 16px ${B(20)};display:flex;flex-direction:column;gap:12px;box-sizing:border-box`)}>
       <div style=${S('display:flex;align-items:center;justify-content:space-between')}><span style=${S('font-size:17px;font-weight:700')}>Which Spot Is This?</span>
         <button onClick=${n.closePick} aria-label="Close" style=${S('width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;cursor:pointer')}>${XI()}</button></div>
       ${n.empty ? html`<span style=${S('font-size:13.5px;font-weight:500;color:#4A5275')}>Save the Spot to Your Map First, Then Post Your Story.</span>` : html`
@@ -2587,7 +2612,7 @@ function StoryViewer(v) {
     </div>
     ${x.menu && html`
     <div onClick=${x.closeMenu} style=${S('position:absolute;inset:0;background:rgba(0,0,0,.45)')}></div>
-    <div role="dialog" aria-label="Story Options" style=${S(`position:absolute;left:10px;right:10px;bottom:${B(16)};background:#FFFFFF;color:#10183F;border-radius:26px;padding:14px;display:flex;flex-direction:column;gap:8px`)}>
+    <div ref=${dragDown(x.closeMenu)} role="dialog" aria-label="Story Options" style=${S(`position:absolute;left:10px;right:10px;bottom:${B(16)};background:#FFFFFF;color:#10183F;border-radius:26px;padding:14px;display:flex;flex-direction:column;gap:8px`)}>
       ${x.menu === 'block' ? html`
         <span style=${S('font-size:17px;font-weight:700;text-align:center;padding-top:4px')}>Block ${x.who.name}?</span>
         <span style=${S('font-size:13.5px;font-weight:500;color:#4A5275;text-align:center;line-height:1.4;padding:0 8px 4px')}>You Won’t See Their Stories or Reviews Anymore. They Won’t Be Told.</span>
@@ -2889,7 +2914,7 @@ function AddSheet(v) {
   return html`
   <div data-screen-label="Add Spot" aria-hidden=${!open} style=${S(`position:absolute;inset:0;z-index:1100;pointer-events:${open ? 'auto' : 'none'}`)}>
     <div onClick=${v.closeAdd} style=${S(`position:absolute;inset:0;background:rgba(16,24,63,.18);opacity:${open ? 1 : 0};transition:opacity .3s`)}></div>
-    <section style=${S(`position:absolute;left:8px;right:8px;top:${T(54)};bottom:${B(8)};${GL2};border-radius:38px;display:flex;flex-direction:column;transform:translateY(${open ? '0' : 'calc(100% + 80px)'});transition:transform .38s cubic-bezier(.2,.8,.2,1)`)}>
+    <section ref=${dragDown(v.closeAdd)} style=${S(`position:absolute;left:8px;right:8px;top:${T(54)};bottom:${B(8)};${GL2};border-radius:38px;display:flex;flex-direction:column;transform:translateY(${open ? '0' : 'calc(100% + 80px)'});transition:transform .38s cubic-bezier(.2,.8,.2,1)`)}>
       <div style=${S('flex:none;padding:12px 18px 0;display:flex;flex-direction:column;gap:16px')}>
         ${Grab()}
         <div style=${S('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
@@ -2947,7 +2972,7 @@ function AccountSheet(v) {
   const strength = ['Too Short', 'OK', 'Good', 'Strong'][a.pwStrength || 0];
   return html`
   <div onClick=${v.closeAcct} style=${S('position:absolute;inset:0;z-index:1050;background:rgba(16,24,63,.32);display:flex;flex-direction:column;justify-content:flex-end')}>
-    <div class="acct" data-sheet role="dialog" aria-modal="true" aria-label="Your Account" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:560px;align-self:center;box-sizing:border-box;max-height:calc(100% - ${T(58)});overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#FFF3DF;border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(16,24,63,.22);padding:0 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
+    <div class="acct" ref=${dragDown(v.closeAcct)} data-sheet role="dialog" aria-modal="true" aria-label="Your Account" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:560px;align-self:center;box-sizing:border-box;max-height:calc(100% - ${T(58)});overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#FFF3DF;border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(16,24,63,.22);padding:0 16px ${B(28)};display:flex;flex-direction:column;gap:12px`)}>
       <div ref=${dragHandle(v.closeAcct, null)} style=${S('position:sticky;top:0;z-index:2;margin:0 -16px;padding:8px 16px 10px;background:#FFF3DF;display:flex;flex-direction:column;gap:10px;touch-action:none;border-bottom:1px solid rgba(16,24,63,.06)')}>
         ${Grab()}
         <div style=${S('display:flex;align-items:flex-end;justify-content:space-between;gap:10px')}>
@@ -3153,7 +3178,7 @@ function CityPicker(v) {
   return html`
   <div style=${S('position:absolute;inset:0;z-index:1150;display:flex;flex-direction:column;justify-content:flex-end')}>
     <div onClick=${v.closeCity} aria-hidden="true" style=${S('position:absolute;inset:0;background:rgba(16,24,63,.28)')}></div>
-    <div role="dialog" aria-label="Choose a City" class="lg" style=${S(`position:relative;margin:0 8px ${B(8)};${GL2};border-radius:34px;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px`)}>
+    <div ref=${dragDown(v.closeCity)} role="dialog" aria-label="Choose a City" class="lg" style=${S(`position:relative;margin:0 8px ${B(8)};${GL2};border-radius:34px;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px`)}>
       ${Grab()}
       <div style=${S('display:flex;align-items:center;justify-content:space-between;padding:0 4px')}>
         <div><div style=${S('font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.05')}>Pick a City</div></div>
