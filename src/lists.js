@@ -330,7 +330,7 @@ Object.assign(Component.prototype, {
     this.toast(home === CUR.id ? 'Saved to Your Map.' : 'Saved to Your ' + CITIES[home].name + ' map.');
   },
   openTrip(id) { const t = this.state.trips.find(x => x.id === id); const p = this.tripPerm(t);
-    this.setState({ tab: 'lists', tripId: id, tripStopMap: false, tripDay: 'all', tripView: p.list ? 'list' : 'map', tripSel: null, selId: null, routeFor: null, tripShareOpen: false, tripEditOpen: false, confirmTripDel: false });
+    this.setState({ tab: 'lists', tripId: id, tripStopMap: false, tripArrange: false, tripDay: 'all', tripView: p.list ? 'list' : 'map', tripSel: null, selId: null, routeFor: null, tripShareOpen: false, tripEditOpen: false, confirmTripDel: false });
     if (p.map) NYCLists.loadSharedMap(id); NYCLists.refresh(); },
   async createTrip() {
     const s = this.state, name = toTitle((s.newTripName || '').trim()); if (!name || s.newTripBusy) return;
@@ -495,6 +495,11 @@ Object.assign(Component.prototype, {
             canEdit: perm.edit, hasDays: !!(d.days), dayVal: String(sec.day), dayOpts, onDay: e => this.setStopDay(t.id, st.id, +e.target.value),
             up: e => { e.stopPropagation(); this.moveStop(t.id, st.id, -1); }, down: e => { e.stopPropagation(); this.moveStop(t.id, st.id, 1); },
             upOp: i === 0 ? .3 : 1, downOp: i === sec.stops.length - 1 ? .3 : 1,
+            // Sorting right on the row: spots not on a day yet always get day buttons; in Arrange mode every spot does, plus up/down.
+            sortChips: perm.edit && d.days && (!sec.day || s.tripArrange) ? [...Array.from({ length: d.days }, (_, k) => k + 1), ...(sec.day ? [0] : [])].map(k => ({ key: k,
+              label: k ? 'Day ' + k : 'Unsort', tag: k ? dayTag(d.start, k).split(' ')[0].replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase()) : '', on: k === sec.day, col: k ? dayCol(k) : '#7A809C',
+              onClick: e => { e.stopPropagation(); if (k === sec.day) return; this.setStopDay(t.id, st.id, k); this.toast(k ? 'Moved to Day ' + k + '.' : 'Moved to Spots to Sort.'); } })) : null,
+            arrange: perm.edit && !!s.tripArrange && sec.stops.length > 1, isFirst: i === 0, isLast: i === sec.stops.length - 1,
             onClick: () => { this.setState({ tripSel: { kind: 'stop', id: st.id }, confirmStopDel: false }); const m = this.maps && this.maps.trip; if (m) m.map.flyTo([p.lat, p.lng], 15, { duration: .6 }); } }; });
         const pl = sec.stops.map(st => this.stopPlace(st));
         return { key: 'd' + sec.day, day: sec.day, chip: sec.day ? 'Day ' + sec.day : 'Not on a Day', title: sec.flat ? '' : dayName(d.start, sec.day), hasTitle: !sec.flat, col: dayCol(sec.day), rows, empty: !rows.length,
@@ -521,15 +526,19 @@ Object.assign(Component.prototype, {
       dayChips.forEach(c => { const sec = sections.find(x => x.key === c.key); c.date = c.key === 'all' ? 'ALL' : sec && sec.day ? (dayTag(d.start, sec.day) || 'DAY ' + sec.day) : 'UNSET';
         c.short = c.key === 'all' ? 'All' : sec && sec.day ? 'Day ' + sec.day : String(sec ? sec.rows.length : 0).padStart(2, '0'); c.pink = !!sec && !sec.day; });
       // The day timeline: each day in order with its own add slot, then the spots that aren't on a day ("Whenever").
-      const timeline = [...sections].sort((x, y) => (x.day || 99) - (y.day || 99)).map(sec => {
+      // With days, the spots that aren't on a day yet ("Spots to Sort") come first: add everywhere you want to go, then sort them into days.
+      const poolSecs = d.days && perm.edit && !sections.some(x => !x.day) ? [{ key: 'd0', day: 0, rows: [], hasDirs: false }] : [];
+      const timeline = [...poolSecs, ...sections].sort((x, y) => d.days ? x.day - y.day : (x.day || 99) - (y.day || 99)).map(sec => {
         const tag = sec.day ? dayTag(d.start, sec.day) : '';
-        return { key: sec.key, day: sec.day, title: sec.day ? 'Day ' + sec.day : 'Whenever', tag: tag ? '· ' + tag.split(' ')[0][0] + tag.split(' ')[0].slice(1).toLowerCase() + ' ' + (tag.split(' ')[1] || '') : '',
+        return { key: sec.key, day: sec.day, title: sec.day ? 'Day ' + sec.day : d.days ? 'Spots to Sort' : 'Whenever', pool: !sec.day && !!d.days,
+          hint: !sec.day && d.days && perm.edit ? (sec.rows.length ? 'Tap a Day to Move a Spot There.' : 'Add Everywhere You Want to Go First, Then Sort Them into Days.') : '', tag: tag ? '· ' + tag.split(' ')[0][0] + tag.split(' ')[0].slice(1).toLowerCase() + ' ' + (tag.split(' ')[1] || '') : '',
           col: sec.day ? sec.col : '#7A809C', hollow: !sec.day, rows: sec.rows, n: sec.rows.length,
           count: sec.rows.length ? sec.rows.length + (sec.rows.length === 1 ? ' SPOT' : ' SPOTS') : 'EMPTY',
-          canAdd: perm.edit, addLabel: sec.day ? 'Add to Day ' + sec.day : d.days ? 'Add Spots for Whenever' : 'Add Spots',
+          canAdd: perm.edit, addLabel: sec.day ? 'Add to Day ' + sec.day : d.days ? 'Add Spots to Sort Later' : 'Add Spots',
           onAdd: () => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: sec.day || 0 }),
           hasDirs: sec.hasDirs, onDirs: sec.onDirs }; });
-      detail = { name: t.name, isOwner: perm.own, timeline, code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
+      detail = { name: t.name, isOwner: perm.own, timeline,
+        canArrange: perm.edit && !!d.days && nSp > 0, arranging: !!s.tripArrange, toggleArrange: () => this.setState({ tripArrange: !s.tripArrange, tripSel: null }), code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
         coverMeta: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' Spot' : ' Spots') : 'View Only', perm.own ? '' : 'From ' + (t.owner_name || 'A Friend')].filter(Boolean), addDayLabel: d.days ? 'Add Day ' + (d.days + 1) : 'Sort into Days',
         nameA: t.name.split(/\s+/)[0], nameB: t.name.split(/\s+/).slice(1).join(' '),
         rangeLine: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' SPOT' : ' SPOTS') : 'VIEW ONLY'].filter(Boolean).join(' · ').toUpperCase(), canEdit: perm.edit, showList: view === 'list', showMap: view === 'map',
@@ -547,7 +556,7 @@ Object.assign(Component.prototype, {
         addDay: () => this.addDay(t.id), dayBtn: d.days ? '+ Add Day ' + (d.days + 1) : '+ Sort into Days',
         openPick: day => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: typeof day === 'number' ? day : 0 }), openAddNew: day => this.setState({ addOpen: true, addMode: 'link', addTarget: t.id, addTargetDay: typeof day === 'number' ? day : 0, placing: false, form: blank(), selId: null, routeFor: null, tripSel: null, lookQ: '', lookResults: [], lookMsg: '', aiMsg: '', aiPlaces: [], aiFor: '', sugg: [], suggBusy: false, suggPicked: '', suggNone: '', webBusy: false, webMsg: '', webFor: '' }),
         openEdit: () => this.setState({ tripEditOpen: true, tripEditPhoto: undefined, tripEditName: t.name, tripEditDays: d.days || 0, tripEditStart: d.start || '', tripSel: null }),
-        people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false }),
+        people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false, tripArrange: false }),
         delLabel: perm.own ? (s.confirmTripDel ? 'Tap Again to Delete This List' : 'Delete List') : (s.confirmTripDel ? 'Tap Again to Leave' : 'Leave This List'),
         onDel: () => { if (!s.confirmTripDel) return this.setState({ confirmTripDel: true }); this.setState({ confirmTripDel: false }); perm.own ? NYCLists.remove(t.id) : NYCLists.leave(t.id); },
         syncNote: ({ saving: 'Saving…', offline: 'Offline. Saves When You’re Back Online.' })[s.tripsSync] || '' };
@@ -574,7 +583,7 @@ Object.assign(Component.prototype, {
             NYCLists.edit(t.id, x => { const c2 = cats[p.cat]; return c2 && !x.cats.some(y => y.id === c2.id) ? { ...x, cats: [...x.cats, { ...c2, emoji: emo(c2) }] } : null; }); this.toast('Added to “' + t.name + '”.'); },
           close: () => this.setState({ tripSel: null, confirmStopDel: false, stopNoteDraft: null }) };
         if (st && perm.edit) { const nd = t.data.days || 0, cur = st.day >= 1 && st.day <= nd ? st.day : 0;
-          tsel.dayChips = nd ? [...Array.from({ length: nd }, (_, i) => i + 1), 0].map(k => ({ key: k, label: k ? 'Day ' + k : 'Whenever', on: k === cur, col: k ? dayCol(k) : '#7A809C', onClick: () => k !== cur && this.setStopDay(t.id, st.id, k) })) : [];
+          tsel.dayChips = nd ? [...Array.from({ length: nd }, (_, i) => i + 1), 0].map(k => ({ key: k, label: k ? 'Day ' + k : 'To Sort', on: k === cur, col: k ? dayCol(k) : '#7A809C', onClick: () => k !== cur && this.setStopDay(t.id, st.id, k) })) : [];
           tsel.moveUp = () => this.moveStop(t.id, st.id, -1); tsel.moveDown = () => this.moveStop(t.id, st.id, 1); tsel.canMove = true; }
         if (st) { const ty = this.stopTally(t, st.id), mineN = ty.notes.find(x => x.u === me), draft = s.stopNoteDraft && s.stopNoteDraft.id === st.id ? s.stopNoteDraft.t : null;
           const names = new Map([[t.owner, t.owner_name || 'Owner'], ...t.members.map(m => [m.user_id, m.name || 'Someone'])]);
