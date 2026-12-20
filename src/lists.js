@@ -159,7 +159,7 @@ const NYCLists = (() => {
     finally { busy[id] = false; persist(); if (again[id]) { again[id] = false; schedule(id, 300); } }
   }
 
-  // Owner-only fields: name, share_list, share_map, invite_code.
+  // Settings fields: name and invite_code (owner and list members, supabase/list-settings.sql); share_list, share_map (owner only).
   async function meta(id, patch) {
     set({ trips: trips().map(t => t.id === id ? { ...t, ...patch } : t) }); persist();
     try { const { error } = await sb().from(T).update(patch).eq('id', id); if (error) throw error; return true; }
@@ -173,7 +173,7 @@ const NYCLists = (() => {
   }
   // Add a friend straight to your list (supabase/lists.sql: nyc_add_trip_member), then tell their phone.
   async function addMember(id, friend, name) {
-    const t = trips().find(x => x.id === id); if (!t || t.owner !== uid || t.members.some(m => m.user_id === friend)) return false;
+    const t = trips().find(x => x.id === id); if (!t || !(t.owner === uid || t.share_list) || t.owner === friend || t.members.some(m => m.user_id === friend)) return false;
     set({ trips: trips().map(x => x.id === id ? { ...x, members: [...x.members, { user_id: friend, name: name || 'Friend' }] } : x) }); persist();
     const { data, error } = await sb().rpc('nyc_add_trip_member', { t: id, friend });
     if (error) { app.toast(missing(error) ? 'Adding Friends Isn’t Ready Yet. Use the Invite Link for Now.' : 'Couldn’t Add Them. Check Your Connection?'); refresh(); return false; }
@@ -452,6 +452,25 @@ Object.assign(Component.prototype, {
       try { window.NYCNative ? NYCNative.tap('MEDIUM') : navigator.vibrate && navigator.vibrate(12); } catch (_) {}
       this.setState({ stopDrag: this._sd, tripSel: null }); raf = requestAnimationFrame(tick); }, 380);
   },
+  // Best order for one day, like Today's: fastest total travel (transit, walking or driving estimates) from any first stop.
+  bestDayOrder(tid, day) {
+    const t = this.state.trips.find(x => x.id === tid); if (!t) return; const n = t.data.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0);
+    const stops = t.data.stops.filter(x => eff(x) === day); if (stops.length < 3) { this.toast('Add at Least 3 Spots to This Day First.'); return; }
+    const P = stops.map(st => { const p = this.stopPlace(st); return [p.lat, p.lng]; });
+    const M = P.map((a, i) => P.map((b, j) => i === j ? 0 : reach(a, b) ? bestOf(estimate(a, b), true).min : km(a, b) * 12));
+    const len = o => { let m = 0; for (let i = 1; i < o.length; i++) m += M[o[i - 1]][o[i]]; return m; };
+    const cur = stops.map((_, i) => i); let best = null;
+    cur.forEach(si => { const rem = cur.filter(i => i !== si); let order = [si];
+      while (rem.length) { const c = order[order.length - 1]; let bi = 0; rem.forEach((r, k) => { if (M[c][r] < M[c][rem[bi]]) bi = k; }); order.push(rem.splice(bi, 1)[0]); }
+      let imp = true; while (imp) { imp = false; for (let i = 0; i < order.length - 1; i++) for (let k = i + 1; k < order.length; k++) {
+        const nx = [...order.slice(0, i), ...order.slice(i, k + 1).reverse(), ...order.slice(k + 1)]; if (len(nx) < len(order) - 1e-9) { order = nx; imp = true; } } }
+      if (!best || len(order) < best.l) best = { o: order, l: len(order) }; });
+    const saved = Math.round(len(cur) - best.l);
+    if (saved < 1 || best.o.every((x, i) => x === i)) { this.toast('Day ' + day + ' Is Already in the Best Order.'); return; }
+    const ids = best.o.map(i => stops[i].id);
+    NYCLists.edit(tid, d => { const q = [...ids], by = {}; d.stops.forEach(y => { by[y.id] = y; }); if (q.some(id => !by[id])) return null;
+      return { ...d, stops: d.stops.map(x => eff(x) === day ? by[q.shift()] : x) }; });
+    this.toast('Day ' + day + ' Reordered for the Shortest Trip. Saves About ' + saved + ' Min.'); },
   // Put a spot on a day (0 = Spots to Sort), before the idx-th other spot of that day.
   dropStop(sd) { let moved = false;
     NYCLists.edit(sd.tid, d => { const n = d.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0), st = d.stops.find(x => x.id === sd.id); if (!st) return null;
@@ -487,7 +506,7 @@ Object.assign(Component.prototype, {
         name: tr.name, who: who(tr), meta: (pm.list ? n + (n === 1 ? ' Spot' : ' Spots') : 'View-Only Map') + (d ? ' · ' + d + (d === 1 ? ' Day' : ' Days') : '') + (firstDate ? ' · From ' + firstDate : ''),
         tags, img: tr.data.photo || null, initial: tr.name.replace(/^the\s+/i, '')[0] || '★', bg: own ? C.yellow : C.pink, fg: own ? C.navy : '#fff', onClick: () => this.openTrip(tr.id),
         code: listCode(tr.name), bars: barcode(tr.id), solid: w.solid,
-        qr: own && tr.invite_code ? this.inviteLink(tr) : null, openQr: e => { e.stopPropagation(); this.setState({ tripShareOpen: tr.id, confirmNewLink: false }); }, canPhoto: pm.edit, onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(tr.id, f); },
+        qr: pm.edit && tr.invite_code ? this.inviteLink(tr) : null, openQr: e => { e.stopPropagation(); this.setState({ tripShareOpen: tr.id, confirmNewLink: false }); }, canPhoto: pm.edit, onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(tr.id, f); },
         d1: dayDate(tr.data.start, 1), dN: d > 1 ? dayDate(tr.data.start, d) : '', travel: pm.list && n > 1 ? this.tripTravel(tr) : null,
         upcoming: !!tr.data.start && (!countdown(tr.data.start, d) || countdown(tr.data.start, d).top !== 'WENT'), shared: !own || tr.members.length > 0, _tr: tr }; });
 
@@ -575,7 +594,7 @@ Object.assign(Component.prototype, {
           count: sec.rows.length ? sec.rows.length + (sec.rows.length === 1 ? ' SPOT' : ' SPOTS') : 'EMPTY',
           canAdd: perm.edit, addLabel: sec.day ? 'Add to Day ' + sec.day : d.days ? 'Add Spots to Sort Later' : 'Add Spots',
           onAdd: () => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: sec.day || 0 }),
-          hasDirs: sec.hasDirs, onDirs: sec.onDirs }; });
+          hasDirs: sec.hasDirs, onDirs: sec.onDirs, canBest: perm.edit && sec.day > 0 && sec.rows.length > 2, onBest: () => this.bestDayOrder(t.id, sec.day) }; });
       detail = { name: t.name, isOwner: perm.own, timeline,
         code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
         coverMeta: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' Spot' : ' Spots') : 'View Only', perm.own ? '' : 'From ' + (t.owner_name || 'A Friend')].filter(Boolean), addDayLabel: d.days ? 'Add Day ' + (d.days + 1) : 'Sort into Days',
@@ -640,25 +659,26 @@ Object.assign(Component.prototype, {
     // Friends you can add straight to a list (no link needed): everyone you're friends with, people already on it marked Added.
     const shareFriends = t => { const fr = ((s.frState && s.frState.friends) || []).filter(f => f && f.id && f.id !== me), q = (s.tripFriendQ || '').trim().toLowerCase();
       const first = n => String(n || '').trim().split(/\s+/)[0];
-      const rows = fr.map(f => { const name = f.name ? first(f.name) : f.username ? '@' + f.username : 'Friend', on = t.members.some(m => m.user_id === f.id);
+      const rows = fr.map(f => { const name = f.name ? first(f.name) : f.username ? '@' + f.username : 'Friend', on = f.id === t.owner || t.members.some(m => m.user_id === f.id);
         return { key: f.id, name, handle: f.username ? '@' + f.username : '', on, initial: ((f.name || f.username || '?').trim()[0] || '?').toUpperCase(),
           bg: typeof frCol === 'function' ? frCol(f.id) : C.blue, src: window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(f.id, 0) : null,
           add: on ? null : () => NYCLists.addMember(t.id, f.id, name).then(ok => ok && this.toast('Added to “' + t.name + '”.')) }; })
         .filter(r => !q || r.name.toLowerCase().includes(q) || r.handle.toLowerCase().includes(q) || String((fr.find(f => f.id === r.key) || {}).name || '').toLowerCase().includes(q))
         .sort((a, b) => (a.on - b.on) || a.name.replace(/^@/, '').localeCompare(b.name.replace(/^@/, '')));
       rows.all = fr.length; return rows; };
-    // Share sheet (owner).
+    // Share sheet: the owner and everyone who can edit the list. Only the owner picks what people get (it's their map) and removes people.
     // Opened from inside a list (true) or from the QR code on a wallet pass (that list's id).
     let share = null; const shT = s.tripShareOpen === true ? t : s.tripShareOpen ? s.trips.find(x => x.id === s.tripShareOpen) : null;
-    if (shT && this.tripPerm(shT).own) { const t = shT;
+    if (shT && this.tripPerm(shT).edit) { const t = shT, own = this.tripPerm(shT).own;
       const mode = t.share_list && t.share_map ? 'both' : t.share_map ? 'map' : 'list';
       const opt = (m, title, sub) => ({ title, sub, on: mode === m, bg: mode === m ? C.blue : '#fff', fg: mode === m ? '#fff' : C.navy, subFg: mode === m ? '#DDE3FF' : '#4A5275', border: mode === m ? C.blue : 'rgba(16,24,63,.12)', onClick: () => this.setShare(t, m) });
-      share = { name: t.name, id: t.id,
-        opts: [opt('list', 'Just This List', 'They Can Add, Sort and Remove Spots on It'), opt('map', 'Just My Map', 'They Can Look Around All Your Saved Spots — View Only'), opt('both', 'Both', 'The List to Plan Together, Plus a Look at Your Map')],
+      share = { name: t.name, id: t.id, own, ownerName: own ? '' : (t.owner_name || 'The Owner'),
+        opts: !own ? [] : [opt('list', 'Just This List', 'They Can Add, Sort and Remove Spots on It'), opt('map', 'Just My Map', 'They Can Look Around All Your Saved Spots — View Only'), opt('both', 'Both', 'The List to Plan Together, Plus a Look at Your Map')],
         link: this.inviteLink(t), share: () => this.shareInvite(t), copy: () => this.copyInvite(t), canNativeShare: !!navigator.share,
         newLink: () => { if (!s.confirmNewLink) return this.setState({ confirmNewLink: true }); this.setState({ confirmNewLink: false }); NYCLists.newCode(t.id).then(ok => ok && this.toast('New Link Made. The Old One Stopped Working.')); },
         newLinkLabel: s.confirmNewLink ? 'Tap Again. The Old Link Will Stop Working.' : 'Make a New Link',
-        people: t.members.map(m => ({ key: m.user_id, name: m.name || 'Someone', onRemove: () => NYCLists.removeMember(t.id, m.user_id) })), hasPeople: !!t.members.length,
+        people: [...(own ? [] : [{ key: t.owner, name: (t.owner_name || 'Owner') + ' · Made the List', onRemove: null }]),
+          ...t.members.map(m => ({ key: m.user_id, name: (m.user_id === me ? 'You' : m.name || 'Someone'), onRemove: own ? () => NYCLists.removeMember(t.id, m.user_id) : null }))], hasPeople: !!t.members.length,
         friends: shareFriends(t), friendQ: s.tripFriendQ || '', onFriendQ: e => this.setState({ tripFriendQ: e.target.value }),
         close: () => this.setState({ tripShareOpen: false, confirmNewLink: false, tripFriendQ: '' }) };
       share.hasFriends = share.friends.all > 0; share.friendSearch = share.friends.all > 6;
@@ -675,17 +695,17 @@ Object.assign(Component.prototype, {
       editSheet = { photo: photoNow || null, canPhoto: perm.edit, photoBusy: !!s.tripPhotoBusy, initial: t.name.replace(/^the\s+/i, '')[0] || '★',
         onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(t.id, f, true); },
         removePhoto: () => this.setState({ tripEditPhoto: '' }),
-        name: s.tripEditName || '', canRename: perm.own, ownerName: t.owner_name || 'The Owner', onName: e => this.setState({ tripEditName: e.target.value }),
+        name: s.tripEditName || '', canRename: perm.edit, ownerName: t.owner_name || 'The Owner', onName: e => this.setState({ tripEditName: e.target.value }),
         days, daysLabel: days ? days + (days === 1 ? ' Day' : ' Days') : 'No Days',
         less: () => this.setState({ tripEditDays: Math.max(0, days - 1) }), more: () => this.setState({ tripEditDays: Math.min(14, days + 1) }),
         dropNote: dropped ? dropped + (dropped === 1 ? ' Spot Moves' : ' Spots Move') + ' Back to “Not on a Day Yet”.' : '',
         start, onStart: e => this.setState({ tripEditStart: e.target.value }),
         range: start ? dayDate(start, 1) + (days > 1 ? ' – ' + last : '') : 'Optional — Adds Dates to Each Day.',
-        saveBg: (!perm.own || (s.tripEditName || '').trim()) ? C.orange : '#A9ADC2',
+        saveBg: (s.tripEditName || '').trim() ? C.orange : '#A9ADC2',
         save: () => {
           const nm = toTitle((s.tripEditName || '').trim());
-          if (perm.own && !nm) { this.toast('Give the List a Name First.'); return; }
-          if (perm.own && nm !== t.name) NYCLists.meta(t.id, { name: nm });
+          if (!nm) { this.toast('Give the List a Name First.'); return; }
+          if (nm !== t.name) NYCLists.meta(t.id, { name: nm });
           NYCLists.edit(t.id, x => ({ ...x, days, start: days ? start : x.start, ...(pendPhoto ? { photo: s.tripEditPhoto || '' } : {}), stops: x.stops.map(st => st.day > days ? { ...st, day: 0 } : st) }));
           this.setState({ tripEditOpen: false, tripEditPhoto: undefined }); this.toast('List Updated.');
         },

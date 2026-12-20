@@ -1215,7 +1215,7 @@ function ListsScreen(v) {
           <button onClick=${t.back} aria-label="Back to All Lists" style=${S(`width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${Ico(BACK, 18, 'currentColor', 2.6)}</button>
           <span style=${S('flex:1')}></span>
           <button onClick=${t.openStopMap} aria-label="Show the List on a Map" style=${S(`width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${Ico('M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14', 17, 'currentColor', 2.2)}</button>
-          <button onClick=${t.isOwner ? t.openShare : null} aria-label=${t.isOwner ? 'Share and Invite' : 'People on This List'} style=${S(`height:40px;flex:none;border-radius:999px;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;cursor:${t.isOwner ? 'pointer' : 'default'};color:#10183F;font-family:inherit;font-size:13px;font-weight:700`)}>${wPeople(t.avatars, '#10183F')}${t.isOwner && html`<span>Invite</span>`}</button>
+          <button onClick=${t.canEdit ? t.openShare : null} aria-label=${t.canEdit ? 'Share and Invite' : 'People on This List'} style=${S(`height:40px;flex:none;border-radius:999px;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;cursor:${t.canEdit ? 'pointer' : 'default'};color:#10183F;font-family:inherit;font-size:13px;font-weight:700`)}>${wPeople(t.avatars, '#10183F')}${t.canEdit && html`<span>Invite</span>`}</button>
         </div>
         <button onClick=${t.canEdit ? t.openEdit : null} aria-label=${t.canEdit ? 'Edit ' + t.name : t.name} style=${S(`position:absolute;left:16px;right:16px;bottom:16px;border:0;background:none;padding:0;text-align:left;color:#FFFFFF;font-family:inherit;cursor:${t.canEdit ? 'pointer' : 'default'};display:flex;flex-direction:column;gap:8px`)}>
           <span style=${S('align-self:flex-start;height:28px;padding:0 9px;border-radius:8px;background:#10183F;color:#FFC425;font-size:14px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center')}>${t.code}</span>
@@ -1241,6 +1241,7 @@ function ListsScreen(v) {
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
               <span style=${S(`font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:500;color:#4A5275')}>${sec.tag}</span></span>
               <span style=${S('display:flex;gap:10px;align-items:baseline;flex:none')}>
+                ${sec.canBest && html`<button onClick=${sec.onBest} aria-label=${'Put Day ' + sec.day + ' in the Fastest Order'} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#FF6B1A;display:flex;align-items:center;gap:3px`)}>${Ico('M13 2L4 14h7l-1 8 9-12h-7z', 11, 'currentColor', 2.4)}Best Order</button>`}
                 ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>Route</button>`}
                 <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${sec.count}</span>
               </span>
@@ -1336,14 +1337,14 @@ function TripSelCard(v) {
 function TripShareSheet(v) {
   const sh = v.tripShare;
   return Sheet('Share “' + sh.name + '”', sh.close, html`
-    <div style=${S('display:flex;flex-direction:column;gap:8px')}>
+    ${sh.own && html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('font-weight:800;font-size:13.5px')}>What Do They Get?</div>
       ${sh.opts.map((o, i) => html`
       <button key=${i} onClick=${o.onClick} style=${S(`display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:16px;border:2.5px solid ${o.border};background:${o.bg};color:${o.fg};cursor:pointer`)}>
         <span style=${S(`width:18px;height:18px;border-radius:50%;flex:none;border:2px solid ${o.on ? '#fff' : '#10183F'};background:${o.on ? '#FFC425' : '#fff'}`)}></span>
         <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:800;font-size:13.5px')}>${o.title}</span><span style=${S(`font-size:11px;font-weight:600;color:${o.subFg}`)}>${o.sub}</span></span>
       </button>`)}
-    </div>
+    </div>`}
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('font-weight:800;font-size:13.5px')}>Add Friends</div>
       ${sh.hasFriends ? html`
@@ -1376,15 +1377,15 @@ function TripShareSheet(v) {
       ${!I18N.zh && html`<div style=${S('font-size:11px;line-height:1.4;color:#4A5275')}>Anyone with the Link and an Account Can Join and See the List.</div>`}
       <button onClick=${sh.newLink} style=${S('align-self:flex-start;border:0;background:none;color:#E8242C;font-weight:700;font-size:11.5px;cursor:pointer;padding:2px 0')}>${sh.newLinkLabel}</button>
     </div>
-    ${v.sellFrom && SellCard(v, v.sellFrom(sh.id))}
+    ${sh.own && v.sellFrom && SellCard(v, v.sellFrom(sh.id))}
     ${sh.hasPeople && html`
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>
-      <div style=${S('font-weight:800;font-size:13.5px')}>Already Joined</div>
+      <div style=${S('font-weight:800;font-size:13.5px')}>${sh.own ? 'Already Joined' : 'On This List'}</div>
       <div style=${S('background:#fff;border-radius:20px;padding:4px 14px')}>
         ${sh.people.map((p, i) => html`
         <div key=${p.key} style=${S(`display:flex;align-items:center;gap:10px;padding:9px 0;${i ? 'border-top:1px solid rgba(16,24,63,.08)' : ''}`)}>
           <span style=${S('flex:1;font-weight:800;font-size:13px')}>${p.name}</span>
-          <button onClick=${p.onRemove} style=${S('height:30px;padding:0 12px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12px;cursor:pointer')}>Remove</button>
+          ${p.onRemove && html`<button onClick=${p.onRemove} style=${S('height:30px;padding:0 12px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12px;cursor:pointer')}>Remove</button>`}
         </div>`)}
       </div>
     </div>`}`, null, null, 22);

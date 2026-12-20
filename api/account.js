@@ -6,7 +6,7 @@
 //      notification, that you added spots: "Sonia added Lucali to Day 1". Uses only the caller's own sign-in:
 //      nyc_push_targets() (supabase/push.sql) hands back the other members' phones, and only for a list the caller is on.
 //   { action: 'notify', trip, added: [userId, …] } → tells friends the owner just added to a list: "Kotis added you to
-//      Sonia's Visit". nyc_push_targets_added() hands back only those people's phones, and only to the list's owner.
+//      Sonia's Visit". nyc_push_targets_added() hands back only those people's phones, and only to the owner or someone who can plan on the list.
 //
 // Vercel environment variables for notifications (from developer.apple.com → Keys → + → Apple Push Notifications service):
 //   APNS_KEY_ID        the key's 10-character Key ID
