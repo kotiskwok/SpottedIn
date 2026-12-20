@@ -140,6 +140,7 @@ const NYCSync = (() => {
   async function submit() {
     if (!sb) return;
     const s = app.state, email = (s.authEmail || '').trim(), password = s.authPass || '';
+    if (s.authMode === 'reset') return forgot(email);
     if (!email || !password) { set({ authMsg: 'Enter Your Email and Password.' }); return; }
     if (s.authMode === 'up' && password.length < 6) { set({ authMsg: 'Use at Least 6 Characters for Your Password.' }); return; }
     set({ authBusy: true, authMsg: '' });
@@ -154,6 +155,19 @@ const NYCSync = (() => {
         return;
       }
       set({ authBusy: false });
+    } catch (e) { set({ authBusy: false, authMsg: friendly(e && e.message) }); }
+  }
+
+  // Sign-in screen → Forgot Password?: emails a reset link to whoever is signed out. The link opens the web app
+  // (/app, since the site's root is the intro page), which signs them in and opens Your Account → Password
+  // (PASSWORD_RECOVERY above). Supabase says nothing about whether the email has an account, and neither do we.
+  async function forgot(email) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { set({ authMsg: 'Enter the Email You Signed Up With.' }); return; }
+    set({ authBusy: true, authMsg: '' });
+    try {
+      const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE() + '/app' });
+      if (r.error) { set({ authBusy: false, authMsg: /rate|seconds|too many/i.test(r.error.message || '') ? 'We Just Sent One. Wait a Minute, Then Try Again.' : friendly(r.error.message) }); return; }
+      set({ authBusy: false, authResetSent: true });
     } catch (e) { set({ authBusy: false, authMsg: friendly(e && e.message) }); }
   }
 
@@ -195,7 +209,7 @@ const NYCSync = (() => {
   // "Forgot it?" under Password: emails a link that signs you in and opens Your Account → Password.
   async function sendReset() {
     if (!sb || !user || !user.email) return { error: 'Sign In First.' };
-    try { const r = await sb.auth.resetPasswordForEmail(user.email, { redirectTo: SITE() + '/' }); return r.error ? { error: friendly(r.error.message) } : { ok: true }; }
+    try { const r = await sb.auth.resetPasswordForEmail(user.email, { redirectTo: SITE() + '/app' }); return r.error ? { error: friendly(r.error.message) } : { ok: true }; }
     catch (e) { return { error: friendly(e && e.message) }; }
   }
   const memberSince = () => user && user.created_at ? user.created_at : '';
