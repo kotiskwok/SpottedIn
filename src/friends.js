@@ -328,7 +328,19 @@ Object.assign(Component.prototype, {
           trip.homeMin = Math.max(1, Math.round(bo.min)); trip.homeMode = bo.mode === 'subway' ? 'transit' : bo.mode;
           trip.homeModeLabel = bo.mode === 'walk' ? 'Walk' : bo.mode === 'drive' ? 'Drive' : bo.mode === 'rail' ? 'Train' : CUR.id === 'nyc' ? 'Subway' : 'Transit'; } } catch (e) {}
         const goMine = mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, frSpotBack: false, tab: 'map', selId: mine.id }) : null;
-        prof.sheet = { ...os, ...trip, note: r.note || '', order: r.order || [], price: r.price ? PRICES[(r.price || 1) - 1] : '', station: st,
+        // Reviews from everyone who's been (shared by Google place, like your own spots). Mine if it's on my map.
+        const rv = {}; { const me = NYCSync.currentUser && NYCSync.currentUser(), rp = mine ? (mine.gid || !r.gid ? mine : { ...mine, gid: r.gid }) : { id: 'f:' + os.key, name: r.name, address: r.address || '', area: r.area || '', lat: r.lat, lng: r.lng, city: r.city, ...(r.gid ? { gid: r.gid } : {}) };
+          (this._revSpots = this._revSpots || {})[rp.id] = rp;
+          const rk = (s.reviews[rp.id] || {}).key, rl = rk && s.reviews[rk] ? s.reviews[rk].list : null;
+          const on = s.auth === 'signedIn' && !this._revOff && !(s.reviews[rp.id] || {}).none;
+          if (on && !rk && !(this._revQ && this._revQ[rp.id])) { (this._revQ = this._revQ || {})[rp.id] = 1; setTimeout(() => this.loadReviews(rp), 0); }
+          if (on && rl && (rl.length || mine)) { const n = rl.length, avg = n ? rl.reduce((a, x) => a + x.stars, 0) / n : 0, my = rl.find(x => me && x.user_id === me.id);
+            Object.assign(rv, { revShow: true, revN: n, revAvg: n ? (Math.round(avg * 10) / 10).toFixed(1) : '', revStars: Math.round(avg), revMine: !!my, revLabel: my ? 'Edit Your Review' : 'Write a Review',
+              revList: rl.map(x => ({ key: x.id, name: me && x.user_id === me.id ? 'You' : (x.name || 'Someone'), initial: (x.name || '?')[0].toUpperCase(), stars: x.stars, body: x.body, photo: x.photo, isMine: !!(me && x.user_id === me.id),
+                ago: new Date(x.updated_at || x.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: new Date(x.updated_at || x.created_at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }),
+                menuOpen: s.reviewMenu === x.id, onMenu: () => this.setState({ reviewMenu: s.reviewMenu === x.id ? null : x.id }), onReport: () => this.reportReview(x, rp), onBlock: () => this.blockReviewer(x, rp) })),
+              onWriteReview: mine ? () => this.openReview(rp) : null }); } }
+        prof.sheet = { ...os, ...trip, ...rv, note: r.note || '', order: r.order || [], price: r.price ? PRICES[(r.price || 1) - 1] : '', station: st,
           hasPrice: !!r.price, priceHint: r.price ? PRICE_HINT[r.price - 1].replace(' A Person', '/Person') : '', catFg: fgFor(os.col),
           srcBadge: r.url && src && r.source !== 'manual' ? 'Saved from ' + src.label : '',
           hours: oi ? oi.label : '', hoursCol: oi ? (oi.open ? (oi.soon ? '#FF6B1A' : C.green) : '#E8242C') : '', address: r.address || '',
