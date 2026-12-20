@@ -562,7 +562,7 @@ Object.assign(Component.prototype, {
         return { key: 'd' + sec.day, day: sec.day, chip: sec.day ? 'Day ' + sec.day : 'Not on a Day', title: sec.flat ? '' : dayName(d.start, sec.day), hasTitle: !sec.flat, col: dayCol(sec.day), rows, empty: !rows.length,
           count: rows.length ? rows.length + (rows.length === 1 ? ' Spot' : ' Spots') : '',
           canRemove: perm.edit && sec.day > 0 && sec.day === d.days, onRemove: () => this.removeDay(t.id, sec.day),
-          hasDirs: sec.day > 0 && pl.length > 1, onDirs: () => window.open('https://www.google.com/maps/dir/' + pl.slice(0, 10).map(p => encodeURIComponent(placeQ(p))).join('/'), '_blank') }; }) : [];
+          hasDirs: sec.day > 0 && pl.length > 1, onDirs: () => this.openMaps({ title: 'Open Day ' + sec.day + ' In', ...mapsDir('', pl.map(placeQ), 'transit') }) }; }) : [];
       const people = [{ name: ownerName, role: 'Made This List', isMe: t.owner === me, key: t.owner }, ...t.members.map(m => ({ name: m.user_id === me ? 'You' : (m.name || 'Someone'), role: perm.own ? (t.share_list ? 'Can Add & Sort' : 'Can See Your Map') : 'Invited', isMe: m.user_id === me, key: m.user_id,
         canRemove: perm.own, onRemove: () => NYCLists.removeMember(t.id, m.user_id) }))];
       const sm = s.sharedMaps[t.id];
@@ -609,7 +609,7 @@ Object.assign(Component.prototype, {
         bigLbl: oneDay ? (shownRows.length === 1 ? 'stop' : 'stops') + (oneDay.day ? ' · Day ' + oneDay.day : ' · Not on a Day') : (shownRows.length === 1 ? 'spot' : 'spots'),
         travel: travel ? fmtShort(travel).toUpperCase() + ' TRAVEL' : '', spotsTop: perm.list ? nSp + (nSp === 1 ? ' SPOT' : ' SPOTS') : 'VIEW ONLY', spotsBot: d.days ? d.days + (d.days === 1 ? ' DAY' : ' DAYS') : '',
         here: here.length ? (here.length === 1 ? here[0].split(' ')[0].toUpperCase() + ' IS HERE' : here.length + ' OTHERS HERE') : '', others, img: d.photo || null,
-        stopMap: !!s.tripStopMap && view === 'list', openStopMap: () => this.setTripStopMap(true), closeStopMap: () => this.setTripStopMap(false), routeLabel: routeSec ? (routeSec.day ? 'Route Day ' + routeSec.day : 'Route') : '',
+        stopMap: !!s.tripStopMap && view === 'list', openStopMap: () => this.setTripStopMap(true), closeStopMap: () => this.setTripStopMap(false), routeLabel: routeSec ? (routeSec.day ? 'Directions Day ' + routeSec.day : 'Directions') : '',
         sections: shown, dayChips, metaMono, avatars, routeDirs: routeSec ? routeSec.onDirs : null, empty: perm.list && !d.stops.length, dateVal: d.start || '', onDate: e => NYCLists.edit(t.id, x => ({ ...x, start: e.target.value || '' })), hasDays: !!d.days,
         addDay: () => this.addDay(t.id), dayBtn: d.days ? '+ Add Day ' + (d.days + 1) : '+ Sort into Days',
         openPick: day => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: typeof day === 'number' ? day : 0 }), openAddNew: day => this.setState({ addOpen: true, addMode: 'link', addTarget: t.id, addTargetDay: typeof day === 'number' ? day : 0, placing: false, form: blank(), selId: null, routeFor: null, tripSel: null, lookQ: '', lookResults: [], lookMsg: '', aiMsg: '', aiPlaces: [], aiFor: '', sugg: [], suggBusy: false, suggPicked: '', suggNone: '', webBusy: false, webMsg: '', webFor: '' }),
@@ -632,7 +632,7 @@ Object.assign(Component.prototype, {
         const saved = mine || this.onMyMap(p);
         tsel = { name: p.name, catName: c.name, catBg: c.color, catFg: fgFor(c.color), area: p.area, note: p.note, hasNote: !!p.note, hasPrice: !!p.price, price: PRICES[(p.price || 1) - 1],
           by: st ? (st.by === me ? 'You Added This' : 'Added by ' + (st.byName || 'A Friend')) : 'On ' + (t.owner_name || 'Their') + '’s Map',
-          hasUrl: !!p.url, srcBg: src.bg, openLabel: 'Open ' + src.label, openSource: () => window.open(p.url, '_blank'), openDirs: () => window.open(gSearch(p), '_blank'),
+          hasUrl: !!p.url, srcBg: src.bg, openLabel: 'Open ' + src.label, openSource: () => window.open(p.url, '_blank'), openDirs: () => this.openMaps({ title: 'Open ' + p.name + ' In', ...mapsPlace(p) }),
           saveLabel: saved ? 'On Your Map ✓' : 'Save to My Map', saveBg: saved ? C.green : '#fff', saveFg: saved ? '#fff' : C.green, onSave: () => { if (!saved) this.saveToMyMap(p, cats); },
           isStop: !!st, canRemove: !!st && perm.edit, delLabel: s.confirmStopDel ? 'Tap Again to Remove' : 'Remove from List',
           onRemove: () => { if (!s.confirmStopDel) return this.setState({ confirmStopDel: true }); this.removeStop(t.id, st.id); this.setState({ tripSel: null, confirmStopDel: false }); this.toast('Removed from the List.'); },

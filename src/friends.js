@@ -345,8 +345,8 @@ Object.assign(Component.prototype, {
           srcBadge: r.url && src && r.source !== 'manual' ? 'Saved from ' + src.label : '',
           hours: oi ? oi.label : '', hoursCol: oi ? (oi.open ? (oi.soon ? '#FF6B1A' : C.green) : '#E8242C') : '', address: r.address || '',
           phone: hrs && hrs.ph || '', tel: hrs && hrs.tel ? 'tel:' + hrs.tel : '',
-          getThere: mine ? () => { goMine(); setTimeout(() => this.openRouteFor(mine.id), 60); } : () => window.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(placeQ(r)), '_blank'),
-          source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(placeQ(r)), '_blank'),
+          getThere: mine ? () => { goMine(); setTimeout(() => this.openRouteFor(mine.id), 60); } : () => this.openMaps({ title: 'Get to ' + r.name + ' In', ...mapsDir('', [placeQ(r)]) }),
+          source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => this.openMaps({ title: 'Open ' + r.name + ' In', ...mapsPlace(r) }),
           viewMine: goMine,
           close: () => this.setState(s.frSpotBack ? { frProfSpot: null, frProfile: null, frSpotBack: false } : { frProfSpot: null }) }; }
       // Community bits for the profile options: their recent activity, spots you both have, their taste by
