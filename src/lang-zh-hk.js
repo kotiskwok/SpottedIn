@@ -384,3 +384,8 @@ I18N.add('zh-HK', { 'Dessert': '甜品', 'Clothing Shop': '服裝店', 'Art Exhi
   'Both': '個list同個地圖', 'Make Your Own Guides': '出自己既攻略', 'Share your favorite spots as a guide anyone can follow.': '將你最鍾意嘅景點變成一個指南/攻略',
   'Become A Creator': '成為一個Creator', 'Plan Only': '行程' });
 I18N.add('zh-HK', { 'Sign in or make an account, then you can apply.': '登入或者開個帳戶 就可以申請。' });
+// Add friends straight to a list (Share sheet).
+I18N.add('zh-HK', { 'Add Friends': '加朋友', 'Search Friends': '搵朋友', 'Added': '加咗', 'No Friends Match That.': '冇朋友啱呢個名。',
+  'Once You Have Friends on Spotted In, You Can Add Them Here in One Tap. Or Send the Invite Link Below.': '你喺 Spotted In 有朋友之後，㩒一下就可以喺度加佢哋。或者send下面條邀請link。',
+  'Couldn’t Add Them. Check Your Connection?': '加唔到佢哋。試下check下個網絡？', 'Adding Friends Isn’t Ready Yet. Use the Invite Link for Now.': '暫時未加到朋友。而家用住邀請link先啦。' });
+I18N.pattern('zh-HK', /^Added to “(.+)”\.$/i, m => `加咗入「${m[1]}」。`);

@@ -126,3 +126,25 @@ revoke execute on function public.nyc_shared_map(uuid) from public, anon;
 grant execute on function public.nyc_join_trip(text, text) to authenticated;
 grant execute on function public.nyc_shared_map(uuid) to authenticated;
 grant execute on function public.nyc_trip_preview(text) to anon, authenticated;
+
+-- Add a friend to your list straight away, without sending them the invite link.
+-- Only the list's owner can, and only for someone they're already friends with (nyc_friends, supabase/friends.sql).
+-- Returns the name shown for them on the list (their friend-profile name, else @username, else 'Friend').
+create or replace function public.nyc_add_trip_member(t uuid, friend uuid) returns text
+  language plpgsql security definer set search_path = '' as $$
+declare nm text;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not exists (select 1 from public.nyc_trips x where x.id = t and x.owner = auth.uid()) then raise exception 'Not your list'; end if;
+  if friend = auth.uid() then return null; end if;
+  if not exists (select 1 from public.nyc_friends f where f.user_id = auth.uid() and f.friend_id = friend) then raise exception 'Not friends'; end if;
+  select coalesce(nullif(trim(p.name), ''), '@' || nullif(p.username, ''), 'Friend') into nm from public.nyc_friend_profiles p where p.owner = friend;
+  nm := coalesce(nm, 'Friend');
+  insert into public.nyc_trip_members (trip_id, user_id, name, email)
+  values (t, friend, nm, '')
+  on conflict (trip_id, user_id) do nothing;
+  return nm;
+end $$;
+
+revoke execute on function public.nyc_add_trip_member(uuid, uuid) from public, anon;
+grant execute on function public.nyc_add_trip_member(uuid, uuid) to authenticated;
