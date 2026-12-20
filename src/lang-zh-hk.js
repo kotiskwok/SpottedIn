@@ -394,3 +394,5 @@ I18N.add('zh-HK', { 'Add Friends': '加朋友', 'Search Friends': '搵朋友', '
   'Once You Have Friends on Spotted In, You Can Add Them Here in One Tap. Or Send the Invite Link Below.': '你喺 Spotted In 有朋友之後，㩒一下就可以喺度加佢哋。或者send下面條邀請link。',
   'Couldn’t Add Them. Check Your Connection?': '加唔到佢哋。試下check下個網絡？', 'Adding Friends Isn’t Ready Yet. Use the Invite Link for Now.': '暫時未加到朋友。而家用住邀請link先啦。' });
 I18N.pattern('zh-HK', /^Added to “(.+)”\.$/i, m => `加咗入「${m[1]}」。`);
+// Open a spot a friend saved (feed, circles, Saved by Your Friends).
+I18N.add('zh-HK', { 'About This Spot': '關於呢個地方', 'See the Post': '睇原本個post', 'Website': '網站', 'Unsave': '唔儲', 'Removed from Your Map.': '已經喺你個地圖刪走。' });
