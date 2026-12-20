@@ -159,7 +159,7 @@ const NYCLists = (() => {
     finally { busy[id] = false; persist(); if (again[id]) { again[id] = false; schedule(id, 300); } }
   }
 
-  // Owner-only fields: name, share_list, share_map, invite_code.
+  // Settings fields: name and invite_code (owner and list members, supabase/list-settings.sql); share_list, share_map (owner only).
   async function meta(id, patch) {
     set({ trips: trips().map(t => t.id === id ? { ...t, ...patch } : t) }); persist();
     try { const { error } = await sb().from(T).update(patch).eq('id', id); if (error) throw error; return true; }
@@ -173,7 +173,7 @@ const NYCLists = (() => {
   }
   // Add a friend straight to your list (supabase/lists.sql: nyc_add_trip_member), then tell their phone.
   async function addMember(id, friend, name) {
-    const t = trips().find(x => x.id === id); if (!t || t.owner !== uid || t.members.some(m => m.user_id === friend)) return false;
+    const t = trips().find(x => x.id === id); if (!t || !(t.owner === uid || t.share_list) || t.owner === friend || t.members.some(m => m.user_id === friend)) return false;
     set({ trips: trips().map(x => x.id === id ? { ...x, members: [...x.members, { user_id: friend, name: name || 'Friend' }] } : x) }); persist();
     const { data, error } = await sb().rpc('nyc_add_trip_member', { t: id, friend });
     if (error) { app.toast(missing(error) ? 'Adding Friends Isn’t Ready Yet. Use the Invite Link for Now.' : 'Couldn’t Add Them. Check Your Connection?'); refresh(); return false; }
@@ -330,7 +330,7 @@ Object.assign(Component.prototype, {
     this.toast(home === CUR.id ? 'Saved to Your Map.' : 'Saved to Your ' + CITIES[home].name + ' map.');
   },
   openTrip(id) { const t = this.state.trips.find(x => x.id === id); const p = this.tripPerm(t);
-    this.setState({ tab: 'lists', tripId: id, tripStopMap: false, tripDay: 'all', tripView: p.list ? 'list' : 'map', tripSel: null, selId: null, routeFor: null, tripShareOpen: false, tripEditOpen: false, confirmTripDel: false });
+    this.setState({ tab: 'lists', tripId: id, tripStopMap: false, stopDrag: null, tripDay: 'all', tripView: p.list ? 'list' : 'map', tripSel: null, selId: null, routeFor: null, tripShareOpen: false, tripEditOpen: false, confirmTripDel: false });
     if (p.map) NYCLists.loadSharedMap(id); NYCLists.refresh(); },
   async createTrip() {
     const s = this.state, name = toTitle((s.newTripName || '').trim()); if (!name || s.newTripBusy) return;
@@ -420,6 +420,64 @@ Object.assign(Component.prototype, {
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
     this._wdT = setTimeout(() => { this._wd = { id, from: vis, over: vis, dy: 0 }; try { window.NYCNative ? NYCNative.tap('MEDIUM') : navigator.vibrate && navigator.vibrate(12); } catch (_) {} this.setState({ walletDrag: this._wd }); }, 380);
   },
+  // ---- Day lists: press and hold a spot, then drag it onto a day (or back to Spots to Sort), anywhere in that day. ----
+  // Rows carry data-stop and day groups data-day; state.stopDrag = {tid, id, dy, day, idx} while a spot is lifted.
+  stopDown(e, tid, id) {
+    if (e.button) return; const y0 = e.clientY, x0 = e.clientX, sc = e.currentTarget && e.currentTarget.closest('section');
+    clearTimeout(this._sdT); let raf = 0, cy = y0; const st0 = sc ? sc.scrollTop : 0;
+    const noScroll = ev => { if (this._sd) ev.preventDefault(); };
+    const done = () => { clearTimeout(this._sdT); cancelAnimationFrame(raf); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel); window.removeEventListener('touchmove', noScroll); };
+    const place = () => { if (!this._sd) return; const dy = cy - y0 + (sc ? sc.scrollTop - st0 : 0);
+      let g = null, best = 1e9;
+      document.querySelectorAll('[data-day]').forEach(x => { const r = x.getBoundingClientRect(), dd = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0; if (dd < best) { best = dd; g = x; } });
+      if (!g) return; const day = +g.dataset.day, rows = [...g.querySelectorAll('[data-stop]')].filter(x => x.dataset.stop !== id);
+      const idx = rows.filter(x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2 < cy; }).length;
+      if ((day !== this._sd.day || idx !== this._sd.idx) && window.NYCNative) NYCNative.tap();
+      this._sd = { ...this._sd, dy, day, idx }; this.setState({ stopDrag: this._sd }); };
+    // Near the top or bottom edge the list scrolls by itself, so any day is in reach.
+    const tick = () => { if (!this._sd || !sc) return; const r = sc.getBoundingClientRect(), top = r.top + 130, bot = r.bottom - 90;
+      const v = cy < top ? -Math.ceil((top - cy) / 6) : cy > bot ? Math.ceil((cy - bot) / 6) : 0;
+      if (v) { const b = sc.scrollTop; sc.scrollTop += v; if (sc.scrollTop !== b) place(); } raf = requestAnimationFrame(tick); };
+    const mv = ev => { cy = ev.clientY;
+      if (!this._sd) { if (Math.abs(ev.clientY - y0) > 8 || Math.abs(ev.clientX - x0) > 8) done(); return; }
+      place(); };
+    const up = () => { const sd = this._sd; done(); if (sd) { this._sd = null; this._sdJust = Date.now(); this.setState({ stopDrag: null }); this.dropStop(sd); } };
+    const cancel = () => { done(); if (this._sd) { this._sd = null; this.setState({ stopDrag: null }); } };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
+    window.addEventListener('touchmove', noScroll, { passive: false });
+    this._sdT = setTimeout(() => { const t = this.state.trips.find(x => x.id === tid), stp = t && t.data.stops.find(x => x.id === id); if (!stp) return done();
+      const n = t.data.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0), day = eff(stp);
+      this._sd = { tid, id, dy: 0, day, idx: t.data.stops.filter(x => eff(x) === day).findIndex(x => x.id === id) };
+      try { window.NYCNative ? NYCNative.tap('MEDIUM') : navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+      this.setState({ stopDrag: this._sd, tripSel: null }); raf = requestAnimationFrame(tick); }, 380);
+  },
+  // Best order for one day, like Today's: fastest total travel (transit, walking or driving estimates) from any first stop.
+  bestDayOrder(tid, day) {
+    const t = this.state.trips.find(x => x.id === tid); if (!t) return; const n = t.data.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0);
+    const stops = t.data.stops.filter(x => eff(x) === day); if (stops.length < 3) { this.toast('Add at Least 3 Spots to This Day First.'); return; }
+    const P = stops.map(st => { const p = this.stopPlace(st); return [p.lat, p.lng]; });
+    const M = P.map((a, i) => P.map((b, j) => i === j ? 0 : reach(a, b) ? bestOf(estimate(a, b), true).min : km(a, b) * 12));
+    const len = o => { let m = 0; for (let i = 1; i < o.length; i++) m += M[o[i - 1]][o[i]]; return m; };
+    const cur = stops.map((_, i) => i); let best = null;
+    cur.forEach(si => { const rem = cur.filter(i => i !== si); let order = [si];
+      while (rem.length) { const c = order[order.length - 1]; let bi = 0; rem.forEach((r, k) => { if (M[c][r] < M[c][rem[bi]]) bi = k; }); order.push(rem.splice(bi, 1)[0]); }
+      let imp = true; while (imp) { imp = false; for (let i = 0; i < order.length - 1; i++) for (let k = i + 1; k < order.length; k++) {
+        const nx = [...order.slice(0, i), ...order.slice(i, k + 1).reverse(), ...order.slice(k + 1)]; if (len(nx) < len(order) - 1e-9) { order = nx; imp = true; } } }
+      if (!best || len(order) < best.l) best = { o: order, l: len(order) }; });
+    const saved = Math.round(len(cur) - best.l);
+    if (saved < 1 || best.o.every((x, i) => x === i)) { this.toast('Day ' + day + ' Is Already in the Best Order.'); return; }
+    const ids = best.o.map(i => stops[i].id);
+    NYCLists.edit(tid, d => { const q = [...ids], by = {}; d.stops.forEach(y => { by[y.id] = y; }); if (q.some(id => !by[id])) return null;
+      return { ...d, stops: d.stops.map(x => eff(x) === day ? by[q.shift()] : x) }; });
+    this.toast('Day ' + day + ' Reordered for the Shortest Trip. Saves About ' + saved + ' Min.'); },
+  // Put a spot on a day (0 = Spots to Sort), before the idx-th other spot of that day.
+  dropStop(sd) { let moved = false;
+    NYCLists.edit(sd.tid, d => { const n = d.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0), st = d.stops.find(x => x.id === sd.id); if (!st) return null;
+      const rest = d.stops.filter(x => x.id !== sd.id), same = rest.filter(x => eff(x) === sd.day);
+      const at = sd.idx < same.length ? rest.indexOf(same[sd.idx]) : same.length ? rest.indexOf(same[same.length - 1]) + 1 : rest.length;
+      moved = eff(st) !== sd.day; return { ...d, stops: [...rest.slice(0, at), { ...st, day: sd.day }, ...rest.slice(at)] }; });
+    if (moved) this.toast(sd.day ? 'Moved to Day ' + sd.day + '.' : 'Moved to Spots to Sort.'); },
   walletDrop(wd) {
     const front = this._walletIds || [], vis = [...front].reverse(), [m] = vis.splice(wd.from, 1); vis.splice(wd.over, 0, m);
     const sub = vis.reverse(), all = this._walletAll || front, pos = all.map((id, i) => front.includes(id) ? i : -1).filter(i => i >= 0), full = [...all];
@@ -448,7 +506,7 @@ Object.assign(Component.prototype, {
         name: tr.name, who: who(tr), meta: (pm.list ? n + (n === 1 ? ' Spot' : ' Spots') : 'View-Only Map') + (d ? ' · ' + d + (d === 1 ? ' Day' : ' Days') : '') + (firstDate ? ' · From ' + firstDate : ''),
         tags, img: tr.data.photo || null, initial: tr.name.replace(/^the\s+/i, '')[0] || '★', bg: own ? C.yellow : C.pink, fg: own ? C.navy : '#fff', onClick: () => this.openTrip(tr.id),
         code: listCode(tr.name), bars: barcode(tr.id), solid: w.solid,
-        qr: own && tr.invite_code ? this.inviteLink(tr) : null, openQr: e => { e.stopPropagation(); this.setState({ tripShareOpen: tr.id, confirmNewLink: false }); }, canPhoto: pm.edit, onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(tr.id, f); },
+        qr: pm.edit && tr.invite_code ? this.inviteLink(tr) : null, openQr: e => { e.stopPropagation(); this.setState({ tripShareOpen: tr.id, confirmNewLink: false }); }, canPhoto: pm.edit, onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(tr.id, f); },
         d1: dayDate(tr.data.start, 1), dN: d > 1 ? dayDate(tr.data.start, d) : '', travel: pm.list && n > 1 ? this.tripTravel(tr) : null,
         upcoming: !!tr.data.start && (!countdown(tr.data.start, d) || countdown(tr.data.start, d).top !== 'WENT'), shared: !own || tr.members.length > 0, _tr: tr }; });
 
@@ -478,6 +536,7 @@ Object.assign(Component.prototype, {
     let detail = null;
     if (t) {
       const cats = this.tripCatMap(t), view = this.tripViewEff(t), d = t.data, ownerName = t.owner === me ? 'You' : (t.owner_name || 'Owner');
+      const sdr = s.stopDrag && s.stopDrag.tid === t.id ? s.stopDrag : null;
       const sections = perm.list ? this.tripSections(t).map(sec => {
         const dayOpts = [{ v: 0, label: 'No Day' }, ...Array.from({ length: d.days || 0 }, (_, i) => ({ v: i + 1, label: 'Day ' + (i + 1) }))];
         const rows = sec.stops.map((st, i) => { const p = this.stopPlace(st), c = cats[p.cat] || { name: 'Spot', color: '#888' }, numbered = sec.flat || sec.day > 0;
@@ -495,12 +554,15 @@ Object.assign(Component.prototype, {
             canEdit: perm.edit, hasDays: !!(d.days), dayVal: String(sec.day), dayOpts, onDay: e => this.setStopDay(t.id, st.id, +e.target.value),
             up: e => { e.stopPropagation(); this.moveStop(t.id, st.id, -1); }, down: e => { e.stopPropagation(); this.moveStop(t.id, st.id, 1); },
             upOp: i === 0 ? .3 : 1, downOp: i === sec.stops.length - 1 ? .3 : 1,
-            onClick: () => { this.setState({ tripSel: { kind: 'stop', id: st.id }, confirmStopDel: false }); const m = this.maps && this.maps.trip; if (m) m.map.flyTo([p.lat, p.lng], 15, { duration: .6 }); } }; });
+            lifted: !!sdr && sdr.id === st.id, dragTf: sdr && sdr.id === st.id ? `translateY(${sdr.dy}px) scale(1.03)` : '',
+            dropBefore: !!sdr && sdr.day === sec.day && sdr.id !== st.id && sec.stops.filter(x => x.id !== sdr.id).indexOf(st) === sdr.idx,
+            onDown: perm.edit && d.days ? e => this.stopDown(e, t.id, st.id) : null,
+            onClick: () => { if (Date.now() - (this._sdJust || 0) < 450) return; this.setState({ tripSel: { kind: 'stop', id: st.id }, confirmStopDel: false }); const m = this.maps && this.maps.trip; if (m) m.map.flyTo([p.lat, p.lng], 15, { duration: .6 }); } }; });
         const pl = sec.stops.map(st => this.stopPlace(st));
         return { key: 'd' + sec.day, day: sec.day, chip: sec.day ? 'Day ' + sec.day : 'Not on a Day', title: sec.flat ? '' : dayName(d.start, sec.day), hasTitle: !sec.flat, col: dayCol(sec.day), rows, empty: !rows.length,
           count: rows.length ? rows.length + (rows.length === 1 ? ' Spot' : ' Spots') : '',
           canRemove: perm.edit && sec.day > 0 && sec.day === d.days, onRemove: () => this.removeDay(t.id, sec.day),
-          hasDirs: sec.day > 0 && pl.length > 1, onDirs: () => window.open('https://www.google.com/maps/dir/' + pl.slice(0, 10).map(p => encodeURIComponent(placeQ(p))).join('/'), '_blank') }; }) : [];
+          hasDirs: sec.day > 0 && pl.length > 1, onDirs: () => this.openMaps({ title: 'Open Day ' + sec.day + ' In', ...mapsDir('', pl.map(placeQ), 'transit') }) }; }) : [];
       const people = [{ name: ownerName, role: 'Made This List', isMe: t.owner === me, key: t.owner }, ...t.members.map(m => ({ name: m.user_id === me ? 'You' : (m.name || 'Someone'), role: perm.own ? (t.share_list ? 'Can Add & Sort' : 'Can See Your Map') : 'Invited', isMe: m.user_id === me, key: m.user_id,
         canRemove: perm.own, onRemove: () => NYCLists.removeMember(t.id, m.user_id) }))];
       const sm = s.sharedMaps[t.id];
@@ -521,15 +583,20 @@ Object.assign(Component.prototype, {
       dayChips.forEach(c => { const sec = sections.find(x => x.key === c.key); c.date = c.key === 'all' ? 'ALL' : sec && sec.day ? (dayTag(d.start, sec.day) || 'DAY ' + sec.day) : 'UNSET';
         c.short = c.key === 'all' ? 'All' : sec && sec.day ? 'Day ' + sec.day : String(sec ? sec.rows.length : 0).padStart(2, '0'); c.pink = !!sec && !sec.day; });
       // The day timeline: each day in order with its own add slot, then the spots that aren't on a day ("Whenever").
-      const timeline = [...sections].sort((x, y) => (x.day || 99) - (y.day || 99)).map(sec => {
+      // With days, the spots that aren't on a day yet ("Spots to Sort") come first: add everywhere you want to go, then sort them into days.
+      const poolSecs = d.days && perm.edit && !sections.some(x => !x.day) ? [{ key: 'd0', day: 0, rows: [], hasDirs: false }] : [];
+      const timeline = [...poolSecs, ...sections].sort((x, y) => d.days ? x.day - y.day : (x.day || 99) - (y.day || 99)).map(sec => {
         const tag = sec.day ? dayTag(d.start, sec.day) : '';
-        return { key: sec.key, day: sec.day, title: sec.day ? 'Day ' + sec.day : 'Whenever', tag: tag ? '· ' + tag.split(' ')[0][0] + tag.split(' ')[0].slice(1).toLowerCase() + ' ' + (tag.split(' ')[1] || '') : '',
+        return { key: sec.key, day: sec.day, title: sec.day ? 'Day ' + sec.day : d.days ? 'Spots to Sort' : 'Whenever', pool: !sec.day && !!d.days,
+          hint: !sec.day && d.days && perm.edit ? (sec.rows.length ? 'Press and Hold a Spot, Then Drag It onto a Day.' : 'Add Everywhere You Want to Go First, Then Sort Them into Days.') : '',
+          dropOn: !!sdr && sdr.day === sec.day, dropEnd: !!sdr && sdr.day === sec.day && sdr.idx >= sec.rows.filter(r => r.key !== sdr.id).length, dragging: !!sdr, tag: tag ? '· ' + tag.split(' ')[0][0] + tag.split(' ')[0].slice(1).toLowerCase() + ' ' + (tag.split(' ')[1] || '') : '',
           col: sec.day ? sec.col : '#7A809C', hollow: !sec.day, rows: sec.rows, n: sec.rows.length,
           count: sec.rows.length ? sec.rows.length + (sec.rows.length === 1 ? ' SPOT' : ' SPOTS') : 'EMPTY',
-          canAdd: perm.edit, addLabel: sec.day ? 'Add to Day ' + sec.day : d.days ? 'Add Spots for Whenever' : 'Add Spots',
+          canAdd: perm.edit, addLabel: sec.day ? 'Add to Day ' + sec.day : d.days ? 'Add Spots to Sort Later' : 'Add Spots',
           onAdd: () => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: sec.day || 0 }),
-          hasDirs: sec.hasDirs, onDirs: sec.onDirs }; });
-      detail = { name: t.name, isOwner: perm.own, timeline, code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
+          hasDirs: sec.hasDirs, onDirs: sec.onDirs, canBest: perm.edit && sec.day > 0 && sec.rows.length > 2, onBest: () => this.bestDayOrder(t.id, sec.day) }; });
+      detail = { name: t.name, isOwner: perm.own, timeline,
+        code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
         coverMeta: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' Spot' : ' Spots') : 'View Only', perm.own ? '' : 'From ' + (t.owner_name || 'A Friend')].filter(Boolean), addDayLabel: d.days ? 'Add Day ' + (d.days + 1) : 'Sort into Days',
         nameA: t.name.split(/\s+/)[0], nameB: t.name.split(/\s+/).slice(1).join(' '),
         rangeLine: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' SPOT' : ' SPOTS') : 'VIEW ONLY'].filter(Boolean).join(' · ').toUpperCase(), canEdit: perm.edit, showList: view === 'list', showMap: view === 'map',
@@ -542,12 +609,12 @@ Object.assign(Component.prototype, {
         bigLbl: oneDay ? (shownRows.length === 1 ? 'stop' : 'stops') + (oneDay.day ? ' · Day ' + oneDay.day : ' · Not on a Day') : (shownRows.length === 1 ? 'spot' : 'spots'),
         travel: travel ? fmtShort(travel).toUpperCase() + ' TRAVEL' : '', spotsTop: perm.list ? nSp + (nSp === 1 ? ' SPOT' : ' SPOTS') : 'VIEW ONLY', spotsBot: d.days ? d.days + (d.days === 1 ? ' DAY' : ' DAYS') : '',
         here: here.length ? (here.length === 1 ? here[0].split(' ')[0].toUpperCase() + ' IS HERE' : here.length + ' OTHERS HERE') : '', others, img: d.photo || null,
-        stopMap: !!s.tripStopMap && view === 'list', openStopMap: () => this.setTripStopMap(true), closeStopMap: () => this.setTripStopMap(false), routeLabel: routeSec ? (routeSec.day ? 'Route Day ' + routeSec.day : 'Route') : '',
+        stopMap: !!s.tripStopMap && view === 'list', openStopMap: () => this.setTripStopMap(true), closeStopMap: () => this.setTripStopMap(false), routeLabel: routeSec ? (routeSec.day ? 'Directions Day ' + routeSec.day : 'Directions') : '',
         sections: shown, dayChips, metaMono, avatars, routeDirs: routeSec ? routeSec.onDirs : null, empty: perm.list && !d.stops.length, dateVal: d.start || '', onDate: e => NYCLists.edit(t.id, x => ({ ...x, start: e.target.value || '' })), hasDays: !!d.days,
         addDay: () => this.addDay(t.id), dayBtn: d.days ? '+ Add Day ' + (d.days + 1) : '+ Sort into Days',
         openPick: day => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: typeof day === 'number' ? day : 0 }), openAddNew: day => this.setState({ addOpen: true, addMode: 'link', addTarget: t.id, addTargetDay: typeof day === 'number' ? day : 0, placing: false, form: blank(), selId: null, routeFor: null, tripSel: null, lookQ: '', lookResults: [], lookMsg: '', aiMsg: '', aiPlaces: [], aiFor: '', sugg: [], suggBusy: false, suggPicked: '', suggNone: '', webBusy: false, webMsg: '', webFor: '' }),
         openEdit: () => this.setState({ tripEditOpen: true, tripEditPhoto: undefined, tripEditName: t.name, tripEditDays: d.days || 0, tripEditStart: d.start || '', tripSel: null }),
-        people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false }),
+        people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false, stopDrag: null }),
         delLabel: perm.own ? (s.confirmTripDel ? 'Tap Again to Delete This List' : 'Delete List') : (s.confirmTripDel ? 'Tap Again to Leave' : 'Leave This List'),
         onDel: () => { if (!s.confirmTripDel) return this.setState({ confirmTripDel: true }); this.setState({ confirmTripDel: false }); perm.own ? NYCLists.remove(t.id) : NYCLists.leave(t.id); },
         syncNote: ({ saving: 'Saving…', offline: 'Offline. Saves When You’re Back Online.' })[s.tripsSync] || '' };
@@ -565,7 +632,7 @@ Object.assign(Component.prototype, {
         const saved = mine || this.onMyMap(p);
         tsel = { name: p.name, catName: c.name, catBg: c.color, catFg: fgFor(c.color), area: p.area, note: p.note, hasNote: !!p.note, hasPrice: !!p.price, price: PRICES[(p.price || 1) - 1],
           by: st ? (st.by === me ? 'You Added This' : 'Added by ' + (st.byName || 'A Friend')) : 'On ' + (t.owner_name || 'Their') + '’s Map',
-          hasUrl: !!p.url, srcBg: src.bg, openLabel: 'Open ' + src.label, openSource: () => window.open(p.url, '_blank'), openDirs: () => window.open(gSearch(p), '_blank'),
+          hasUrl: !!p.url, srcBg: src.bg, openLabel: 'Open ' + src.label, openSource: () => window.open(p.url, '_blank'), openDirs: () => this.openMaps({ title: 'Open ' + p.name + ' In', ...mapsPlace(p) }),
           saveLabel: saved ? 'On Your Map ✓' : 'Save to My Map', saveBg: saved ? C.green : '#fff', saveFg: saved ? '#fff' : C.green, onSave: () => { if (!saved) this.saveToMyMap(p, cats); },
           isStop: !!st, canRemove: !!st && perm.edit, delLabel: s.confirmStopDel ? 'Tap Again to Remove' : 'Remove from List',
           onRemove: () => { if (!s.confirmStopDel) return this.setState({ confirmStopDel: true }); this.removeStop(t.id, st.id); this.setState({ tripSel: null, confirmStopDel: false }); this.toast('Removed from the List.'); },
@@ -574,7 +641,7 @@ Object.assign(Component.prototype, {
             NYCLists.edit(t.id, x => { const c2 = cats[p.cat]; return c2 && !x.cats.some(y => y.id === c2.id) ? { ...x, cats: [...x.cats, { ...c2, emoji: emo(c2) }] } : null; }); this.toast('Added to “' + t.name + '”.'); },
           close: () => this.setState({ tripSel: null, confirmStopDel: false, stopNoteDraft: null }) };
         if (st && perm.edit) { const nd = t.data.days || 0, cur = st.day >= 1 && st.day <= nd ? st.day : 0;
-          tsel.dayChips = nd ? [...Array.from({ length: nd }, (_, i) => i + 1), 0].map(k => ({ key: k, label: k ? 'Day ' + k : 'Whenever', on: k === cur, col: k ? dayCol(k) : '#7A809C', onClick: () => k !== cur && this.setStopDay(t.id, st.id, k) })) : [];
+          tsel.dayChips = nd ? [...Array.from({ length: nd }, (_, i) => i + 1), 0].map(k => ({ key: k, label: k ? 'Day ' + k : 'To Sort', on: k === cur, col: k ? dayCol(k) : '#7A809C', onClick: () => k !== cur && this.setStopDay(t.id, st.id, k) })) : [];
           tsel.moveUp = () => this.moveStop(t.id, st.id, -1); tsel.moveDown = () => this.moveStop(t.id, st.id, 1); tsel.canMove = true; }
         if (st) { const ty = this.stopTally(t, st.id), mineN = ty.notes.find(x => x.u === me), draft = s.stopNoteDraft && s.stopNoteDraft.id === st.id ? s.stopNoteDraft.t : null;
           const names = new Map([[t.owner, t.owner_name || 'Owner'], ...t.members.map(m => [m.user_id, m.name || 'Someone'])]);
@@ -592,25 +659,26 @@ Object.assign(Component.prototype, {
     // Friends you can add straight to a list (no link needed): everyone you're friends with, people already on it marked Added.
     const shareFriends = t => { const fr = ((s.frState && s.frState.friends) || []).filter(f => f && f.id && f.id !== me), q = (s.tripFriendQ || '').trim().toLowerCase();
       const first = n => String(n || '').trim().split(/\s+/)[0];
-      const rows = fr.map(f => { const name = f.name ? first(f.name) : f.username ? '@' + f.username : 'Friend', on = t.members.some(m => m.user_id === f.id);
+      const rows = fr.map(f => { const name = f.name ? first(f.name) : f.username ? '@' + f.username : 'Friend', on = f.id === t.owner || t.members.some(m => m.user_id === f.id);
         return { key: f.id, name, handle: f.username ? '@' + f.username : '', on, initial: ((f.name || f.username || '?').trim()[0] || '?').toUpperCase(),
           bg: typeof frCol === 'function' ? frCol(f.id) : C.blue, src: window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(f.id, 0) : null,
           add: on ? null : () => NYCLists.addMember(t.id, f.id, name).then(ok => ok && this.toast('Added to “' + t.name + '”.')) }; })
         .filter(r => !q || r.name.toLowerCase().includes(q) || r.handle.toLowerCase().includes(q) || String((fr.find(f => f.id === r.key) || {}).name || '').toLowerCase().includes(q))
         .sort((a, b) => (a.on - b.on) || a.name.replace(/^@/, '').localeCompare(b.name.replace(/^@/, '')));
       rows.all = fr.length; return rows; };
-    // Share sheet (owner).
+    // Share sheet: the owner and everyone who can edit the list. Only the owner picks what people get (it's their map) and removes people.
     // Opened from inside a list (true) or from the QR code on a wallet pass (that list's id).
     let share = null; const shT = s.tripShareOpen === true ? t : s.tripShareOpen ? s.trips.find(x => x.id === s.tripShareOpen) : null;
-    if (shT && this.tripPerm(shT).own) { const t = shT;
+    if (shT && this.tripPerm(shT).edit) { const t = shT, own = this.tripPerm(shT).own;
       const mode = t.share_list && t.share_map ? 'both' : t.share_map ? 'map' : 'list';
       const opt = (m, title, sub) => ({ title, sub, on: mode === m, bg: mode === m ? C.blue : '#fff', fg: mode === m ? '#fff' : C.navy, subFg: mode === m ? '#DDE3FF' : '#4A5275', border: mode === m ? C.blue : 'rgba(16,24,63,.12)', onClick: () => this.setShare(t, m) });
-      share = { name: t.name, id: t.id,
-        opts: [opt('list', 'Just This List', 'They Can Add, Sort and Remove Spots on It'), opt('map', 'Just My Map', 'They Can Look Around All Your Saved Spots — View Only'), opt('both', 'Both', 'The List to Plan Together, Plus a Look at Your Map')],
+      share = { name: t.name, id: t.id, own, ownerName: own ? '' : (t.owner_name || 'The Owner'),
+        opts: !own ? [] : [opt('list', 'Just This List', 'They Can Add, Sort and Remove Spots on It'), opt('map', 'Just My Map', 'They Can Look Around All Your Saved Spots — View Only'), opt('both', 'Both', 'The List to Plan Together, Plus a Look at Your Map')],
         link: this.inviteLink(t), share: () => this.shareInvite(t), copy: () => this.copyInvite(t), canNativeShare: !!navigator.share,
         newLink: () => { if (!s.confirmNewLink) return this.setState({ confirmNewLink: true }); this.setState({ confirmNewLink: false }); NYCLists.newCode(t.id).then(ok => ok && this.toast('New Link Made. The Old One Stopped Working.')); },
         newLinkLabel: s.confirmNewLink ? 'Tap Again. The Old Link Will Stop Working.' : 'Make a New Link',
-        people: t.members.map(m => ({ key: m.user_id, name: m.name || 'Someone', onRemove: () => NYCLists.removeMember(t.id, m.user_id) })), hasPeople: !!t.members.length,
+        people: [...(own ? [] : [{ key: t.owner, name: (t.owner_name || 'Owner') + ' · Made the List', onRemove: null }]),
+          ...t.members.map(m => ({ key: m.user_id, name: (m.user_id === me ? 'You' : m.name || 'Someone'), onRemove: own ? () => NYCLists.removeMember(t.id, m.user_id) : null }))], hasPeople: !!t.members.length,
         friends: shareFriends(t), friendQ: s.tripFriendQ || '', onFriendQ: e => this.setState({ tripFriendQ: e.target.value }),
         close: () => this.setState({ tripShareOpen: false, confirmNewLink: false, tripFriendQ: '' }) };
       share.hasFriends = share.friends.all > 0; share.friendSearch = share.friends.all > 6;
@@ -627,17 +695,17 @@ Object.assign(Component.prototype, {
       editSheet = { photo: photoNow || null, canPhoto: perm.edit, photoBusy: !!s.tripPhotoBusy, initial: t.name.replace(/^the\s+/i, '')[0] || '★',
         onPhoto: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; this.pickTripPhoto(t.id, f, true); },
         removePhoto: () => this.setState({ tripEditPhoto: '' }),
-        name: s.tripEditName || '', canRename: perm.own, ownerName: t.owner_name || 'The Owner', onName: e => this.setState({ tripEditName: e.target.value }),
+        name: s.tripEditName || '', canRename: perm.edit, ownerName: t.owner_name || 'The Owner', onName: e => this.setState({ tripEditName: e.target.value }),
         days, daysLabel: days ? days + (days === 1 ? ' Day' : ' Days') : 'No Days',
         less: () => this.setState({ tripEditDays: Math.max(0, days - 1) }), more: () => this.setState({ tripEditDays: Math.min(14, days + 1) }),
         dropNote: dropped ? dropped + (dropped === 1 ? ' Spot Moves' : ' Spots Move') + ' Back to “Not on a Day Yet”.' : '',
         start, onStart: e => this.setState({ tripEditStart: e.target.value }),
         range: start ? dayDate(start, 1) + (days > 1 ? ' – ' + last : '') : 'Optional — Adds Dates to Each Day.',
-        saveBg: (!perm.own || (s.tripEditName || '').trim()) ? C.orange : '#A9ADC2',
+        saveBg: (s.tripEditName || '').trim() ? C.orange : '#A9ADC2',
         save: () => {
           const nm = toTitle((s.tripEditName || '').trim());
-          if (perm.own && !nm) { this.toast('Give the List a Name First.'); return; }
-          if (perm.own && nm !== t.name) NYCLists.meta(t.id, { name: nm });
+          if (!nm) { this.toast('Give the List a Name First.'); return; }
+          if (nm !== t.name) NYCLists.meta(t.id, { name: nm });
           NYCLists.edit(t.id, x => ({ ...x, days, start: days ? start : x.start, ...(pendPhoto ? { photo: s.tripEditPhoto || '' } : {}), stops: x.stops.map(st => st.day > days ? { ...st, day: 0 } : st) }));
           this.setState({ tripEditOpen: false, tripEditPhoto: undefined }); this.toast('List Updated.');
         },

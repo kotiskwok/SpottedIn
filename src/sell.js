@@ -125,7 +125,7 @@ Object.assign(Component.prototype, {
     if (b) { const cats = {}; (b.cats || []).forEach(c => cats[c.id] = c);
       const rows = (b.spots || []).map(p => { const c = cats[p.cat] || { name: 'Spot', color: '#888', emoji: '📍' }, have = this.onMyMap(p);
         return { key: p.id || p.name, name: p.name, sub: [c.name, p.area].filter(Boolean).join(' · '), dish: (p.order || [])[0] || p.note || '', catBg: c.color, emoji: emo(c), have,
-          add: () => { if (!have) this.saveToMyMap(p, cats); }, dirs: () => window.open(gSearch(p), '_blank') }; });
+          add: () => { if (!have) this.saveToMyMap(p, cats); }, dirs: () => this.openMaps({ title: 'Open ' + p.name + ' In', ...mapsPlace(p) }) }; });
       const left = (b.spots || []).filter(p => !this.onMyMap(p));
       boughtSheet = { title: b.title, by: b.owner_name || 'A creator', pitch: b.pitch || '', rows, leftN: left.length,
         addAll: () => { left.forEach(p => this.saveToMyMap(p, cats)); }, page: () => window.open(SITE() + '/l/' + b.slug, '_blank'),

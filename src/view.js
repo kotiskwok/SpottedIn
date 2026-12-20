@@ -637,7 +637,7 @@ function PlanScreen(v) {
     </div>
     ${v.planHas && html`
     <div style=${S(`position:absolute;left:14px;right:14px;bottom:${B(28)};z-index:700;display:flex`)}>
-      <button onClick=${v.startRoute} disabled=${v.planStopsN < 2 && v.planFromFirst} style=${S(`flex:1;height:56px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;box-shadow:0 12px 28px rgba(16,24,63,.3);display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 22px;font-size:16px;font-weight:600;cursor:pointer;opacity:${v.planStopsN < 2 && v.planFromFirst ? .5 : 1}`)}>Start Route in Google Maps
+      <button onClick=${v.startRoute} disabled=${v.planStopsN < 2 && v.planFromFirst} style=${S(`flex:1;height:56px;border-radius:999px;border:0;background:#10183F;color:#FFFFFF;box-shadow:0 12px 28px rgba(16,24,63,.3);display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 22px;font-size:16px;font-weight:600;cursor:pointer;opacity:${v.planStopsN < 2 && v.planFromFirst ? .5 : 1}`)}>Start Route in Maps
         <span style=${S('width:42px;height:42px;border-radius:50%;background:#FFC425;display:flex;align-items:center;justify-content:center')}>${Ico('M5 12h14M13 6l6 6-6 6', 19, '#10183F', 2.6)}</span></button>
     </div>`}
   </div>`;
@@ -1082,7 +1082,7 @@ function RouteSheet(v) {
         </div>
         <button onClick=${o.onGoogle} style=${S('height:40px;border-radius:12px;border:2px solid #1B3DB8;background:#fff;color:#1B3DB8;font-weight:800;font-size:13px;cursor:pointer')}>${o.gLabel}</button>
       </div>`)}
-      <div style=${S('font-size:11px;color:#6A7090;text-align:center')}>Estimates from Distance and Nearby Lines. Google Maps Has Live Times.</div>
+      <div style=${S('font-size:11px;color:#6A7090;text-align:center')}>Estimates from Distance and Nearby Lines. Apple Maps and Google Maps Have Live Times.</div>
     </div>
   </div>`;
 }
@@ -1240,7 +1240,7 @@ function ListsScreen(v) {
           <button onClick=${t.back} aria-label="Back to All Lists" style=${S(`width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${Ico(BACK, 18, 'currentColor', 2.6)}</button>
           <span style=${S('flex:1')}></span>
           <button onClick=${t.openStopMap} aria-label="Show the List on a Map" style=${S(`width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)`)}>${Ico('M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14', 17, 'currentColor', 2.2)}</button>
-          <button onClick=${t.isOwner ? t.openShare : null} aria-label=${t.isOwner ? 'Share and Invite' : 'People on This List'} style=${S(`height:40px;flex:none;border-radius:999px;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;cursor:${t.isOwner ? 'pointer' : 'default'};color:#10183F;font-family:inherit;font-size:13px;font-weight:700`)}>${wPeople(t.avatars, '#10183F')}${t.isOwner && html`<span>Invite</span>`}</button>
+          <button onClick=${t.canEdit ? t.openShare : null} aria-label=${t.canEdit ? 'Share and Invite' : 'People on This List'} style=${S(`height:40px;flex:none;border-radius:999px;border:0;background:rgba(255,255,255,.9);display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;cursor:${t.canEdit ? 'pointer' : 'default'};color:#10183F;font-family:inherit;font-size:13px;font-weight:700`)}>${wPeople(t.avatars, '#10183F')}${t.canEdit && html`<span>Invite</span>`}</button>
         </div>
         <button onClick=${t.canEdit ? t.openEdit : null} aria-label=${t.canEdit ? 'Edit ' + t.name : t.name} style=${S(`position:absolute;left:16px;right:16px;bottom:16px;border:0;background:none;padding:0;text-align:left;color:#FFFFFF;font-family:inherit;cursor:${t.canEdit ? 'pointer' : 'default'};display:flex;flex-direction:column;gap:8px`)}>
           <span style=${S('align-self:flex-start;height:28px;padding:0 9px;border-radius:8px;background:#10183F;color:#FFC425;font-size:14px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center')}>${t.code}</span>
@@ -1262,18 +1262,21 @@ function ListsScreen(v) {
             <span style=${S(`width:14px;height:14px;flex:none;margin-top:3px;border-radius:50%;box-sizing:border-box;${sec.hollow ? 'border:2px solid #8A8FA8' : 'background:#FFFFFF;border:3px solid #1B3DB8'}`)}></span>
             ${(si < t.timeline.length - 1 || t.canEdit) && html`<span style=${S('flex:1;width:3px;margin-top:6px;border-radius:2px;background:#1B3DB8')}></span>`}
           </div>
-          <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:22px')}>
+          <div data-day=${sec.day} style=${S(`flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:22px;border-radius:22px;transition:background .15s,box-shadow .15s;${sec.dropOn ? 'background:rgba(27,61,184,.07);box-shadow:0 0 0 8px rgba(27,61,184,.07)' : ''}`)}>
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
               <span style=${S(`font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:500;color:#4A5275')}>${sec.tag}</span></span>
               <span style=${S('display:flex;gap:10px;align-items:baseline;flex:none')}>
-                ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>Route</button>`}
+                ${sec.canBest && html`<button onClick=${sec.onBest} aria-label=${'Shortest Route for Day ' + sec.day} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#FF6B1A;display:flex;align-items:center;gap:3px`)}>${Ico('M13 2L4 14h7l-1 8 9-12h-7z', 11, 'currentColor', 2.4)}Shortest Route</button>`}
+                ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>Directions</button>`}
                 <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${sec.count}</span>
               </span>
             </div>
+            ${sec.hint && html`<span style=${S('margin-top:-4px;font-size:12.5px;font-weight:600;line-height:1.35;color:#4A5275')}>${sec.hint}</span>`}
             ${sec.rows.map(r => html`
-            <div key=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
+            <div key=${r.key} data-stop=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
+              ${r.dropBefore && html`<span aria-hidden="true" style=${S('height:4px;border-radius:2px;background:#1B3DB8;box-shadow:0 0 0 3px rgba(27,61,184,.15)')}></span>`}
               ${r.leg && html`<span style=${S(`display:flex;align-items:center;gap:5px;padding-left:14px;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:${r.leg.walk ? '#1F9D6B' : '#4A5275'}`)}>${Ico(DOWN_D, 12)}${r.leg.min} Min${r.leg.walk ? ' Walk' : ''}${r.leg.bullets.map((b, i) => html`<span key=${i} style=${S(`width:16px;height:16px;border-radius:50%;background:${b.bg};color:${b.fg};font-family:inherit;font-size:9px;display:inline-flex;align-items:center;justify-content:center`)}>${b.t}</span>`)}</span>`}
-              <button onClick=${r.onClick} style=${S(`${ROW};border-radius:18px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer;width:100%;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F' : ''}`)}>
+              <button onClick=${r.onClick} onPointerDown=${r.onDown} onContextMenu=${r.onDown ? e => e.preventDefault() : null} style=${S(`${ROW};border-radius:18px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:${r.lifted ? 'grabbing' : 'pointer'};width:100%;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F;' : ''}${r.lifted ? `position:relative;z-index:60;pointer-events:none;transform:${r.dragTf};box-shadow:0 18px 40px rgba(16,24,63,.28);opacity:.96` : 'transition:transform .2s'}`)}>
                 <span style=${S(`position:relative;overflow:hidden;width:40px;height:40px;flex:none;border-radius:50%;background:${r.badge};color:${r.badgeFg};font-size:17px;font-weight:700;box-shadow:0 0 0 3px #FFFFFF;display:flex;align-items:center;justify-content:center`)}>${r.num || CatIcon(r.catEmoji, 18, r.badgeFg)}${Photo(r.img)}</span>
                 <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
                   <span style=${S('font-size:15.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span>
@@ -1282,6 +1285,7 @@ function ListsScreen(v) {
                 ${(r.yesN > 0 || r.noN > 0 || r.notesN > 0) && html`<span style=${S(`flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;${MONO};font-size:10px;font-weight:700;letter-spacing:.6px`)}>${r.yesN > 0 && html`<span style=${S('color:#1F9D6B')}>${r.yesN} IN</span>`}${r.noN > 0 && html`<span style=${S('color:#E8242C')}>${r.noN} SKIP</span>`}${r.notesN > 0 && html`<span style=${S('color:#7A4FD6')}>${r.notesN} ${r.notesN === 1 ? 'Note' : 'Notes'}</span>`}</span>`}
               </button>
             </div>`)}
+            ${sec.dropEnd && html`<span aria-hidden="true" style=${S('height:4px;border-radius:2px;background:#1B3DB8;box-shadow:0 0 0 3px rgba(27,61,184,.15)')}></span>`}
             ${sec.canAdd && html`<button onClick=${sec.onAdd} style=${S('height:50px;width:100%;border-radius:20px;border:1.5px dashed rgba(16,24,63,.25);background:transparent;color:#4A5275;font-family:inherit;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer')}>${Ico('M12 5v14M5 12h14', 15, 'currentColor', 2.6)}${sec.addLabel}</button>`}
           </div>
         </div>`)}
@@ -1348,24 +1352,40 @@ function TripSelCard(v) {
     ${p.canAdd && html`<button onClick=${p.onAdd} style=${S(`height:42px;border-radius:16px;border:0;background:${p.addBg};color:${p.addFg};font-weight:900;font-stretch:100%;font-style:italic;font-size:17px;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,63,.2),inset 0 1px 0 rgba(255,255,255,.4)`)}>${p.addLabel}</button>`}
     <div style=${S(`display:grid;grid-template-columns:${p.hasUrl ? '1fr 1fr 1fr' : '1fr 1fr'};gap:8px`)}>
       ${p.hasUrl && html`<button onClick=${p.openSource} style=${S(`${PEN};border:0;background:${p.srcBg};color:#fff;font-size:12.5px`)}>${p.openLabel}</button>`}
-      <button onClick=${p.openDirs} style=${S(`${PEN};border:2px solid #1B3DB8;background:#fff;color:#1B3DB8;font-size:12.5px`)}>Google Maps</button>
+      <button onClick=${p.openDirs} style=${S(`${PEN};border:2px solid #1B3DB8;background:#fff;color:#1B3DB8;font-size:12.5px`)}>Maps</button>
       <button onClick=${p.onSave} style=${S(`${PEN};border:2px solid #1F9D6B;background:${p.saveBg};color:${p.saveFg};font-size:12.5px`)}>${p.saveLabel}</button>
     </div>
     ${p.canRemove && html`<div style=${S('display:flex;justify-content:center')}><button onClick=${p.onRemove} style=${S('border:0;background:none;color:#E8242C;font-weight:700;font-size:13px;cursor:pointer;padding:6px')}>${p.delLabel}</button></div>`}
   </div>`;
 }
 
+// "Open in Maps" asks which app: Apple Maps or Google Maps (openMaps in logic.js).
+function MapsPicker(m) {
+  // Liquid Glass: a frosted card over a light blur of the app, with glass pill buttons.
+  const pin = Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 19, 'currentColor', 2.2);
+  const btn = (go, label, tint, fg) => html`<button class="lg press" onClick=${go} style=${S(`height:56px;border-radius:999px;${GL};${tint ? `background:${tint};border-color:rgba(255,255,255,.35)` : ''};color:${fg};font-family:inherit;font-size:16.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer`)}>${pin}${label}</button>`;
+  return html`
+  <div onClick=${m.close} style=${S('position:absolute;inset:0;z-index:1250;background:rgba(10,14,35,.14);display:flex;align-items:flex-end;justify-content:center')}>
+    <div ref=${dragDown(m.close)} role="dialog" aria-label=${m.title} class="lg" onClick=${e => e.stopPropagation()} style=${S(`width:100%;max-width:440px;box-sizing:border-box;margin:0 12px ${B(12)};padding:16px;border-radius:34px;${GL};background:rgba(255,255,255,.46);-webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 20px 50px rgba(16,24,63,.25);display:flex;flex-direction:column;gap:10px`)}>
+      <div style=${S('text-align:center;font-size:14px;font-weight:800;color:#3A4470;padding:2px 0 4px')}>${m.title}</div>
+      ${btn(m.apple, 'Apple Maps', 'rgba(16,24,63,.82)', '#FFFFFF')}
+      ${btn(m.google, 'Google Maps', '', '#1B3DB8')}
+      <button onClick=${m.close} style=${S('height:44px;border:0;background:none;color:#3A4470;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer')}>Cancel</button>
+    </div>
+  </div>`;
+}
+
 function TripShareSheet(v) {
   const sh = v.tripShare;
   return Sheet('Share “' + sh.name + '”', sh.close, html`
-    <div style=${S('display:flex;flex-direction:column;gap:8px')}>
+    ${sh.own && html`<div style=${S('display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('font-weight:800;font-size:13.5px')}>What Do They Get?</div>
       ${sh.opts.map((o, i) => html`
       <button key=${i} onClick=${o.onClick} style=${S(`display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:16px;border:2.5px solid ${o.border};background:${o.bg};color:${o.fg};cursor:pointer`)}>
         <span style=${S(`width:18px;height:18px;border-radius:50%;flex:none;border:2px solid ${o.on ? '#fff' : '#10183F'};background:${o.on ? '#FFC425' : '#fff'}`)}></span>
         <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:800;font-size:13.5px')}>${o.title}</span><span style=${S(`font-size:11px;font-weight:600;color:${o.subFg}`)}>${o.sub}</span></span>
       </button>`)}
-    </div>
+    </div>`}
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('font-weight:800;font-size:13.5px')}>Add Friends</div>
       ${sh.hasFriends ? html`
@@ -1398,15 +1418,15 @@ function TripShareSheet(v) {
       ${!I18N.zh && html`<div style=${S('font-size:11px;line-height:1.4;color:#4A5275')}>Anyone with the Link and an Account Can Join and See the List.</div>`}
       <button onClick=${sh.newLink} style=${S('align-self:flex-start;border:0;background:none;color:#E8242C;font-weight:700;font-size:11.5px;cursor:pointer;padding:2px 0')}>${sh.newLinkLabel}</button>
     </div>
-    ${v.sellFrom && SellCard(v, v.sellFrom(sh.id))}
+    ${sh.own && v.sellFrom && SellCard(v, v.sellFrom(sh.id))}
     ${sh.hasPeople && html`
     <div style=${S('display:flex;flex-direction:column;gap:8px')}>
-      <div style=${S('font-weight:800;font-size:13.5px')}>Already Joined</div>
+      <div style=${S('font-weight:800;font-size:13.5px')}>${sh.own ? 'Already Joined' : 'On This List'}</div>
       <div style=${S('background:#fff;border-radius:20px;padding:4px 14px')}>
         ${sh.people.map((p, i) => html`
         <div key=${p.key} style=${S(`display:flex;align-items:center;gap:10px;padding:9px 0;${i ? 'border-top:1px solid rgba(16,24,63,.08)' : ''}`)}>
           <span style=${S('flex:1;font-weight:800;font-size:13px')}>${p.name}</span>
-          <button onClick=${p.onRemove} style=${S('height:30px;padding:0 12px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12px;cursor:pointer')}>Remove</button>
+          ${p.onRemove && html`<button onClick=${p.onRemove} style=${S('height:30px;padding:0 12px;border-radius:999px;border:0;background:#FFE2DF;color:#E8242C;font-weight:800;font-size:12px;cursor:pointer')}>Remove</button>`}
         </div>`)}
       </div>
     </div>`}`, null, null, 22);
@@ -1661,7 +1681,7 @@ function FriendSpotSheet(p, x) {
         <h1 style=${S('margin:0;font-size:32px;line-height:1.08;font-weight:700;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere')}>${x.name}</h1>
         ${x.hours && html`<div style=${S(`display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:${x.hoursCol}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${x.hoursCol};box-shadow:0 0 0 3px ${x.hoursCol}33`)}></span>${x.hours}</div>`}
         ${x.phone && html`<a href=${x.tel || null} aria-label=${'Call ' + x.name + ': ' + x.phone} style=${S('align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:#1B3DB8;text-decoration:none')}>${Ico(PHONE_D, 15, '#1B3DB8', 2.2)}${x.phone}</a>`}
-        ${x.address && html`<button onClick=${x.dirs} aria-label=${'Open ' + x.address + ' in Google Maps'} style=${S('align-self:flex-start;display:inline-flex;align-items:flex-start;gap:7px;border:0;background:none;padding:0;font-family:inherit;text-align:left;cursor:pointer;font-size:13.5px;font-weight:600;line-height:1.35;color:#4A5275')}>${Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 15, '#4A5275', 2.2)}${x.address}</button>`}
+        ${x.address && html`<button onClick=${x.dirs} aria-label=${'Open ' + x.address + ' in Maps'} style=${S('align-self:flex-start;display:inline-flex;align-items:flex-start;gap:7px;border:0;background:none;padding:0;font-family:inherit;text-align:left;cursor:pointer;font-size:13.5px;font-weight:600;line-height:1.35;color:#4A5275')}>${Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 15, '#4A5275', 2.2)}${x.address}</button>`}
       </div>
       <div style=${S('display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;border:1px solid rgba(16,24,63,.1);background:#FFFFFF')}>
         ${Avatar(p.src, p.initial, 30, p.bg, '')}
@@ -1687,7 +1707,7 @@ function FriendSpotSheet(p, x) {
         ${x.source && bubble(x.source.open, x.source.label, ARROW_NE)}
         ${x.mine ? bubble(x.viewMine || (() => {}), 'On Your Map', 'M5 12l5 5 9-10', ['rgba(31,157,107,.14)', '#1F9D6B', '#1F9D6B'], true)
           : bubble(x.save, 'Save', 'M12 5v14M5 12h14', ['rgba(27,61,184,.12)', '#1B3DB8', '#1B3DB8'])}
-        ${bubble(x.dirs, 'Google Maps', 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5')}
+        ${bubble(x.dirs, 'Maps', 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5')}
       </div>
       <button class="lg" onClick=${x.getThere} style=${S('flex:none;height:54px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:16.5px;font-weight:600;cursor:pointer;box-shadow:0 10px 24px rgba(27,61,184,.3)')}>Get There${Ico('M5 12h14M13 6l6 6-6 6', 19, 'currentColor', 2.4)}</button>
       ${x.revShow && Reviews(x)}
@@ -3348,7 +3368,7 @@ const TOUR = [
   { key: 'plan', col: '#1F9D6B', label: 'Plan', title: 'Plan Your Day', img: '/img/tour/plan.webp', at: 'top', alt: 'Today’s Plan on the Map with the Route and a Timeline of Stops',
     lines: [['M12 5v14M5 12h14', 'Swipe Right in Explore, or Tap + Plan on Any Spot, to Add It to Plans → Today.'],
       ['M8 6h13M8 12h13M8 18h13', 'Start from Home, Where You Are, or the First Stop, Then Reorder the Stops.'],
-      ['M5 12h14M13 6l6 6-6 6', 'See the Whole Route with Subway Lines and Walking Times, Then Open It in Google Maps.']] },
+      ['M5 12h14M13 6l6 6-6 6', 'See the Whole Route with Subway Lines and Walking Times, Then Open It in Apple Maps or Google Maps.']] },
   { key: 'lists', col: '#F45FA0', label: 'Lists', title: 'Lists with Friends', img: '/img/tour/lists.webp', at: 'top', alt: 'Plans → Lists with Lists Drawn as Passes, with Their Dates and Who’s In',
     lines: [['M12 5v14M5 12h14', 'In Plans → Lists, Make a List for a Trip, a Birthday or a Friend’s Visit.'],
       ['M16 11a3 3 0 1 0 0-.01 M8 11a3 3 0 1 0 0-.01 M3 20a5 5 0 0 1 10 0 M11 20a5 5 0 0 1 10 0', 'Invite Friends: They Add Spots and Vote I’m In or Skip It.'],
@@ -3560,6 +3580,7 @@ function DeskApp(v) {
     </div>
     ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
     ${v.shareCoach && !v.nudgeCard && ShareCoach(v.shareCoach, v)}
+    ${v.mapsPick && MapsPicker(v.mapsPick)}
     ${v.hasToast && html`
     <div role="status" style=${S('position:absolute;top:90px;left:0;right:0;z-index:1300;display:flex;justify-content:center;pointer-events:none')}><div style=${S('max-width:90%;text-align:center;background:#10183F;color:#FFC425;font-weight:800;font-size:14px;padding:12px 20px;border-radius:24px;box-shadow:0 8px 24px rgba(16,24,63,.35)')}>${Lines(v.toast)}</div></div>`}
   </div>`;
@@ -3608,6 +3629,7 @@ function App(v) {
         ${v.tourOpen && !v.obOpen && Tour(v)}
         ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
         ${v.shareCoach && !v.nudgeCard && ShareCoach(v.shareCoach, v)}
+        ${v.mapsPick && MapsPicker(v.mapsPick)}
         ${v.hasToast && html`
         <div role="status" style=${S(`position:absolute;top:${T(54)};left:0;right:0;z-index:1300;display:flex;justify-content:center;pointer-events:none`)}><div style=${S('max-width:90%;text-align:center;background:#10183F;color:#FFC425;font-weight:800;font-size:14px;padding:12px 20px;border-radius:24px;box-shadow:0 8px 24px rgba(16,24,63,.35)')}>${Lines(v.toast)}</div></div>`}
       </div>
