@@ -155,6 +155,9 @@ Object.assign(Component.prototype, {
     const spots = pick.map(p => ({ id: p.id, name: p.name, cat: p.cat, area: p.area || '', lat: +p.lat, lng: +p.lng, city: p.city || 'nyc', been: !!p.visited,
       ...(addedAt(p) ? { at: addedAt(p) } : {}), ...(p.vat ? { vat: p.vat } : {}), ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}),
       ...(p.gid ? { gid: p.gid } : {}), ...((p.order || []).length ? { order: p.order.slice(0, 3) } : {}), ...(p.price ? { price: p.price } : {}),
+      // So friends can see what the place is: its address, the post or website it came from, and its hours if known.
+      ...(p.address ? { address: String(p.address).slice(0, 140) } : {}), ...(/^https:\/\//.test(p.url || '') && SRC[p.source] && p.source !== 'manual' ? { url: String(p.url).slice(0, 400), source: p.source } : {}),
+      ...(p.hours && !p.hours.none && ((p.hours.p || []).length || p.hours.s) ? { hours: { p: (p.hours.p || []).slice(0, 21), s: p.hours.s || 'OPERATIONAL', ...(p.hours.ph ? { ph: p.hours.ph, tel: p.hours.tel || '' } : {}) } } : {}),
       ...(p.visited && VERDICTS[p.verdict] ? { v: p.verdict } : {}), ...(p.visited && (p.with || []).length ? { with: p.with.slice(0, 8).map(w => ({ id: w.id, n: String(w.n || '').slice(0, 40) })) } : {}) }));
     const want = new Set(m.lists || []), me = window.NYCLists && NYCLists.uid();
     const lists = (s.trips || []).filter(t => want.has(t.id) && t.owner === me).slice(0, 20).map(t => {
@@ -194,9 +197,9 @@ Object.assign(Component.prototype, {
       const picks = Object.values(pool).map(e => ({ ...e, score: e.who.length * 2 + e.loved.length * 2 - e.skip.length * 3 })).filter(e => e.score > 2 || e.loved.length)
         .sort((a, b) => b.score - a.score).slice(0, 5).map((e, i) => { const f = e.fid ? fmtSpot(e.fid, e.p) : { key: 'm' + e.p.id, name: e.p.name, sub: e.p.area || '', img: placeImg(e.p), col: '#1B3DB8', emoji: '', mine: true, save: () => {} };
           const why = e.loved.length ? e.loved.map(w => w.name).slice(0, 2).join(' & ') + ' Loved It' : e.who.length + ' of You Saved It';
-          return { ...f, key: 'pk' + i + f.key, who: e.who.slice(0, 4), why, mine: e.mine || f.mine, top: i === 0,
+          return { ...f, key: 'pk' + i + f.key, who: e.who.slice(0, 4), why, mine: e.mine || f.mine, top: i === 0, openSpot: e.fid ? () => this.frOpenSpot(e.fid, e.p, !!e.p.been) : null,
             open: e.mine ? () => { const mp = s.places.find(x => x.name.trim().toLowerCase() === String(e.p.name).trim().toLowerCase()); if (mp) this.setState({ frOpen: false, circOpen: null, tab: 'map', selId: mp.id }); } : null }; });
-      const feed = this.frFeed().filter(x => oc.ids.includes(x.f.id)).slice(0, 6).map(x => ({ ...fmtSpot(x.f.id, x.p), key: 'cf' + x.f.id + x.t, who: person(x.f), verb: x.verb, when: ago(x.t) }));
+      const feed = this.frFeed().filter(x => oc.ids.includes(x.f.id) && x.p).slice(0, 6).map(x => ({ ...fmtSpot(x.f.id, x.p), key: 'cf' + x.f.id + x.t, who: person(x.f), verb: x.verb, when: ago(x.t), openSpot: () => this.frOpenSpot(x.f.id, x.p, x.verb === 'went to') }));
       circle = { ...oc, picks, feed, confirm: !!s.circConfirm, close: () => this.setState({ circOpen: null, circConfirm: false }),
         edit: oc.mine ? () => this.setState({ circDraft: { id: oc.id, name: oc.name, letter: oc.letter, color: oc.color, members: (oc.raw.members || []).filter(id => byId[id]) } }) : null,
         askRemove: () => this.setState({ circConfirm: true }), cancelRemove: () => this.setState({ circConfirm: false }),
@@ -209,6 +212,24 @@ Object.assign(Component.prototype, {
       save: e => { e && e.preventDefault && e.preventDefault(); this.circSave(); }, close: () => this.setState({ circDraft: null }) } : null;
     return { frCircles: circles, frCircSetup: !!s.circSetup, frCircle: circle, frCircDraft: draft,
       frNewCircle: () => this.setState({ circDraft: { name: '', letter: '', color: CIRC_COLS[(s.circles || []).length % CIRC_COLS.length], members: [] } }) }; },
+  // Open the spot a friend saved: their profile, with the spot's sheet on top. Closing the sheet goes back to
+  // where you tapped it (the feed, a circle or your own spot), not to their profile.
+  frOpenSpot(fid, p, been) { if (!fid || !p) return;
+    this.setState({ frOpen: true, frProfile: fid, frProfTab: been ? 'been' : 'saved', frProfCat: '', frListOpen: null, frProfSpot: fid + (p.id || p.name), frSpotBack: true, circOpen: null, circConfirm: false }); },
+  // Hours for a friend's spot that didn't come with them: one lookup when its sheet opens, kept for this session.
+  async frSpotHours(key, r) { if (this._hOff || !r || !r.name || !isFinite(r.lat)) return; this._frH = this._frH || {}; if (this._frH[key]) return; this._frH[key] = 1;
+    const token = window.NYCSync && NYCSync.getToken ? await NYCSync.getToken() : null; if (!token) return;
+    try { const r2 = await fetch(API('/api/hours'), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: JSON.stringify({ spots: [{ id: 'f', q: placeQ(r), n: r.name, ll: [+r.lat, +r.lng] }] }) });
+      if (r2.status === 503) { this._hOff = true; return; } if (!r2.ok) { this._frH[key] = 0; return; }
+      const h = ((await r2.json()).hours || {}).f; this.setState(st => ({ frHours: { ...(st.frHours || {}), [key]: h || { none: 1 } } })); } catch (e) { this._frH[key] = 0; } },
+  // Undo a save from a friend: take that spot back off your map (the copy saved from them if there are two).
+  frUnsave(p) { const s = this.state, nm = String(p.name || '').trim().toLowerCase(), same = x => !x.draft && String(x.name || '').trim().toLowerCase() === nm && km([x.lat, x.lng], [p.lat, p.lng]) < 0.4;
+    const all = [...s.places, ...(s.otherPlaces || [])].filter(same); if (!all.length) return;
+    const hit = all.find(x => x.source === 'friend') || all[0];
+    this.setState(st => ({ places: st.places.filter(x => x.id !== hit.id), otherPlaces: (st.otherPlaces || []).filter(x => x.id !== hit.id), plan: st.plan ? { ...st.plan, ids: (st.plan.ids || []).filter(x => x !== hit.id) } : st.plan,
+      selId: st.selId === hit.id ? null : st.selId }));
+    this.toast('Removed from Your Map.'); },
   frSave(fid, p) { if (this.onMyMap(p)) { this.toast('Already on Your Map.'); return; }
     this.saveToMyMap({ ...p, source: 'friend' }, this.frCats(fid)); },
   myBadges() { const s = this.state, sp = [...(s.places || []), ...(s.otherPlaces || [])].filter(p => !p.home), been = sp.filter(p => p.visited);
@@ -247,7 +268,7 @@ Object.assign(Component.prototype, {
     if (!base.frOpen && !base.frDock) return base;
     const fmtSpot = (fid, p) => { const c = this.frCats(fid)[p.cat] || { name: 'Spot', color: '#888' };
       return { key: fid + (p.id || p.name), name: p.name, sub: [p.area, c.name].filter(Boolean).join(' · '), img: placeImg(p), col: c.color, emoji: emo(c), dish: (p.order || [])[0] || '', cat: p.cat || '', catName: c.name, area: p.area || '', been: !!p.been, v: VERDICTS[p.v] ? p.v : '', added: p.at ? ago(p.at) : '', raw: p,
-        mine: this.onMyMap(p), save: e => { e && e.stopPropagation(); this.frSave(fid, p); } }; };
+        mine: this.onMyMap(p), save: e => { e && e.stopPropagation(); this.frSave(fid, p); }, unsave: e => { e && e.stopPropagation(); this.frUnsave(p); } }; };
     const feed = this.frFeed(), dayMs = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
     const groups = []; feed.forEach(x => { const g = x.t >= +today ? 'TODAY' : x.t >= +today - 6 * dayMs ? 'THIS WEEK' : 'EARLIER';
       let G = groups.find(y => y.label === g); if (!G) groups.push(G = { label: g, items: [] });
@@ -257,7 +278,8 @@ Object.assign(Component.prototype, {
       const item = (x.p.id || x.p.name) + '|' + x.verb, lk = (s.likes || []).filter(l => l.owner === x.f.id && l.item === item);
       const withN = x.verb === 'went to' ? (x.p.with || []).filter(w => w.id !== x.f.id).map(w => w.id === me ? 'you' : frFirst(((st.friends || []).find(f => f.id === w.id) || {}).name || w.n)) : [];
       G.items.push({ ...fmtSpot(x.f.id, x.p), key: x.f.id + x.verb + (x.p.id || x.p.name), who: person(x.f), verb: x.verb, when: ago(x.t),
-        withN, liked: lk.some(l => l.user_id === me), likes: lk.length, like: () => this.likeToggle(x.f.id, item), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }) }); });
+        withN, liked: lk.some(l => l.user_id === me), likes: lk.length, like: () => this.likeToggle(x.f.id, item), open: () => this.setState({ frProfile: x.f.id, frProfTab: 'saved' }),
+        openSpot: () => this.frOpenSpot(x.f.id, x.p, x.verb === 'went to') }); });
     const friends = (st.friends || []).map(f => { const d = (s.frData || {})[f.id], sp = this.frSpots(f.id);
       return { ...person(f), sub: !d || d.mode === 'none' || !d.data || !d.data.spots ? 'Not Sharing Spots Yet' : sp.length + (sp.length === 1 ? ' Spot' : ' Spots') + ' · ' + sp.filter(p => p.been).length + ' Been',
         open: () => this.setState({ frProfile: f.id, frProfTab: 'lists', frListOpen: null }),
@@ -270,7 +292,7 @@ Object.assign(Component.prototype, {
     const trend = {}; (st.friends || []).forEach(f => this.frSpots(f.id).forEach(p => { const k = (p.name || '').toLowerCase().trim(); if (!k) return;
       const t = trend[k] = trend[k] || { f: f.id, p, who: [] }; if (!t.who.some(w => w.id === f.id)) t.who.push(person(f)); }));
     const trending = Object.values(trend).filter(t => t.who.length > 1).sort((a, b) => b.who.length - a.who.length).slice(0, 8)
-      .map(t => ({ ...fmtSpot(t.f, t.p), who: t.who, open: () => this.setState({ frProfile: t.f, frProfTab: 'saved' }) }));
+      .map(t => ({ ...fmtSpot(t.f, t.p), who: t.who, open: () => this.frOpenSpot(t.f, t.p, !!t.p.been) }));
     const myAll = [...s.places, ...(s.otherPlaces || [])].filter(p => !p.draft);
     const meCard = { name: (window.NYCSync && NYCSync.displayName && NYCSync.displayName()) || 'You', handle: (s.frMe || {}).username ? '@' + s.frMe.username : '',
       counts: [[myAll.length, 'Spots'], [myAll.filter(p => p.visited).length, 'Been'], [(s.trips || []).filter(t => t.owner === me).length, 'Lists']], invite: () => this.frShare() };
@@ -284,8 +306,8 @@ Object.assign(Component.prototype, {
           return { key: l.id, name: l.name, code: listCode(l.name), n: l.stops.length, bg: w[1], fg: w[3], line: w[2], open, toggle: () => this.setState({ frListOpen: open ? null : l.id }),
             stops: open ? l.stops.map((p, j) => ({ ...fmtSpot(pf.id, p), key: l.id + j })) : [] }; }),
         spots: [], cat: s.frProfCat || '', openSpot: s.frProfSpot || null,
-        pickCat: k => this.setState({ frProfCat: k, frProfSpot: null }), toggleSpot: k => this.setState({ frProfSpot: s.frProfSpot === k ? null : k }),
-        back: () => this.setState({ frProfile: null, frConfirm: null, frProfCat: '', frProfSpot: null }), confirm: s.frConfirm === pf.id,
+        pickCat: k => this.setState({ frProfCat: k, frProfSpot: null, frSpotBack: false }), toggleSpot: k => this.setState({ frProfSpot: s.frProfSpot === k ? null : k, frSpotBack: false }),
+        back: () => this.setState({ frProfile: null, frConfirm: null, frProfCat: '', frProfSpot: null, frSpotBack: false }), confirm: s.frConfirm === pf.id,
         askRemove: () => this.setState({ frConfirm: pf.id }), cancelRemove: () => this.setState({ frConfirm: null }), remove: () => this.frRemove(pf.id) };
       const pool = (tab === 'been' ? been : sp.filter(p => !p.been || d.mode === 'all')).slice().sort((a, b) => (b.vat || b.at || 0) - (a.vat || a.at || 0)).slice(0, 300).map(p => fmtSpot(pf.id, p));
       const cm = {}; pool.forEach(x => { const c = cm[x.cat] || (cm[x.cat] = { key: x.cat, name: x.catName, col: x.col, n: 0 }); c.n++; });
@@ -298,10 +320,15 @@ Object.assign(Component.prototype, {
       if (os) { const r = os.raw, src = SRC[r.source] || null; let st = null;
         try { if (isFinite(r.lat) && isFinite(r.lng)) { const ns = nearSt([r.lat, r.lng], 1, 2, true)[0]; if (ns) st = { name: ns.s.n, routes: (ns.rb || ns.s.r.slice(0, 4).map(bullet)), walk: fmtMin(ns.min != null ? ns.min : walkMin([r.lat, r.lng], ns.s.c)) }; } } catch (e) {}
         const mine = os.mine && this.state.places.find(x => x.name.trim().toLowerCase() === (r.name || '').trim().toLowerCase() && km([x.lat, x.lng], [r.lat, r.lng]) < 0.4);
+        // What the place is: open now or not (hours they had, else one lookup), its address and phone.
+        const hrs = r.hours || (s.frHours || {})[os.key], oi = hrs && !hrs.none ? openInfo({ ...r, hours: hrs }) : null;
+        if (!hrs) setTimeout(() => this.frSpotHours(os.key, r), 0);
         prof.sheet = { ...os, note: r.note || '', order: r.order || [], price: r.price ? PRICES[(r.price || 1) - 1] : '', station: st,
+          hours: oi ? oi.label : '', hoursCol: oi ? (oi.open ? (oi.soon ? '#FF9A5C' : '#52C496') : '#FF6B6B') : '', address: r.address || '',
+          phone: hrs && hrs.ph || '', call: hrs && hrs.tel ? () => window.open('tel:' + hrs.tel, '_self') : null,
           source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open(gSearch(r), '_blank'),
-          viewMine: mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, tab: 'map', selId: mine.id }) : null,
-          close: () => this.setState({ frProfSpot: null }) }; }
+          viewMine: mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, frSpotBack: false, tab: 'map', selId: mine.id }) : null,
+          close: () => this.setState(s.frSpotBack ? { frProfSpot: null, frProfile: null, frSpotBack: false } : { frProfSpot: null }) }; }
       // Community bits for the profile options: their recent activity, spots you both have, their taste by
       // category, places been, simple badges, and what you share back.
       prof.activity = sp.flatMap(p => [p.vat && { t: p.vat, verb: 'Went to', p }, p.at && d.mode === 'all' && { t: p.at, verb: 'Saved', p }].filter(Boolean))
