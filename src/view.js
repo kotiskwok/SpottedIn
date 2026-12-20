@@ -1230,10 +1230,6 @@ function ListsScreen(v) {
       </div>`}
       ${t.syncNote && html`<span role="status" style=${S('font-size:11px;font-weight:700;color:#5A6080;padding:0 6px')}>${t.syncNote}</span>`}
       ${t.empty && !t.canEdit && Msg('Nothing on the List Yet', 'Spots Will Show Up Here as They’re Added.')}
-      ${t.canArrange && html`
-      <div style=${S('display:flex;justify-content:flex-end;margin:2px 0 -4px')}>
-        <button onClick=${t.toggleArrange} aria-pressed=${t.arranging} style=${S(`height:36px;padding:0 14px;border-radius:999px;border:0;display:flex;align-items:center;gap:7px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;background:${t.arranging ? '#10183F' : 'rgba(16,24,63,.07)'};color:${t.arranging ? '#FFFFFF' : '#10183F'}`)}>${t.arranging ? Ico('M5 12l5 5L20 7', 15, 'currentColor', 2.8) : Ico('M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4', 15, 'currentColor', 2.4)}${t.arranging ? 'Done' : 'Arrange'}</button>
-      </div>`}
       <div style=${S('display:flex;flex-direction:column;margin-top:6px')}>
       ${t.timeline.map((sec, si) => html`
         <div key=${sec.key} style=${S('display:flex;gap:14px')}>
@@ -1241,7 +1237,7 @@ function ListsScreen(v) {
             <span style=${S(`width:14px;height:14px;flex:none;margin-top:3px;border-radius:50%;box-sizing:border-box;${sec.hollow ? 'border:2px solid #8A8FA8' : 'background:#FFFFFF;border:3px solid #1B3DB8'}`)}></span>
             ${(si < t.timeline.length - 1 || t.canEdit) && html`<span style=${S('flex:1;width:3px;margin-top:6px;border-radius:2px;background:#1B3DB8')}></span>`}
           </div>
-          <div style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:22px')}>
+          <div data-day=${sec.day} style=${S(`flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-bottom:22px;border-radius:22px;transition:background .15s,box-shadow .15s;${sec.dropOn ? 'background:rgba(27,61,184,.07);box-shadow:0 0 0 8px rgba(27,61,184,.07)' : ''}`)}>
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
               <span style=${S(`font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:500;color:#4A5275')}>${sec.tag}</span></span>
               <span style=${S('display:flex;gap:10px;align-items:baseline;flex:none')}>
@@ -1251,9 +1247,10 @@ function ListsScreen(v) {
             </div>
             ${sec.hint && html`<span style=${S('margin-top:-4px;font-size:12.5px;font-weight:600;line-height:1.35;color:#4A5275')}>${sec.hint}</span>`}
             ${sec.rows.map(r => html`
-            <div key=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
+            <div key=${r.key} data-stop=${r.key} style=${S('display:flex;flex-direction:column;gap:8px')}>
+              ${r.dropBefore && html`<span aria-hidden="true" style=${S('height:4px;border-radius:2px;background:#1B3DB8;box-shadow:0 0 0 3px rgba(27,61,184,.15)')}></span>`}
               ${r.leg && html`<span style=${S(`display:flex;align-items:center;gap:5px;padding-left:14px;${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:${r.leg.walk ? '#1F9D6B' : '#4A5275'}`)}>${Ico(DOWN_D, 12)}${r.leg.min} Min${r.leg.walk ? ' Walk' : ''}${r.leg.bullets.map((b, i) => html`<span key=${i} style=${S(`width:16px;height:16px;border-radius:50%;background:${b.bg};color:${b.fg};font-family:inherit;font-size:9px;display:inline-flex;align-items:center;justify-content:center`)}>${b.t}</span>`)}</span>`}
-              <button onClick=${r.onClick} style=${S(`${ROW};border-radius:18px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:pointer;width:100%;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F' : ''}`)}>
+              <button onClick=${r.onClick} onPointerDown=${r.onDown} onContextMenu=${r.onDown ? e => e.preventDefault() : null} style=${S(`${ROW};border-radius:18px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left;color:#10183F;cursor:${r.lifted ? 'grabbing' : 'pointer'};width:100%;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;${r.ring !== 'transparent' ? 'box-shadow:0 0 0 2px #10183F;' : ''}${r.lifted ? `position:relative;z-index:60;pointer-events:none;transform:${r.dragTf};box-shadow:0 18px 40px rgba(16,24,63,.28);opacity:.96` : 'transition:transform .2s'}`)}>
                 <span style=${S(`position:relative;overflow:hidden;width:40px;height:40px;flex:none;border-radius:50%;background:${r.badge};color:${r.badgeFg};font-size:17px;font-weight:700;box-shadow:0 0 0 3px #FFFFFF;display:flex;align-items:center;justify-content:center`)}>${r.num || CatIcon(r.catEmoji, 18, r.badgeFg)}${Photo(r.img)}</span>
                 <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
                   <span style=${S('font-size:15.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.name}</span>
@@ -1261,16 +1258,8 @@ function ListsScreen(v) {
                 </span>
                 ${(r.yesN > 0 || r.noN > 0 || r.notesN > 0) && html`<span style=${S(`flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;${MONO};font-size:10px;font-weight:700;letter-spacing:.6px`)}>${r.yesN > 0 && html`<span style=${S('color:#1F9D6B')}>${r.yesN} IN</span>`}${r.noN > 0 && html`<span style=${S('color:#E8242C')}>${r.noN} SKIP</span>`}${r.notesN > 0 && html`<span style=${S('color:#7A4FD6')}>${r.notesN} ${r.notesN === 1 ? 'Note' : 'Notes'}</span>`}</span>`}
               </button>
-              ${(r.sortChips || r.arrange) && html`
-              <div style=${S('display:flex;align-items:center;gap:6px;margin:-2px 0 2px')}>
-                <div class="noscroll" role="group" aria-label=${'Move ' + r.name + ' to a Day'} style=${S('flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;padding:0 2px')}>
-                  ${(r.sortChips || []).map(c => html`<button key=${c.key} onClick=${c.onClick} aria-pressed=${c.on} style=${S(`flex:none;height:32px;padding:0 11px;border-radius:999px;border:0;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:${c.on ? '#10183F' : '#FFFFFF'};color:${c.on ? '#FFFFFF' : '#10183F'};box-shadow:${c.on ? 'none' : 'inset 0 0 0 1.5px rgba(16,24,63,.12)'}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${c.col}`)}></span>${c.label}${c.tag && html`<span style=${S('font-weight:600;opacity:.65')}>${c.tag}</span>`}</button>`)}
-                </div>
-                ${r.arrange && html`
-                <button onClick=${r.up} disabled=${r.isFirst} aria-label=${'Move ' + r.name + ' Up'} style=${S(`flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:${r.upOp}`)}>${Ico('M12 19V5M6 11l6-6 6 6', 14, 'currentColor', 2.6)}</button>
-                <button onClick=${r.down} disabled=${r.isLast} aria-label=${'Move ' + r.name + ' Down'} style=${S(`flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:${r.downOp}`)}>${Ico('M12 5v14M6 13l6 6 6-6', 14, 'currentColor', 2.6)}</button>`}
-              </div>`}
             </div>`)}
+            ${sec.dropEnd && html`<span aria-hidden="true" style=${S('height:4px;border-radius:2px;background:#1B3DB8;box-shadow:0 0 0 3px rgba(27,61,184,.15)')}></span>`}
             ${sec.canAdd && html`<button onClick=${sec.onAdd} style=${S('height:50px;width:100%;border-radius:20px;border:1.5px dashed rgba(16,24,63,.25);background:transparent;color:#4A5275;font-family:inherit;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer')}>${Ico('M12 5v14M5 12h14', 15, 'currentColor', 2.6)}${sec.addLabel}</button>`}
           </div>
         </div>`)}

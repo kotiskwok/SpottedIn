@@ -330,7 +330,7 @@ Object.assign(Component.prototype, {
     this.toast(home === CUR.id ? 'Saved to Your Map.' : 'Saved to Your ' + CITIES[home].name + ' map.');
   },
   openTrip(id) { const t = this.state.trips.find(x => x.id === id); const p = this.tripPerm(t);
-    this.setState({ tab: 'lists', tripId: id, tripStopMap: false, tripArrange: false, tripDay: 'all', tripView: p.list ? 'list' : 'map', tripSel: null, selId: null, routeFor: null, tripShareOpen: false, tripEditOpen: false, confirmTripDel: false });
+    this.setState({ tab: 'lists', tripId: id, tripStopMap: false, stopDrag: null, tripDay: 'all', tripView: p.list ? 'list' : 'map', tripSel: null, selId: null, routeFor: null, tripShareOpen: false, tripEditOpen: false, confirmTripDel: false });
     if (p.map) NYCLists.loadSharedMap(id); NYCLists.refresh(); },
   async createTrip() {
     const s = this.state, name = toTitle((s.newTripName || '').trim()); if (!name || s.newTripBusy) return;
@@ -420,6 +420,45 @@ Object.assign(Component.prototype, {
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
     this._wdT = setTimeout(() => { this._wd = { id, from: vis, over: vis, dy: 0 }; try { window.NYCNative ? NYCNative.tap('MEDIUM') : navigator.vibrate && navigator.vibrate(12); } catch (_) {} this.setState({ walletDrag: this._wd }); }, 380);
   },
+  // ---- Day lists: press and hold a spot, then drag it onto a day (or back to Spots to Sort), anywhere in that day. ----
+  // Rows carry data-stop and day groups data-day; state.stopDrag = {tid, id, dy, day, idx} while a spot is lifted.
+  stopDown(e, tid, id) {
+    if (e.button) return; const y0 = e.clientY, x0 = e.clientX, sc = e.currentTarget && e.currentTarget.closest('section');
+    clearTimeout(this._sdT); let raf = 0, cy = y0; const st0 = sc ? sc.scrollTop : 0;
+    const noScroll = ev => { if (this._sd) ev.preventDefault(); };
+    const done = () => { clearTimeout(this._sdT); cancelAnimationFrame(raf); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel); window.removeEventListener('touchmove', noScroll); };
+    const place = () => { if (!this._sd) return; const dy = cy - y0 + (sc ? sc.scrollTop - st0 : 0);
+      let g = null, best = 1e9;
+      document.querySelectorAll('[data-day]').forEach(x => { const r = x.getBoundingClientRect(), dd = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0; if (dd < best) { best = dd; g = x; } });
+      if (!g) return; const day = +g.dataset.day, rows = [...g.querySelectorAll('[data-stop]')].filter(x => x.dataset.stop !== id);
+      const idx = rows.filter(x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2 < cy; }).length;
+      if ((day !== this._sd.day || idx !== this._sd.idx) && window.NYCNative) NYCNative.tap();
+      this._sd = { ...this._sd, dy, day, idx }; this.setState({ stopDrag: this._sd }); };
+    // Near the top or bottom edge the list scrolls by itself, so any day is in reach.
+    const tick = () => { if (!this._sd || !sc) return; const r = sc.getBoundingClientRect(), top = r.top + 130, bot = r.bottom - 90;
+      const v = cy < top ? -Math.ceil((top - cy) / 6) : cy > bot ? Math.ceil((cy - bot) / 6) : 0;
+      if (v) { const b = sc.scrollTop; sc.scrollTop += v; if (sc.scrollTop !== b) place(); } raf = requestAnimationFrame(tick); };
+    const mv = ev => { cy = ev.clientY;
+      if (!this._sd) { if (Math.abs(ev.clientY - y0) > 8 || Math.abs(ev.clientX - x0) > 8) done(); return; }
+      place(); };
+    const up = () => { const sd = this._sd; done(); if (sd) { this._sd = null; this._sdJust = Date.now(); this.setState({ stopDrag: null }); this.dropStop(sd); } };
+    const cancel = () => { done(); if (this._sd) { this._sd = null; this.setState({ stopDrag: null }); } };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
+    window.addEventListener('touchmove', noScroll, { passive: false });
+    this._sdT = setTimeout(() => { const t = this.state.trips.find(x => x.id === tid), stp = t && t.data.stops.find(x => x.id === id); if (!stp) return done();
+      const n = t.data.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0), day = eff(stp);
+      this._sd = { tid, id, dy: 0, day, idx: t.data.stops.filter(x => eff(x) === day).findIndex(x => x.id === id) };
+      try { window.NYCNative ? NYCNative.tap('MEDIUM') : navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+      this.setState({ stopDrag: this._sd, tripSel: null }); raf = requestAnimationFrame(tick); }, 380);
+  },
+  // Put a spot on a day (0 = Spots to Sort), before the idx-th other spot of that day.
+  dropStop(sd) { let moved = false;
+    NYCLists.edit(sd.tid, d => { const n = d.days || 0, eff = x => (x.day >= 1 && x.day <= n ? x.day : 0), st = d.stops.find(x => x.id === sd.id); if (!st) return null;
+      const rest = d.stops.filter(x => x.id !== sd.id), same = rest.filter(x => eff(x) === sd.day);
+      const at = sd.idx < same.length ? rest.indexOf(same[sd.idx]) : same.length ? rest.indexOf(same[same.length - 1]) + 1 : rest.length;
+      moved = eff(st) !== sd.day; return { ...d, stops: [...rest.slice(0, at), { ...st, day: sd.day }, ...rest.slice(at)] }; });
+    if (moved) this.toast(sd.day ? 'Moved to Day ' + sd.day + '.' : 'Moved to Spots to Sort.'); },
   walletDrop(wd) {
     const front = this._walletIds || [], vis = [...front].reverse(), [m] = vis.splice(wd.from, 1); vis.splice(wd.over, 0, m);
     const sub = vis.reverse(), all = this._walletAll || front, pos = all.map((id, i) => front.includes(id) ? i : -1).filter(i => i >= 0), full = [...all];
@@ -478,6 +517,7 @@ Object.assign(Component.prototype, {
     let detail = null;
     if (t) {
       const cats = this.tripCatMap(t), view = this.tripViewEff(t), d = t.data, ownerName = t.owner === me ? 'You' : (t.owner_name || 'Owner');
+      const sdr = s.stopDrag && s.stopDrag.tid === t.id ? s.stopDrag : null;
       const sections = perm.list ? this.tripSections(t).map(sec => {
         const dayOpts = [{ v: 0, label: 'No Day' }, ...Array.from({ length: d.days || 0 }, (_, i) => ({ v: i + 1, label: 'Day ' + (i + 1) }))];
         const rows = sec.stops.map((st, i) => { const p = this.stopPlace(st), c = cats[p.cat] || { name: 'Spot', color: '#888' }, numbered = sec.flat || sec.day > 0;
@@ -495,12 +535,10 @@ Object.assign(Component.prototype, {
             canEdit: perm.edit, hasDays: !!(d.days), dayVal: String(sec.day), dayOpts, onDay: e => this.setStopDay(t.id, st.id, +e.target.value),
             up: e => { e.stopPropagation(); this.moveStop(t.id, st.id, -1); }, down: e => { e.stopPropagation(); this.moveStop(t.id, st.id, 1); },
             upOp: i === 0 ? .3 : 1, downOp: i === sec.stops.length - 1 ? .3 : 1,
-            // Sorting right on the row: spots not on a day yet always get day buttons; in Arrange mode every spot does, plus up/down.
-            sortChips: perm.edit && d.days && (!sec.day || s.tripArrange) ? [...Array.from({ length: d.days }, (_, k) => k + 1), ...(sec.day ? [0] : [])].map(k => ({ key: k,
-              label: k ? 'Day ' + k : 'Unsort', tag: k ? dayTag(d.start, k).split(' ')[0].replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase()) : '', on: k === sec.day, col: k ? dayCol(k) : '#7A809C',
-              onClick: e => { e.stopPropagation(); if (k === sec.day) return; this.setStopDay(t.id, st.id, k); this.toast(k ? 'Moved to Day ' + k + '.' : 'Moved to Spots to Sort.'); } })) : null,
-            arrange: perm.edit && !!s.tripArrange && sec.stops.length > 1, isFirst: i === 0, isLast: i === sec.stops.length - 1,
-            onClick: () => { this.setState({ tripSel: { kind: 'stop', id: st.id }, confirmStopDel: false }); const m = this.maps && this.maps.trip; if (m) m.map.flyTo([p.lat, p.lng], 15, { duration: .6 }); } }; });
+            lifted: !!sdr && sdr.id === st.id, dragTf: sdr && sdr.id === st.id ? `translateY(${sdr.dy}px) scale(1.03)` : '',
+            dropBefore: !!sdr && sdr.day === sec.day && sdr.id !== st.id && sec.stops.filter(x => x.id !== sdr.id).indexOf(st) === sdr.idx,
+            onDown: perm.edit && d.days ? e => this.stopDown(e, t.id, st.id) : null,
+            onClick: () => { if (Date.now() - (this._sdJust || 0) < 450) return; this.setState({ tripSel: { kind: 'stop', id: st.id }, confirmStopDel: false }); const m = this.maps && this.maps.trip; if (m) m.map.flyTo([p.lat, p.lng], 15, { duration: .6 }); } }; });
         const pl = sec.stops.map(st => this.stopPlace(st));
         return { key: 'd' + sec.day, day: sec.day, chip: sec.day ? 'Day ' + sec.day : 'Not on a Day', title: sec.flat ? '' : dayName(d.start, sec.day), hasTitle: !sec.flat, col: dayCol(sec.day), rows, empty: !rows.length,
           count: rows.length ? rows.length + (rows.length === 1 ? ' Spot' : ' Spots') : '',
@@ -531,14 +569,15 @@ Object.assign(Component.prototype, {
       const timeline = [...poolSecs, ...sections].sort((x, y) => d.days ? x.day - y.day : (x.day || 99) - (y.day || 99)).map(sec => {
         const tag = sec.day ? dayTag(d.start, sec.day) : '';
         return { key: sec.key, day: sec.day, title: sec.day ? 'Day ' + sec.day : d.days ? 'Spots to Sort' : 'Whenever', pool: !sec.day && !!d.days,
-          hint: !sec.day && d.days && perm.edit ? (sec.rows.length ? 'Tap a Day to Move a Spot There.' : 'Add Everywhere You Want to Go First, Then Sort Them into Days.') : '', tag: tag ? '· ' + tag.split(' ')[0][0] + tag.split(' ')[0].slice(1).toLowerCase() + ' ' + (tag.split(' ')[1] || '') : '',
+          hint: !sec.day && d.days && perm.edit ? (sec.rows.length ? 'Press and Hold a Spot, Then Drag It onto a Day.' : 'Add Everywhere You Want to Go First, Then Sort Them into Days.') : '',
+          dropOn: !!sdr && sdr.day === sec.day, dropEnd: !!sdr && sdr.day === sec.day && sdr.idx >= sec.rows.filter(r => r.key !== sdr.id).length, dragging: !!sdr, tag: tag ? '· ' + tag.split(' ')[0][0] + tag.split(' ')[0].slice(1).toLowerCase() + ' ' + (tag.split(' ')[1] || '') : '',
           col: sec.day ? sec.col : '#7A809C', hollow: !sec.day, rows: sec.rows, n: sec.rows.length,
           count: sec.rows.length ? sec.rows.length + (sec.rows.length === 1 ? ' SPOT' : ' SPOTS') : 'EMPTY',
           canAdd: perm.edit, addLabel: sec.day ? 'Add to Day ' + sec.day : d.days ? 'Add Spots to Sort Later' : 'Add Spots',
           onAdd: () => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: sec.day || 0 }),
           hasDirs: sec.hasDirs, onDirs: sec.onDirs }; });
       detail = { name: t.name, isOwner: perm.own, timeline,
-        canArrange: perm.edit && !!d.days && nSp > 0, arranging: !!s.tripArrange, toggleArrange: () => this.setState({ tripArrange: !s.tripArrange, tripSel: null }), code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
+        code: listCode(t.name), coverBg: walletOf(s.trips.indexOf(t)).bg, coverImg: d.photo || null,
         coverMeta: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' Spot' : ' Spots') : 'View Only', perm.own ? '' : 'From ' + (t.owner_name || 'A Friend')].filter(Boolean), addDayLabel: d.days ? 'Add Day ' + (d.days + 1) : 'Sort into Days',
         nameA: t.name.split(/\s+/)[0], nameB: t.name.split(/\s+/).slice(1).join(' '),
         rangeLine: [dateRange(d.start, d.days), perm.list ? nSp + (nSp === 1 ? ' SPOT' : ' SPOTS') : 'VIEW ONLY'].filter(Boolean).join(' · ').toUpperCase(), canEdit: perm.edit, showList: view === 'list', showMap: view === 'map',
@@ -556,7 +595,7 @@ Object.assign(Component.prototype, {
         addDay: () => this.addDay(t.id), dayBtn: d.days ? '+ Add Day ' + (d.days + 1) : '+ Sort into Days',
         openPick: day => this.setState({ tripPickOpen: true, tripPickQ: '', tripPickDay: typeof day === 'number' ? day : 0 }), openAddNew: day => this.setState({ addOpen: true, addMode: 'link', addTarget: t.id, addTargetDay: typeof day === 'number' ? day : 0, placing: false, form: blank(), selId: null, routeFor: null, tripSel: null, lookQ: '', lookResults: [], lookMsg: '', aiMsg: '', aiPlaces: [], aiFor: '', sugg: [], suggBusy: false, suggPicked: '', suggNone: '', webBusy: false, webMsg: '', webFor: '' }),
         openEdit: () => this.setState({ tripEditOpen: true, tripEditPhoto: undefined, tripEditName: t.name, tripEditDays: d.days || 0, tripEditStart: d.start || '', tripSel: null }),
-        people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false, tripArrange: false }),
+        people, openShare: () => this.setState({ tripShareOpen: true, tripSel: null }), back: () => this.setState({ tripId: null, tripSel: null, tripStopMap: false, stopDrag: null }),
         delLabel: perm.own ? (s.confirmTripDel ? 'Tap Again to Delete This List' : 'Delete List') : (s.confirmTripDel ? 'Tap Again to Leave' : 'Leave This List'),
         onDel: () => { if (!s.confirmTripDel) return this.setState({ confirmTripDel: true }); this.setState({ confirmTripDel: false }); perm.own ? NYCLists.remove(t.id) : NYCLists.leave(t.id); },
         syncNote: ({ saving: 'Saving…', offline: 'Offline. Saves When You’re Back Online.' })[s.tripsSync] || '' };
