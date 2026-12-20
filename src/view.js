@@ -3382,7 +3382,7 @@ function AuthScreen(v) {
       <form onSubmit=${v.authSubmit} class="lg" style=${S(`align-self:stretch;width:100%;max-width:420px;margin:0 auto;text-align:left;${glass};border-radius:34px;padding:22px 18px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px`)}>
         <div style=${S('margin-bottom:2px')}>
           <div style=${S('font-size:30px;line-height:1.05;letter-spacing:-.03em;font-weight:700;color:#10183F')}>${I18N.zh ? v.authTitle : v.authTitleA + ' ' + v.authTitleB}</div>
-          <div style=${S('font-size:14px;font-weight:600;color:#4A5275;margin-top:6px;line-height:1.35')}>Sign In to Keep Your Spots in Sync on Every Device.</div>
+          <div style=${S('font-size:14px;font-weight:600;color:#4A5275;margin-top:6px;line-height:1.35')}>${v.authSub}</div>
         </div>
         ${v.authUp && v.hasJoin && html`
         <div style=${S('display:flex;flex-direction:column;gap:6px')}>
@@ -3393,13 +3393,15 @@ function AuthScreen(v) {
           <label for="auth-email" style=${lab}>Email</label>
           <input id="auth-email" name="email" type="email" autocomplete="username email" inputmode="email" value=${v.authEmail} onChange=${v.onAuthEmail} placeholder="you@example.com" style=${inp} />
         </div>
-        <div style=${S('display:flex;flex-direction:column;gap:6px')}>
+        ${!v.authReset && html`<div style=${S('display:flex;flex-direction:column;gap:6px')}>
           <label for="auth-pass" style=${lab}>Password</label>
           <div style=${S('position:relative;display:flex')}>
             <input id="auth-pass" name="password" type=${v.showPass ? 'text' : 'password'} autocomplete=${v.authUp ? 'new-password' : 'current-password'} autocapitalize="off" autocorrect="off" spellcheck="false" value=${v.authPass} onChange=${v.onAuthPass} placeholder=${v.authUp ? 'At Least 6 Characters' : 'Your Password'} style=${S(field + ';flex:1;min-width:0;padding:0 54px 0 14px')} />
             <button type="button" onClick=${v.toggleShowPass} aria-label=${v.showPass ? 'Hide Password' : 'Show Password'} aria-pressed=${v.showPass} style=${S('position:absolute;right:7px;top:7px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(16,24,63,.06);color:#4A5275;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${v.showPass ? Ico('M3 3l18 18 M10.6 10.6a2 2 0 0 0 2.8 2.8 M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 9 5 10 7a13 13 0 0 1-3 3.8 M6.1 6.1A13 13 0 0 0 2 12c1 2 5 7 10 7a9.7 9.7 0 0 0 4-.9', 19, 'currentColor', 2) : Ico('M2 12c1-2 5-7 10-7s9 5 10 7c-1 2-5 7-10 7S3 14 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 19, 'currentColor', 2)}</button>
           </div>
-        </div>
+          ${!v.authUp && html`<button type="button" onClick=${v.authForgot} style=${S('align-self:flex-end;border:0;background:none;padding:4px 4px 0;font-family:inherit;font-size:13px;font-weight:800;color:#1B3DB8;cursor:pointer')}>Forgot Password?</button>`}
+        </div>`}
+        ${v.authResetSent && html`<div role="status" style=${S('display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:rgba(22,128,90,.1);color:#16805A;font-size:13.5px;font-weight:700;line-height:1.4')}>${Ico('M20 6 9 17l-5-5', 18, 'currentColor', 2.6)}<span>${v.authResetNote}</span></div>`}
         ${v.hasAuthMsg && html`<div role="status" style=${S('font-size:13px;font-weight:700;color:#E8242C;line-height:1.35;margin:0 4px')}>${Lines(v.authMsg)}</div>`}
         <button type="submit" style=${S('height:54px;margin-top:4px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-weight:650;font-size:17px;cursor:pointer;box-shadow:none')}>${v.authBtn}</button>
         ${v.authUp && html`<span style=${S('display:block;margin-top:2px;font-size:11.5px;line-height:1.45;font-weight:600;color:#4A5275')}>By Creating an Account, You Agree to the <a href=${v.termsUrl} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Terms of Use</a> and <a href=${v.privacyUrl} target="_blank" rel="noopener" style=${S('color:#1B3DB8;font-weight:800')}>Privacy Policy</a>.</span>`}

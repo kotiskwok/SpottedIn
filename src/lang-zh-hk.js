@@ -212,6 +212,11 @@ I18N.add('zh-HK', {
   // Sign in
   'Create My Account': '開我個帳戶', 'Sign In': '登入', 'Make Your Account': '開你個帳戶', 'Welcome Back': '歡迎返嚟', 'Make Your': '開你個', 'Already Have An Account? Sign In': '已經有帳戶？登入', 'New Here? Create An Account': '新嚟嘅？開個帳戶',
   'By creating an account, you agree to the': '開帳戶即係你同意', 'Sign in to keep your spots in sync on every device.': '登入咗，你啲地方就會喺每部機同步。', 'you@example.com': 'you@example.com', 'Your Password': '你嘅密碼',
+  'Forgot Password?': '唔記得密碼？', 'Reset Your Password': '重設你嘅密碼', 'Reset Your': '重設你嘅', 'Email Me a Link': 'Email 條link俾我', 'Send It Again': '再send一次', 'Back to Sign In': '返去登入',
+  'Enter Your Email and We’ll Send You a Link to Set a New Password.': '入你個email，我哋send條link俾你set個新密碼。', 'Enter the Email You Signed Up With.': '入你開帳戶嗰個email。',
+  'Check Your Email for a Link to Set a New Password. It Opens in Your Browser. Then Come Back and Sign In Here.': '睇下你個email，撳條link就可以set個新密碼。條link會喺瀏覽器開。set完返嚟呢度登入。',
+  'Check Your Email for a Link to Set a New Password. It Signs You Right In.': '睇下你個email，撳條link就可以set個新密碼。撳完就會即刻登入。',
+  'We Just Sent One. Wait a Minute, Then Try Again.': '啱啱先send咗，等一分鐘再試。',
   'That email and password don’t match. Try again?': '電郵同密碼對唔上。再試？', 'Confirm your email first. Check your inbox for the link.': '先確認你個電郵。去收件箱搵條link。', 'You already have an account. Sign in instead.': '你已經有帳戶。直接登入啦。',
   'New accounts are turned off right now. Ask the person who invited you to turn them on.': '暫時唔開新帳戶。叫邀請你嘅人開返。', 'Can’t reach the server. Check your connection?': '連唔到server喎 試下check下個網絡?', 'Enter your email and password.': '輸入你嘅電郵同密碼。',
   'Use At Least 6 Characters For Your Password.': '密碼最少要 6 個字元。', 'Almost there. Tap the link we emailed you, then sign in here.': '就快搞掂👍 㩒我哋 email 俾你條link 再喺個度登入', 'Sign in first.': '登入先。', 'That current password isn’t right.': '而家嘅密碼唔啱。',
