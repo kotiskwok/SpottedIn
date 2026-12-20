@@ -53,3 +53,17 @@ revoke all on function public.nyc_drop_push_token(text, uuid) from public, anon;
 grant execute on function public.nyc_save_push_token(text, text) to authenticated;
 grant execute on function public.nyc_push_targets(uuid) to authenticated;
 grant execute on function public.nyc_drop_push_token(text, uuid) to authenticated;
+
+-- The phones of friends the owner just added to list `trip` (nyc_add_trip_member in lists.sql), for "Kotis added you to …".
+-- Only the list's owner gets anything back, and only for people who are on the list now.
+create or replace function public.nyc_push_targets_added(trip uuid, users uuid[])
+  returns table (token text, platform text, trip_name text)
+  language sql stable security definer set search_path = '' as $$
+  select p.token, p.platform, t.name
+  from public.nyc_trips t
+  join public.nyc_trip_members m on m.trip_id = t.id and m.user_id = any(users)
+  join public.nyc_push_tokens p on p.user_id = m.user_id
+  where t.id = trip and t.owner = auth.uid() and p.user_id <> auth.uid();
+$$;
+revoke all on function public.nyc_push_targets_added(uuid, uuid[]) from public, anon;
+grant execute on function public.nyc_push_targets_added(uuid, uuid[]) to authenticated;

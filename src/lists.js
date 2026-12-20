@@ -171,6 +171,17 @@ const NYCLists = (() => {
     const { error } = await sb().from(M).delete().eq('trip_id', id).eq('user_id', userId);
     if (error) app.toast('Couldn’t Remove Them. Check Your Connection?'); refresh();
   }
+  // Add a friend straight to your list (supabase/lists.sql: nyc_add_trip_member), then tell their phone.
+  async function addMember(id, friend, name) {
+    const t = trips().find(x => x.id === id); if (!t || t.owner !== uid || t.members.some(m => m.user_id === friend)) return false;
+    set({ trips: trips().map(x => x.id === id ? { ...x, members: [...x.members, { user_id: friend, name: name || 'Friend' }] } : x) }); persist();
+    const { data, error } = await sb().rpc('nyc_add_trip_member', { t: id, friend });
+    if (error) { app.toast(missing(error) ? 'Adding Friends Isn’t Ready Yet. Use the Invite Link for Now.' : 'Couldn’t Add Them. Check Your Connection?'); refresh(); return false; }
+    if (data) set({ trips: trips().map(x => x.id === id ? { ...x, members: x.members.map(m => m.user_id === friend ? { ...m, name: data } : m) } : x) });
+    try { const tok = NYCSync.getToken ? await NYCSync.getToken() : null;
+      if (tok) fetch(API('/api/account'), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'notify', trip: id, added: [friend] }) }).catch(() => {}); } catch (e) {}
+    return true;
+  }
   async function leave(id) {
     const { error } = await sb().from(M).delete().eq('trip_id', id).eq('user_id', uid);
     if (error) { app.toast('Couldn’t Leave. Check Your Connection?'); return; }
@@ -202,7 +213,7 @@ const NYCLists = (() => {
   }
   const snap = p => ({ name: p.name, cat: p.cat, area: p.area, lat: p.lat, lng: p.lng, url: p.url || '', source: p.source || 'manual', address: p.address || '', note: p.note || '', order: p.order || [], price: p.price || 0, photo: p.photo || '', city: p.city || CUR.id });
 
-  return { attach, onUser, refresh, create, edit, meta, newCode, removeMember, leave, remove, loadSharedMap, touchPlaces, pendingCode, myName, snap,
+  return { attach, onUser, refresh, create, edit, meta, newCode, removeMember, addMember, leave, remove, loadSharedMap, touchPlaces, pendingCode, myName, snap,
     uid: () => uid, setName: n => NYCSync.setName(n) };
 })();
 window.NYCLists = NYCLists;
@@ -578,6 +589,16 @@ Object.assign(Component.prototype, {
             cancelNote: () => this.setState({ stopNoteDraft: null }), saveNote: () => this.saveStopNote(t.id, st.id, draft || '') }); } }
     }
 
+    // Friends you can add straight to a list (no link needed): everyone you're friends with, people already on it marked Added.
+    const shareFriends = t => { const fr = ((s.frState && s.frState.friends) || []).filter(f => f && f.id && f.id !== me), q = (s.tripFriendQ || '').trim().toLowerCase();
+      const first = n => String(n || '').trim().split(/\s+/)[0];
+      const rows = fr.map(f => { const name = f.name ? first(f.name) : f.username ? '@' + f.username : 'Friend', on = t.members.some(m => m.user_id === f.id);
+        return { key: f.id, name, handle: f.username ? '@' + f.username : '', on, initial: ((f.name || f.username || '?').trim()[0] || '?').toUpperCase(),
+          bg: typeof frCol === 'function' ? frCol(f.id) : C.blue, src: window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(f.id, 0) : null,
+          add: on ? null : () => NYCLists.addMember(t.id, f.id, name).then(ok => ok && this.toast('Added to “' + t.name + '”.')) }; })
+        .filter(r => !q || r.name.toLowerCase().includes(q) || r.handle.toLowerCase().includes(q) || String((fr.find(f => f.id === r.key) || {}).name || '').toLowerCase().includes(q))
+        .sort((a, b) => (a.on - b.on) || a.name.replace(/^@/, '').localeCompare(b.name.replace(/^@/, '')));
+      rows.all = fr.length; return rows; };
     // Share sheet (owner).
     // Opened from inside a list (true) or from the QR code on a wallet pass (that list's id).
     let share = null; const shT = s.tripShareOpen === true ? t : s.tripShareOpen ? s.trips.find(x => x.id === s.tripShareOpen) : null;
@@ -590,7 +611,9 @@ Object.assign(Component.prototype, {
         newLink: () => { if (!s.confirmNewLink) return this.setState({ confirmNewLink: true }); this.setState({ confirmNewLink: false }); NYCLists.newCode(t.id).then(ok => ok && this.toast('New Link Made. The Old One Stopped Working.')); },
         newLinkLabel: s.confirmNewLink ? 'Tap Again. The Old Link Will Stop Working.' : 'Make a New Link',
         people: t.members.map(m => ({ key: m.user_id, name: m.name || 'Someone', onRemove: () => NYCLists.removeMember(t.id, m.user_id) })), hasPeople: !!t.members.length,
-        close: () => this.setState({ tripShareOpen: false, confirmNewLink: false }) };
+        friends: shareFriends(t), friendQ: s.tripFriendQ || '', onFriendQ: e => this.setState({ tripFriendQ: e.target.value }),
+        close: () => this.setState({ tripShareOpen: false, confirmNewLink: false, tripFriendQ: '' }) };
+      share.hasFriends = share.friends.all > 0; share.friendSearch = share.friends.all > 6;
     }
 
     // Edit a list's name, number of days and first date.

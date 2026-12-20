@@ -1341,6 +1341,24 @@ function TripShareSheet(v) {
         <span style=${S('display:flex;flex-direction:column;gap:2px')}><span style=${S('font-weight:800;font-size:13.5px')}>${o.title}</span><span style=${S(`font-size:11px;font-weight:600;color:${o.subFg}`)}>${o.sub}</span></span>
       </button>`)}
     </div>
+    <div style=${S('display:flex;flex-direction:column;gap:8px')}>
+      <div style=${S('font-weight:800;font-size:13.5px')}>Add Friends</div>
+      ${sh.hasFriends ? html`
+      <div style=${S('background:#fff;border-radius:20px;padding:4px 14px')}>
+        ${sh.friendSearch && html`<input value=${sh.friendQ} onInput=${sh.onFriendQ} aria-label="Search Friends" placeholder="Search Friends" style=${S('box-sizing:border-box;width:100%;height:38px;margin:8px 0 4px;border-radius:999px;border:1.5px solid rgba(16,24,63,.12);background:#F7F7F8;padding:0 14px;font-family:inherit;font-size:16px;font-weight:600;color:#10183F;outline:none')}/>`}
+        <div style=${S('max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
+        ${sh.friends.length ? sh.friends.map((f, i) => html`
+        <div key=${f.key} style=${S(`display:flex;align-items:center;gap:10px;padding:8px 0;${i ? 'border-top:1px solid rgba(16,24,63,.08)' : ''}`)}>
+          ${Avatar(f.src, f.initial, 34, f.bg)}
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${f.name}</span>${f.handle && f.handle !== f.name && html`<span style=${S('font-size:11.5px;font-weight:600;color:#5A6285')}>${f.handle}</span>`}</span>
+          ${f.on ? html`<span style=${S('height:30px;padding:0 12px;border-radius:999px;background:#E3F5EC;color:#1F9D6B;font-weight:800;font-size:12px;display:flex;align-items:center;gap:4px')}>${Ico('M5 12l5 5 9-10', 12, '#1F9D6B', 3)}Added</span>`
+            : html`<button onClick=${f.add} aria-label=${'Add ' + f.name} style=${S('height:30px;padding:0 14px;border-radius:999px;border:0;background:#1B3DB8;color:#fff;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer')}>Add</button>`}
+        </div>`) : html`<div style=${S('padding:10px 0;font-size:12.5px;font-weight:600;color:#4A5275')}>No Friends Match That.</div>`}
+        </div>
+      </div>
+      ${!I18N.zh && html`<div style=${S('font-size:11px;line-height:1.4;color:#4A5275')}>They Get It Right Away, No Link Needed.</div>`}`
+      : html`<div style=${S('background:#fff;border-radius:20px;padding:12px 14px;font-size:12.5px;font-weight:600;line-height:1.4;color:#4A5275')}>Once You Have Friends on Spotted In, You Can Add Them Here in One Tap. Or Send the Invite Link Below.</div>`}
+    </div>
     <div style=${S('background:#fff;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px')}>
       <div style=${S('font-weight:800;font-size:13.5px')}>Invite Link</div>
       <div style=${S('display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px')}>

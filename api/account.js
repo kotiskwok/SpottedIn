@@ -5,6 +5,8 @@
 //   { action: 'notify', trip, names: ['Lucali', …], day? } → tells everyone else on a shared list, with an iPhone
 //      notification, that you added spots: "Sonia added Lucali to Day 1". Uses only the caller's own sign-in:
 //      nyc_push_targets() (supabase/push.sql) hands back the other members' phones, and only for a list the caller is on.
+//   { action: 'notify', trip, added: [userId, …] } → tells friends the owner just added to a list: "Kotis added you to
+//      Sonia's Visit". nyc_push_targets_added() hands back only those people's phones, and only to the list's owner.
 //
 // Vercel environment variables for notifications (from developer.apple.com → Keys → + → Apple Push Notifications service):
 //   APNS_KEY_ID        the key's 10-character Key ID
@@ -26,12 +28,13 @@ async function notify(req, res, user, body) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const trip = String(body.trip || '');
   if (!/^[0-9a-f-]{36}$/i.test(trip)) return send(res, 400, { error: 'Missing the list.' });
+  const added = (Array.isArray(body.added) ? body.added : []).map(String).filter(x => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
   const names = (Array.isArray(body.names) ? body.names : []).map(n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean).slice(0, 20);
-  if (!names.length) return send(res, 200, { sent: 0 });
+  if (!names.length && !added.length) return send(res, 200, { sent: 0 });
   const jwt = apnsJwt(), fcm = fcmReady();
   if (!jwt && !fcm) return send(res, 200, { sent: 0, reason: 'setup' });
 
-  const t = await rpc('nyc_push_targets', { trip }, token);
+  const t = added.length ? await rpc('nyc_push_targets_added', { trip, users: added }, token) : await rpc('nyc_push_targets', { trip }, token);
   const rows = t.ok ? await t.json() : [];
   const all = (Array.isArray(rows) ? rows : []).filter(r => r && r.token);
   const phones = jwt ? all.filter(r => (r.platform || 'ios') === 'ios') : [];
@@ -42,7 +45,8 @@ async function notify(req, res, user, body) {
   const list = String((phones[0] || droids[0]).trip_name || 'your list');
   const day = Number(body.day) > 0 ? 'Day ' + Math.floor(Number(body.day)) : '';
   const what = names.length === 1 ? names[0] : names.length === 2 ? names[0] + ' and ' + names[1] : names[0] + ', ' + names[1] + ' and ' + (names.length - 2) + ' more';
-  const payload = { aps: { alert: { title: list, body: who + ' added ' + what + (day ? ' to ' + day : '') + '.' }, sound: 'default', 'thread-id': 'list-' + trip }, trip };
+  const line = added.length ? who + ' added you to ' + list + '.' : who + ' added ' + what + (day ? ' to ' + day : '') + '.';
+  const payload = { aps: { alert: { title: list, body: line }, sound: 'default', 'thread-id': 'list-' + trip }, trip };
 
   const tokens = [...new Set(phones.map(p => p.token))];
   // Android phones (Firebase), alongside the iPhones.
