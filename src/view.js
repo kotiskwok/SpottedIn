@@ -898,7 +898,7 @@ function Reviews(sel) {
           <span style=${S('font-size:22px;letter-spacing:-.6px;font-weight:900;font-style:italic')}>Reviews</span>
           ${sel.revLoading ? html`<span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Loading…</span>` : sel.revN ? html`<span style=${S('display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#4A5275')}>${Stars(sel.revStars, 14)}<b style=${S('color:#10183F')}>${sel.revAvg}</b> · ${sel.revN} ${sel.revN === 1 ? 'Review' : 'Reviews'}</span>` : html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>No Reviews Yet — Be the First.</span>`}
         </span>
-        ${!sel.revLoading && html`<button onClick=${sel.onWriteReview} style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;background:${sel.revMine ? tintOf('#1B3DB8') : '#10183F'};color:${sel.revMine ? inkOf('#1B3DB8') : '#FFFFFF'};font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px`)}>${Ico(sel.revMine ? 'M4 20h4L19 9l-4-4L4 16z' : 'M12 5v14M5 12h14', 15, 'currentColor', 2.6)}${sel.revLabel}</button>`}
+        ${!sel.revLoading && sel.onWriteReview && html`<button onClick=${sel.onWriteReview} style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;background:${sel.revMine ? tintOf('#1B3DB8') : '#10183F'};color:${sel.revMine ? inkOf('#1B3DB8') : '#FFFFFF'};font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px`)}>${Ico(sel.revMine ? 'M4 20h4L19 9l-4-4L4 16z' : 'M12 5v14M5 12h14', 15, 'currentColor', 2.6)}${sel.revLabel}</button>`}
       </div>
       ${(sel.revList || []).map(r => html`
       <article key=${r.key} style=${S('display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;background:rgba(16,24,63,.05)')}>
@@ -1636,7 +1636,7 @@ function FriendSpotSheet(p, x) {
         <h1 style=${S('margin:0;font-size:32px;line-height:1.08;font-weight:700;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere')}>${x.name}</h1>
         ${x.hours && html`<div style=${S(`display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:${x.hoursCol}`)}><span style=${S(`width:8px;height:8px;border-radius:50%;background:${x.hoursCol};box-shadow:0 0 0 3px ${x.hoursCol}33`)}></span>${x.hours}</div>`}
         ${x.phone && html`<a href=${x.tel || null} aria-label=${'Call ' + x.name + ': ' + x.phone} style=${S('align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:#1B3DB8;text-decoration:none')}>${Ico(PHONE_D, 15, '#1B3DB8', 2.2)}${x.phone}</a>`}
-        ${x.address && html`<span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>${x.address}</span>`}
+        ${x.address && html`<button onClick=${x.dirs} aria-label=${'Open ' + x.address + ' in Google Maps'} style=${S('align-self:flex-start;display:inline-flex;align-items:flex-start;gap:7px;border:0;background:none;padding:0;font-family:inherit;text-align:left;cursor:pointer;font-size:13.5px;font-weight:600;line-height:1.35;color:#4A5275')}>${Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 15, '#1B3DB8', 2.2)}${x.address}</button>`}
       </div>
       <div style=${S('display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;border:1px solid rgba(16,24,63,.1);background:#FFFFFF')}>
         ${Avatar(p.src, p.initial, 30, p.bg, '')}
@@ -1665,6 +1665,7 @@ function FriendSpotSheet(p, x) {
         ${bubble(x.dirs, 'Google Maps', 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5')}
       </div>
       <button class="lg" onClick=${x.getThere} style=${S('flex:none;height:54px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:16.5px;font-weight:600;cursor:pointer;box-shadow:0 10px 24px rgba(27,61,184,.3)')}>Get There${Ico('M5 12h14M13 6l6 6-6 6', 19, 'currentColor', 2.4)}</button>
+      ${x.revShow && Reviews(x)}
     </section>
   </div>`;
 }
