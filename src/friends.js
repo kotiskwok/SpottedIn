@@ -323,11 +323,19 @@ Object.assign(Component.prototype, {
         // What the place is: open now or not (hours they had, else one lookup), its address and phone.
         const hrs = r.hours || (s.frHours || {})[os.key], oi = hrs && !hrs.none ? openInfo({ ...r, hours: hrs }) : null;
         if (!hrs) setTimeout(() => this.frSpotHours(os.key, r), 0);
-        prof.sheet = { ...os, note: r.note || '', order: r.order || [], price: r.price ? PRICES[(r.price || 1) - 1] : '', station: st,
-          hours: oi ? oi.label : '', hoursCol: oi ? (oi.open ? (oi.soon ? '#FF9A5C' : '#52C496') : '#FF6B6B') : '', address: r.address || '',
-          phone: hrs && hrs.ph || '', call: hrs && hrs.tel ? () => window.open('tel:' + hrs.tel, '_self') : null,
-          source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open(gSearch(r), '_blank'),
-          viewMine: mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, frSpotBack: false, tab: 'map', selId: mine.id }) : null,
+        // The navy bar: the fastest way there from Home, and the price.
+        const trip = {}; try { if (s.home && isFinite(r.lat) && reach([s.home.lat, s.home.lng], [r.lat, r.lng])) { const bo = bestOf(estimate([s.home.lat, s.home.lng], [r.lat, r.lng]));
+          trip.homeMin = Math.max(1, Math.round(bo.min)); trip.homeMode = bo.mode === 'subway' ? 'transit' : bo.mode;
+          trip.homeModeLabel = bo.mode === 'walk' ? 'Walk' : bo.mode === 'drive' ? 'Drive' : bo.mode === 'rail' ? 'Train' : CUR.id === 'nyc' ? 'Subway' : 'Transit'; } } catch (e) {}
+        const goMine = mine ? () => this.setState({ frOpen: false, frProfile: null, frProfSpot: null, frSpotBack: false, tab: 'map', selId: mine.id }) : null;
+        prof.sheet = { ...os, ...trip, note: r.note || '', order: r.order || [], price: r.price ? PRICES[(r.price || 1) - 1] : '', station: st,
+          hasPrice: !!r.price, priceHint: r.price ? PRICE_HINT[r.price - 1].replace(' A Person', '/Person') : '', catFg: fgFor(os.col),
+          srcBadge: r.url && src && r.source !== 'manual' ? 'Saved from ' + src.label : '',
+          hours: oi ? oi.label : '', hoursCol: oi ? (oi.open ? (oi.soon ? '#FF6B1A' : C.green) : '#E8242C') : '', address: r.address || '',
+          phone: hrs && hrs.ph || '', tel: hrs && hrs.tel ? 'tel:' + hrs.tel : '',
+          getThere: mine ? () => { goMine(); setTimeout(() => this.openRouteFor(mine.id), 60); } : () => window.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(placeQ(r)), '_blank'),
+          source: r.url && src ? { label: src.label, open: () => window.open(r.url, '_blank') } : null, dirs: () => window.open('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(placeQ(r)), '_blank'),
+          viewMine: goMine,
           close: () => this.setState(s.frSpotBack ? { frProfSpot: null, frProfile: null, frSpotBack: false } : { frProfSpot: null }) }; }
       // Community bits for the profile options: their recent activity, spots you both have, their taste by
       // category, places been, simple badges, and what you share back.
