@@ -12,7 +12,7 @@ Everything to paste into Play Console (play.google.com/console → Create app). 
 - **Short description** (80 max): `Save spots from TikTok & Instagram to your map. Plan days and lists with friends.`
 - **Full description:** the App Store description in `APP_STORE.md`, with two changes:
   - "Tap Share → Spotted In on any post" stays as is (it works the same on Android).
-  - Add at the end: `Spotted In Plus: unlimited AI reads and lists. Free accounts get 15 AI reads a month and 3 lists.`
+  - Add at the end: `Spotted In Plus: unlimited AI reads and lists. Free accounts get 10 AI reads a month and 3 lists.`
 - **App icon:** `android/play-store/icon-512.png`
 - **Feature graphic:** `android/play-store/feature-graphic-1024x500.png` (Cantonese: `android/play-store/zh-hk/feature-graphic-1024x500.png`)
 - **Phone screenshots:** `android/play-store/phone/1-map.jpg` … `7-circles.jpg` (1080 × 1920), Cantonese in `phone/zh-hk/`.
