@@ -3,13 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FFF3DF">
+<meta name="theme-color" content="#F7F7F8">
 <title>Spotted In</title>
 <meta name="description" content="A list of places worth going to, on Spotted In.">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <!--
   Paid list page: /l/<slug> (vercel.json rewrites it here). Anyone sees the preview; buyers and the creator see every spot.
   Reads nyc_paid_list() (supabase/paid-lists.sql). Buying goes through /api/pay (Stripe Checkout), which comes back
@@ -17,48 +15,50 @@
   If the person is signed in to the web app on this site, their sign-in is used so bought lists open in full.
 -->
 <style>
-:root{--navy:#10183F;--blue:#1B3DB8;--yellow:#FFC425;--orange:#FF6B1A;--cream:#FFF3DF;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+:root{--navy:#10183F;--blue:#1B3DB8;--yellow:#FFC425;--cream:#F7F7F8;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--cream);color:var(--navy);font-family:Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background-color:var(--cream);background-image:linear-gradient(rgba(16,24,63,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(16,24,63,.045) 1px,transparent 1px);background-size:24px 24px;color:var(--navy);font-family:Inter,"PingFang HK","Noto Sans HK",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 button{font-family:inherit;color:inherit}
 main{max-width:560px;margin:0 auto;padding:calc(var(--st) + 14px) 16px calc(var(--sb) + 110px)}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.mark{font-weight:900;font-stretch:72%;font-size:15px;letter-spacing:.5px;color:var(--yellow);text-shadow:1.5px 1.5px 0 #E5402B,3px 3px 0 var(--navy);text-decoration:none}
-.mark span{display:inline-block;margin-left:5px;font-size:11px;font-stretch:100%;letter-spacing:0;text-shadow:none;background:var(--navy);color:#fff;border-radius:999px;padding:2px 8px;vertical-align:2px}
-.cta{height:30px;padding:0 12px;border-radius:999px;border:0;background:var(--navy);color:#fff;font-size:12px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center}
+.mark{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--navy);text-decoration:none}
+.mark svg{flex:none;border-radius:22.5%;box-shadow:0 0 0 1px rgba(16,24,63,.1)}
+.cta{height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-size:14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
 .cover{position:relative;height:230px;border-radius:26px;overflow:hidden;background:linear-gradient(135deg,var(--blue),#4A2FB0);display:flex;align-items:center;justify-content:center;font-size:64px;box-shadow:0 12px 30px rgba(16,24,63,.18)}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.tag{position:absolute;left:12px;top:12px;height:26px;padding:0 10px;border-radius:999px;background:var(--yellow);color:var(--navy);font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:1px;display:flex;align-items:center}
-h1{margin:16px 0 4px;font-size:36px;line-height:.98;letter-spacing:-1.4px;font-weight:900;font-style:italic}
-.by{font-size:14px;font-weight:700;color:#4A5275}
+.tag{position:absolute;left:12px;top:12px;height:26px;padding:0 10px;border-radius:999px;background:var(--yellow);color:var(--navy);font-size:12px;font-weight:700;display:flex;align-items:center}
+h1{margin:16px 0 4px;font-size:34px;line-height:1.05;letter-spacing:-.03em;font-weight:700}
+.by{font-size:14px;font-weight:600;color:#4A5275}
 .by b{color:var(--navy)}
 .pitch{margin:12px 0 0;font-size:16px;line-height:1.45;font-weight:600}
 .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.fact{height:30px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid rgba(16,24,63,.1);font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.8px;display:inline-flex;align-items:center}
+.fact{height:30px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid rgba(16,24,63,.1);font-size:13px;font-weight:600;display:inline-flex;align-items:center}
 #map{height:260px;border-radius:22px;overflow:hidden;margin-top:16px;background:#F2EFE9}
-.lab{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#4A5275;margin:20px 0 6px}
-.row{display:flex;align-items:center;gap:11px;padding:8px 4px;border-radius:16px;text-decoration:none;color:inherit}
+.lab{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--navy);margin:22px 0 8px}
+.row{display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:8px;border-radius:18px;background:#fff;border:1px solid rgba(16,24,63,.08);text-decoration:none;color:inherit}
 .thumb{position:relative;width:56px;height:56px;flex:none;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.nm{font-size:16.5px;font-weight:900;font-style:italic;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.6px;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.dish{font-size:12.5px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm{font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.dish{font-size:12.5px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row.locked .nm,.row.locked .dish{filter:blur(6px);user-select:none}
 .row.locked .thumb{filter:blur(3px)}
-.more{margin-top:8px;padding:14px;border-radius:18px;background:rgba(27,61,184,.08);font-size:14px;font-weight:800;text-align:center}
+.more{margin-top:8px;padding:14px;border-radius:18px;background:rgba(27,61,184,.08);font-size:14px;font-weight:600;text-align:center}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(var(--sb) + 12px);background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(255,255,255,.62));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-top:1px solid rgba(255,255,255,.9);box-shadow:0 -8px 24px rgba(16,24,63,.1)}
 .bar div{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
-.btn{flex:1;height:52px;border-radius:999px;border:0;font-size:16px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
-.btn.go{background:var(--orange);color:#fff;box-shadow:0 4px 12px rgba(255,107,26,.35)}
+.btn{flex:1;height:52px;border-radius:999px;border:0;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.go{background:var(--blue);color:#fff;box-shadow:0 8px 20px rgba(27,61,184,.3)}
 .btn.sec{background:rgba(16,24,63,.07);color:var(--navy)}
 .btn[disabled]{opacity:.6}
-.note{font-size:12px;font-weight:700;color:#4A5275;text-align:center;margin:8px 0 0}
-.toast{margin-top:14px;padding:14px 16px;border-radius:18px;background:rgba(31,157,107,.14);color:#167A53;font-size:14.5px;font-weight:800}
+.note{font-size:12px;font-weight:600;color:#4A5275;text-align:center;margin:8px 0 0}
+.toast{margin-top:14px;padding:14px 16px;border-radius:18px;background:rgba(31,157,107,.14);color:#167A53;font-size:14.5px;font-weight:600}
 .err{background:rgba(232,36,44,.1);color:#B4161E}
 .msg{min-height:70vh;display:flex;align-items:center;justify-content:center;text-align:center}
-.msg h2{margin:0 0 8px;font-size:28px;font-weight:900;font-style:italic;letter-spacing:-.8px}
+.msg h2{margin:0 0 8px;font-size:28px;font-weight:700;letter-spacing:-.03em}
 .msg p{margin:0 0 16px;font-size:15px;font-weight:600;color:#4A5275;line-height:1.45}
 .pin{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 10px rgba(16,24,63,.25);transform:translate(-50%,-50%)}
 .pin.fog{width:44px;height:44px;border:0;font-size:0;opacity:.35;filter:blur(4px)}
@@ -66,7 +66,7 @@ h1{margin:16px 0 4px;font-size:36px;line-height:.98;letter-spacing:-1.4px;font-w
 </head>
 <body>
 <main>
-  <div class="brand"><a class="mark" href="/">SPOTTED<span>in</span></a><a class="cta" href="/app">Open The App</a></div>
+  <div class="brand"><a class="mark" href="/" aria-label="Spotted In Home"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#FFFFFF"/><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" fill="none" stroke="#1B3DB8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg><span>Spotted In</span></a><a class="cta" href="/app">Open the App</a></div>
   <div id="page" hidden>
     <div class="cover" id="cover"></div>
     <h1 id="title"></h1>
@@ -116,7 +116,7 @@ async function load(){
     history.replaceState(null,'',location.pathname);}
   render();startMap();}
 function row(p,locked){const c=cats[p.cat]||{color:'#888',emoji:'📍',name:''};
-  const meta=[c.name,p.area,p.price?PRICES[p.price-1]:''].filter(Boolean).join(' · ').toUpperCase();
+  const meta=[c.name,p.area,p.price?PRICES[p.price-1]:''].filter(Boolean).join(' · ');
   const inner=`<span class="thumb" style="background:${esc(c.color)};color:${fg(c.color)}">${esc(c.emoji||'📍')}${locked?'':`<img loading="lazy" src="${esc(photo(p))}" alt="" onerror="this.remove()">`}</span>
     <span style="flex:1;min-width:0"><div class="nm">${locked?'Locked spot name':esc(p.name)}</div><div class="meta">${esc(meta)}</div>
     ${locked?'<div class="dish">⭐ What to order is here</div>':p.order&&p.order[0]?`<div class="dish">⭐ ${esc(p.order[0])}</div>`:p.note?`<div class="dish">${esc(p.note)}</div>`:''}</span>`;
@@ -125,27 +125,27 @@ function row(p,locked){const c=cats[p.cat]||{color:'#888',emoji:'📍',name:''};
   return `<a class="row" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">${inner}</a>`;}
 function render(){
   document.title=D.title+' · Spotted In';
-  $('cover').innerHTML=(D.full?'':`<span class="tag">${D.mine?'YOUR LIST':'LIST FOR SALE'}</span>`)+(D.cover?`<img src="${esc(D.cover)}" alt="" onerror="this.remove()">`:'📍');
+  $('cover').innerHTML=(D.full?'':`<span class="tag">${D.mine?'Your List':'List for Sale'}</span>`)+(D.cover?`<img src="${esc(D.cover)}" alt="" onerror="this.remove()">`:'📍');
   $('title').textContent=D.title;
   $('by').innerHTML='A list by <b>'+esc(D.owner_name||'a Spotted In creator')+'</b>';
   $('pitch').textContent=D.pitch||'';$('pitch').hidden=!D.pitch;
   const cities=(D.cities||[]).filter(k=>CITY[k]);
-  $('facts').innerHTML=[D.count+(D.count===1?' SPOT':' SPOTS'),...cities.map(k=>CITY[k][1]+' '+CITY[k][0]),D.full?'':'UPDATES INCLUDED'].filter(Boolean).map(f=>`<span class="fact">${esc(f)}</span>`).join('');
+  $('facts').innerHTML=[D.count+(D.count===1?' Spot':' Spots'),...cities.map(k=>CITY[k][1]+' '+CITY[k][0]),D.full?'':'Updates Included'].filter(Boolean).map(f=>`<span class="fact">${esc(f)}</span>`).join('');
   const locked=D.locked||[],shown=D.spots||[];
-  $('lab').textContent=D.full?'EVERY SPOT':(shown.length?'A TASTE OF THE LIST':'WHAT’S INSIDE');
+  $('lab').textContent=D.full?'Every Spot':(shown.length?'A Taste of the List':'What’s Inside');
   $('spots').innerHTML=shown.map(p=>row(p,false)).join('')+locked.slice(0,4).map(p=>row(p,true)).join('')
     +(!D.full&&locked.length?`<div class="more">+ ${locked.length} more spot${locked.length===1?'':'s'}, with what to order and how to get there</div>`:'');
   $('bar').hidden=false;
-  if(D.mine)$('barIn').innerHTML=`<a class="btn sec" href="/app">Edit In Spotted In</a>`;
-  else if(D.full)$('barIn').innerHTML=`<a class="btn go" href="/app?bought=${esc(D.slug)}">Open In Spotted In</a>`;
-  else{$('barIn').innerHTML=`<button class="btn go" id="buy">Get The List · ${esc(money(D.price,D.currency))}</button>`;$('buy').onclick=buy;}
+  if(D.mine)$('barIn').innerHTML=`<a class="btn sec" href="/app">Edit in Spotted In</a>`;
+  else if(D.full)$('barIn').innerHTML=`<a class="btn go" href="/app?bought=${esc(D.slug)}">Open in Spotted In</a>`;
+  else{$('barIn').innerHTML=`<button class="btn go" id="buy">Get the List · ${esc(money(D.price,D.currency))}</button>`;$('buy').onclick=buy;}
   $('note').hidden=!!(D.full||D.mine);$('page').hidden=false;}
 async function buy(){const b=$('buy');b.disabled=true;b.textContent='Opening checkout…';
   try{const t=token();const r=await fetch('/api/pay',{method:'POST',headers:Object.assign({'content-type':'application/json'},t?{authorization:'Bearer '+t}:{}),body:JSON.stringify({action:'checkout',slug})});
     const j=await r.json();if(j.url){location.href=j.url;return;}
     $('toast').innerHTML=`<div class="toast err">${esc(j.error||'Checkout didn’t open. Try again?')}</div>`;}
   catch(e){$('toast').innerHTML='<div class="toast err">Checkout didn’t open. Try again?</div>';}
-  b.disabled=false;b.textContent='Get The List · '+money(D.price,D.currency);}
+  b.disabled=false;b.textContent='Get the List · '+money(D.price,D.currency);}
 function startMap(){fetch('/api/mapkit-token',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.token)return;let first=j.token;
   const sc=document.createElement('script');sc.src='https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js';sc.crossOrigin='anonymous';
   sc.onload=()=>{mapkit.init({authorizationCallback:d=>{if(first){d(first);first=null;}else fetch('/api/mapkit-token',{cache:'no-store'}).then(r=>r.json()).then(t=>d(t.token));},language:'en'});

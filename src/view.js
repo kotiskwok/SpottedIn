@@ -161,22 +161,6 @@ const noteLines = txt => {
 const Lines = txt => noteLines(txt).map((l, i) => html`<span key=${i} style=${S('display:block')}>${l}</span>`);
 const Note = (txt, extra) => html`<div style=${S(`display:flex;flex-direction:column;gap:3px;${extra || ''}`)}>${noteLines(txt).map((l, i) => html`<span key=${i}>${l}</span>`)}</div>`;
 
-// The Spotted In logo (design "E2a", same as the app icon): SPOTTED in chunky yellow with a stacked red-orange
-// shadow and a map pin for the O, over a navy "in" pill with a you-are-here dot. Logo(true) is the big one
-// (sign-in screen); Logo() a compact glass badge.
-const stackShadow = (n, step) => Array.from({ length: n }, (_, i) => `${(i + 1) * step}px ${(i + 1) * step}px 0 #E5402B`).join(',');
-const PIN_D = 'M50 148 C50 148 6 92 6 50 A44 44 0 1 1 94 50 C94 92 50 148 50 148 Z';
-const PinO = (h, step) => html`<svg width=${Math.round(h * 0.635)} height=${h} viewBox="0 0 100 150" aria-hidden="true" style=${S(`overflow:visible;flex:none;margin:0 ${Math.max(1, h / 52)}px ${Math.max(1, h / 52)}px`)}><path d=${PIN_D} fill="#E5402B" transform=${`translate(${step * 4 * 150 / h} ${step * 4 * 150 / h})`}></path><path d=${PIN_D} fill="#FFC425"></path><circle cx="50" cy="50" r="19" fill="#1B3DB8"></circle></svg>`;
-const Wordmark = (px, step) => html`<span style=${S(`display:flex;align-items:flex-end;color:#FFC425;font-weight:900;font-stretch:72%;font-size:${px}px;line-height:.86;letter-spacing:-.01em;white-space:nowrap;text-shadow:${stackShadow(4, step)}`)}><span>SP</span>${PinO(Math.round(px * 0.88), step)}<span>TTED</span></span>`;
-const InPill = (px) => html`<span style=${S(`display:inline-flex;align-items:center;gap:${Math.round(px * .27)}px;background:#10183F;color:#FFC425;border-radius:999px;padding:${Math.round(px * .13)}px ${Math.round(px * .6)}px ${Math.round(px * .2)}px ${Math.round(px * .37)}px;font-weight:900;font-stretch:90%;font-size:${px}px;line-height:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.18)`)}><span aria-hidden="true" style=${S(`width:${Math.round(px * .57)}px;height:${Math.round(px * .57)}px;margin-top:${Math.round(px * .1)}px;border-radius:50%;background:rgba(229,64,43,.35);display:flex;align-items:center;justify-content:center`)}><span style=${S(`width:${Math.round(px * .3)}px;height:${Math.round(px * .3)}px;border-radius:50%;background:#E5402B;border:${Math.max(2, Math.round(px * .05))}px solid #FFFFFF;box-sizing:border-box`)}></span></span>in</span>`;
-const Logo = (big) => big ? html`
-  <div aria-label="Spotted In" role="img" style=${S('display:flex;flex-direction:column;align-items:center;gap:16px;flex:none;pointer-events:auto')}>
-    ${Wordmark(56, 1.2)}${InPill(28)}
-  </div>` : html`
-  <div class="lg" aria-label="Spotted In" role="img" style=${S(`${GL};display:flex;align-items:center;gap:8px;flex:none;pointer-events:auto;border-radius:999px;padding:7px 7px 7px 14px;background:#1B3DB8`)}>
-    ${Wordmark(22, .6)}${InPill(14)}
-  </div>`;
-
 // A round profile photo, or the person's initial when they have none (or it fails to load).
 // The Spotted In mark (logo Option 3, S Line): the S of Spotted drawn as a route from a yellow stop to a navy one.
 const Mark = px => html`<svg width=${px} height=${px} viewBox="0 0 100 100" aria-hidden="true" style=${S('flex:none;border-radius:22.5%;box-shadow:0 0 0 1px rgba(16,24,63,.1)')}><rect width="100" height="100" fill="#FFFFFF"></rect><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" fill="none" stroke="#1B3DB8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"></circle><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"></circle></svg>`;
@@ -3498,55 +3482,64 @@ function AuthScreen(v) {
 // ---- Web app on a computer (design D3 · D1 + D2): the map fills the window, a glass top bar, a glass sidebar with
 // Spots / Explore / Route / Lists, the place card floating on the right, and sheets in a window in the middle.
 // The sidebar and the middle window reuse the phone screens; --st and --sb shift their top and bottom spacing.
-const DK_GLASS = 'background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(255,255,255,.55));-webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1.5px 0 #FFFFFF,0 20px 46px rgba(16,24,63,.18)';
 function DeskSpots(v) {
-  return html`<div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px')}>
-    <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px')}>
-      <span style=${S('display:flex;align-items:baseline;gap:8px')}><span style=${S('font-size:40px;font-weight:200;letter-spacing:-2px;line-height:.9')}>${v.spotCount}</span><span style=${S('font-size:17px;font-weight:900;font-style:italic')}>${v.spotCount === 1 ? 'Spot to Try' : 'Spots to Try'}</span></span>
-      <span style=${S(`${MONO};font-size:10px;font-weight:700;letter-spacing:.8px;color:#4A5275;white-space:nowrap`)}>${v.visitedCount} VISITED · ${v.planCount} IN PLAN</span>
+  // Island Line, like the phone: a plain title with the counts beside it, white chips (navy when picked) and white
+  // hairline rows; the picked spot gets a blue ring.
+  const stat = (n, l) => html`<span style=${S('display:flex;align-items:baseline;gap:4px;white-space:nowrap')}><b style=${S('font-size:15px;font-weight:700;color:#10183F;font-variant-numeric:tabular-nums')}>${n}</b><span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>${l}</span></span>`;
+  return html`<div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;padding:2px 16px 18px;display:flex;flex-direction:column;gap:10px')}>
+    <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px')}>
+      <h2 style=${S('margin:0;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.02em;color:#10183F')}>Your Spots</h2>
+      <span style=${S('display:flex;align-items:baseline;gap:10px')}>${stat(v.spotCount, v.spotCount === 1 ? 'Spot' : 'Spots')}${stat(v.planCount, 'In Plan')}${v.visitedCount > 0 && stat(v.visitedCount, 'Been')}</span>
     </div>
     <nav aria-label="Categories" style=${S('display:flex;gap:6px;flex-wrap:wrap')}>
-      ${v.mapChips.map((c, i) => html`<button key=${i} onClick=${c.onClick} aria-pressed=${c.bg !== '#fff'} style=${S(`height:32px;padding:0 12px;border-radius:999px;border:0;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;${c.bg === '#fff' ? 'background:rgba(255,255,255,.8);color:#10183F' : `background:${c.bg};color:${c.fg}`}`)}>${i > 0 && html`<span style=${S(`width:8px;height:8px;border-radius:50%;background:${c.dot}`)}></span>`}${i ? c.label : 'All'}</button>`)}
+      ${v.mapChips.map((c, i) => html`<button key=${i} onClick=${c.onClick} aria-pressed=${c.bg !== '#fff'} style=${S(`height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;${c.bg === '#fff' ? 'background:#FFFFFF;border:1px solid rgba(16,24,63,.08);color:#10183F' : `border:1px solid transparent;background:${c.bg};color:${c.fg}`}`)}>${i > 0 && html`<span style=${S(`width:8px;height:8px;border-radius:50%;background:${c.dot}`)}></span>`}${i ? c.label : 'All Spots'}</button>`)}
     </nav>
-    ${v.deskSpots.length ? v.deskSpots.map(p => html`<button key=${p.id} onClick=${p.onClick} aria-current=${p.sel ? 'true' : null} style=${S(`display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;border:0;text-align:left;cursor:pointer;color:#10183F;font-family:inherit;${p.sel ? 'background:#FFFFFF;box-shadow:0 0 0 2px #FF6B1A,0 8px 18px rgba(16,24,63,.1)' : 'background:rgba(255,255,255,.6)'}`)}>
+    ${v.deskSpots.length ? v.deskSpots.map(p => html`<button key=${p.id} onClick=${p.onClick} aria-current=${p.sel ? 'true' : null} style=${S(`${TILE};display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;text-align:left;cursor:pointer;color:#10183F;font-family:inherit;${p.sel ? 'border-color:#1B3DB8;box-shadow:0 0 0 1px #1B3DB8,0 8px 18px rgba(16,24,63,.08)' : ''}`)}>
         <span style=${S(`position:relative;overflow:hidden;width:56px;height:56px;flex:none;border-radius:14px;background:${p.col};color:${p.fg};display:flex;align-items:center;justify-content:center`)}>${CatIcon(p.emoji, 22, p.fg)}${Photo(p.img)}</span>
-        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
-          <span style=${S('font-size:16px;font-weight:900;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</span>
-          <span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.sub}</span>
-          ${p.dish && html`<span style=${S(`font-size:12px;font-weight:800;color:${THEME.dark ? '#FF9A5C' : '#B8460A'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>Get the ${p.dish.toLowerCase()}.</span>`}
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start')}>
+          <span style=${S('max-width:100%;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.name}</span>
+          <span style=${S('max-width:100%;font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${p.sub}</span>
+          ${p.dish && html`<span style=${S('max-width:100%;height:22px;padding:0 8px;border-radius:999px;background:rgba(255,196,37,.3);border:1px solid rgba(229,64,43,.18);color:#10183F;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${Ico(STAR, 11, '#E5402B', 2)}${p.dish}</span>`}
         </span>
-        ${(p.visited || p.inPlan) && html`<span style=${S(`flex:none;${MONO};font-size:9.5px;font-weight:700;letter-spacing:.6px;color:${p.visited ? '#16805A' : '#1B3DB8'}`)}>${p.visited ? 'Been' : 'In Plan'}</span>`}
-      </button>`) : html`<div style=${S('padding:20px 6px;display:flex;flex-direction:column;gap:10px;align-items:flex-start')}><div style=${S('font-size:14px;font-weight:600;color:#3C4466')}>No Spots Here Yet.</div><button onClick=${v.openAdd} style=${S('height:40px;padding:0 16px;border-radius:999px;border:0;background:#FF6B1A;color:#fff;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer')}>Add a Spot</button></div>`}
+        ${(p.visited || p.inPlan) && html`<span style=${S(`flex:none;height:24px;padding:0 9px;border-radius:999px;display:flex;align-items:center;font-size:11.5px;font-weight:700;background:${p.visited ? 'rgba(31,157,107,.12)' : 'rgba(27,61,184,.1)'};color:${p.visited ? '#16805A' : '#1B3DB8'}`)}>${p.visited ? 'Been Here' : 'In Plan'}</span>`}
+      </button>`) : html`<div style=${S('padding:20px 6px;display:flex;flex-direction:column;gap:10px;align-items:flex-start')}><div style=${S('font-size:14px;font-weight:600;color:#3C4466')}>No Spots Here Yet.</div><button onClick=${v.openAdd} style=${S('height:40px;padding:0 16px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer')}>Add a Spot</button></div>`}
   </div>`;
 }
 function DeskApp(v) {
-  const tabs = [['map', 'Spots', v.goMap, 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', v.tabMapFg],
-    ['explore', 'Explore', v.goExplore, 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M15.5 8.5l-2 5-5 2 2-5z', v.tabExFg],
-    ['plan', 'Route', v.goPlan, 'M6 19a2 2 0 1 0 0-4a2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4a2 2 0 0 0 0 4z M8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7', v.tabPlanFg],
-    ['lists', 'Lists', v.goLists, 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', v.tabListFg]];
+  // Same tabs as the phone's capsule (Map · Explore · Plans · Friends) and Plans' Today / Lists / Guides switch.
+  const on = fg => fg === '#1B3DB8';
+  const plansOn = on(v.tabPlanFg) || on(v.tabListFg) || on(v.tabGuideFg), frOn = !!v.frOpen && !v.frDock;
+  const leave = go => () => { if (frOn && v.frClose) v.frClose(); if (go) go(); };
+  const goPlans = () => { if (frOn && v.frClose) v.frClose(); if (!plansOn) (v.planCount > 0 ? v.goPlan() : v.goLists()); };
+  const tabs = [['map', 'Map', leave(v.goMap), on(v.tabMapFg) && !frOn, false],
+    ['explore', 'Explore', leave(v.goExplore), on(v.tabExFg) && !frOn, false],
+    ['plans', 'Plans', goPlans, plansOn && !frOn, (v.planCount > 0 || v.guideDot) && !plansOn]];
+  if (!v.frDock) tabs.push(['friends', 'Friends', v.frAvail ? v.openFriends : v.openAcct, frOn, v.frBadge > 0]);
   const sheetOpen = v.pickerOpen || v.acctOpen || v.plusSheet || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.tourOpen || v.frNeedUser || v.myProf || v.storyNew || v.storyView || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
   return html`
   <div class="desk" style=${S('position:fixed;inset:0;overflow:hidden;background:var(--bgfx)')}>
     ${MapScreen(v)}
     ${v.frDock && FriendsDrawer(v, true)}
     <header style=${S(`position:absolute;left:20px;right:${v.frDock ? 340 : 20}px;top:18px;z-index:900;display:flex;align-items:center;gap:12px;pointer-events:none`)}>
-      <div style=${S(`${DK_GLASS};pointer-events:auto;height:56px;padding:0 10px 0 18px;border-radius:999px;display:flex;align-items:center;gap:12px`)}>
-        <span role="img" aria-label="Spotted In" style=${S('display:flex;align-items:flex-end;gap:6px')}>${Wordmark(22, .6)}${InPill(12)}</span>
-        <span aria-hidden="true" style=${S('width:1px;height:26px;background:rgba(16,24,63,.15)')}></span>
-        <button onClick=${v.openCity} aria-label=${'Change City — Now ' + v.cityName} style=${S('height:34px;padding:0 10px 0 12px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:13px;font-weight:900;font-style:italic;cursor:pointer;display:flex;align-items:center;gap:4px')}>${v.cityShort}${Ico('M6 9l6 6 6-6', 12, 'currentColor', 3)}</button>
+      <div class="lg" style=${S(`${MDT};pointer-events:auto;flex:none;height:52px;padding:0 8px 0 10px;border-radius:999px;display:flex;align-items:center;gap:10px`)}>
+        <span role="img" aria-label="Spotted In" style=${S('display:flex;align-items:center;gap:9px;font-size:18px;font-weight:700;letter-spacing:-.02em;color:#10183F;white-space:nowrap')}>${Mark(34)}<span aria-hidden="true">Spotted In</span></span>
+        <button onClick=${v.openCity} aria-label=${'Change City — Now ' + v.cityName} aria-haspopup="dialog" style=${S('height:36px;padding:0 10px 0 13px;border-radius:999px;border:0;background:#FFC425;color:#10183F;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap')}>${v.cityShort}${Ico('M6 9l6 6 6-6', 12, 'currentColor', 2.6)}</button>
       </div>
-      <button onClick=${v.goExplore} style=${S(`${DK_GLASS};pointer-events:auto;flex:1;max-width:560px;height:56px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 20px;color:#7A4FD6;font-family:inherit;cursor:pointer;text-align:left`)}>${Ico(SPARK, 20)}<span style=${S('min-width:0;font-size:15px;font-weight:700;color:#6A7090;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>Ask Spotted Anything… “Cozy Date Night Near Me”</span></button>
-      <span style=${S('flex:1')}></span>
-      <button onClick=${v.openAdd} style=${S('pointer-events:auto;height:56px;padding:0 22px;border-radius:999px;border:0;background:#FF6B1A;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 10px 22px rgba(255,107,26,.35)')}>${Ico('M12 5v14M5 12h14', 18, 'currentColor', 2.8)}Add a Spot</button>
-      ${v.syncOn && html`<button onClick=${v.openMe} aria-label="Your Profile" style=${S('pointer-events:auto;position:relative;flex:none;border:0;padding:0;background:none;border-radius:50%;cursor:pointer')}>${Avatar(v.avatarSrc, v.avatarInitial, 56, '#1B3DB8', 'border:3px solid #FFFFFF;box-shadow:0 8px 18px rgba(16,24,63,.2)')}${v.frBadge > 0 && !v.frDock && html`<span aria-hidden="true" style=${S('position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFFFFF;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.frBadge}</span>`}</button>`}
-    </header>
-    <aside aria-label="Spotted In" style=${S(`${DK_GLASS};position:absolute;left:20px;top:92px;bottom:20px;width:400px;z-index:800;border-radius:32px;display:flex;flex-direction:column;overflow:hidden`)}>
-      <nav aria-label="Sections" style=${S('flex:none;margin:14px 14px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:rgba(16,24,63,.06)')}>
-        ${tabs.map(([k, label, go, d, fg]) => { const on = fg === '#1B3DB8'; return html`<button key=${k} onClick=${go} aria-current=${on ? 'page' : null} style=${S(`position:relative;height:38px;border:0;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:5px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;${on ? 'background:#FFFFFF;color:#10183F;box-shadow:0 3px 8px rgba(16,24,63,.1)' : 'background:transparent;color:#4A5275'}`)}>${Ico(d, 15)}${label}${k === 'plan' && v.planCount > 0 && html`<span style=${S('min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#FF6B1A;color:#fff;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center')}>${v.planCount}</span>`}</button>`; })}
+      <nav aria-label="Tabs" class="lg" style=${S(`${MDT};pointer-events:auto;flex:none;border-radius:999px;display:flex;align-items:center;gap:2px;padding:3px`)}>
+        ${tabs.map(([k, label, go, act, dot]) => html`<button key=${k} onClick=${go} aria-current=${act ? 'page' : null} style=${S(`position:relative;height:44px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#FFFFFF' : 'transparent'};color:#10183F;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:${act ? '0 1px 4px rgba(16,24,63,.14)' : 'none'}`)}>${label}${dot ? html`<span aria-label="New" style=${S('position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#E5402B')}></span>` : null}</button>`)}
       </nav>
-      ${v.soonCard && html`<div style=${S('flex:none;margin:0 14px 10px')}>${SoonCard(v.soonCard, true)}</div>`}
-      <div style=${S('position:relative;flex:1;min-height:0;overflow:hidden;--st:0px;--sb:-70px')}>
-        ${v.tabMapFg === '#1B3DB8' ? DeskSpots(v) : html`${ExploreScreen(v)}${PlanScreen(v)}${ListsScreen(v)}${GuidesScreen(v)}`}
+      <span style=${S('flex:1')}></span>
+      <button class="lg" onClick=${v.openAdd} style=${S(`${MDG};box-shadow:0 8px 24px rgba(16,24,63,.14);pointer-events:auto;flex:0 1 340px;min-width:0;height:52px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 18px;color:#4A5275;font-family:inherit;cursor:pointer;text-align:left`)}>${Ico('M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14z M21 21l-5-5', 19, '#10183F', 2.2)}<span style=${S('flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>Search or Paste a Link</span></button>
+      <button onClick=${v.openAdd} aria-label="Add a Spot or Paste a Link" style=${S(`pointer-events:auto;flex:none;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:${THEME.dark ? '#FF6B1A' : '#1B3DB8'};color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 24px ${THEME.dark ? 'rgba(255,107,26,.45)' : 'rgba(27,61,184,.4)'}`)}>${Ico('M12 5v14M5 12h14', 24, 'currentColor', 2.6)}</button>
+      ${v.syncOn && html`<button class="lg" onClick=${v.openMe} aria-label=${'Your Profile' + (v.frBadge ? ': ' + v.frBadge + ' Friend Request' + (v.frBadge > 1 ? 's' : '') : '')} style=${S('pointer-events:auto;position:relative;flex:none;border:0;padding:0;background:none;border-radius:50%;cursor:pointer')}>${Avatar(v.avatarSrc, v.avatarInitial, 48, '#1B3DB8', 'box-sizing:border-box;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(16,24,63,.2);font-size:19px;font-weight:700')}${v.frBadge > 0 && !v.frDock && html`<span aria-hidden="true" style=${S('position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E8242C;color:#fff;border:2px solid #FFFFFF;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center')}>${v.frBadge}</span>`}</button>`}
+    </header>
+    <aside aria-label="Spotted In" style=${S(`background:#F7F7F8;${GRID};border:1px solid rgba(16,24,63,.08);box-shadow:0 20px 46px rgba(16,24,63,.16);position:absolute;left:20px;top:88px;bottom:20px;width:400px;z-index:800;border-radius:28px;display:flex;flex-direction:column;overflow:hidden`)}>
+      ${plansOn && html`<div role="tablist" aria-label="Plans" class="lg" style=${S(`position:absolute;left:50%;transform:translateX(-50%);top:14px;z-index:1000;${GL};border-radius:999px;display:flex;padding:3px`)}>
+        ${[['Today', v.goPlan, on(v.tabPlanFg)], ['Lists', v.goLists, on(v.tabListFg)], ['Guides', v.goGuides, on(v.tabGuideFg)]].map(([l, go, act]) => html`<button key=${l} role="tab" aria-selected=${act} onClick=${go} style=${S(`position:relative;height:32px;padding:0 16px;border:0;border-radius:999px;background:${act ? '#10183F' : 'transparent'};color:${act ? '#FFFFFF' : '#10183F'};font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer`)}>${l}${l === 'Today' && v.planCount > 0 ? html`<span style=${S('margin-left:6px;opacity:.7')}>${v.planCount}</span>` : null}${l === 'Guides' && v.guideDot ? html`<span aria-label="New Guides" style=${S('position:absolute;top:5px;right:7px;width:7px;height:7px;border-radius:50%;background:#FF6B1A')}></span>` : null}</button>`)}
+      </div>`}
+      ${v.soonCard && html`<div style=${S('flex:none;margin:14px 16px 0')}>${SoonCard(v.soonCard, true)}</div>`}
+      <div style=${S(`position:relative;flex:1;min-height:0;overflow:hidden;margin-top:${on(v.tabMapFg) && !v.soonCard ? 16 : 0}px;--st:${on(v.tabPlanFg) ? 36 : plansOn ? 46 : 0}px;--sb:-70px`)}>
+        ${on(v.tabMapFg) ? DeskSpots(v) : html`${ExploreScreen(v)}${PlanScreen(v)}${ListsScreen(v)}${GuidesScreen(v)}`}
       </div>
     </aside>
     <div style=${S(`position:absolute;right:${v.frDock ? 340 : 20}px;top:92px;bottom:20px;width:400px;z-index:850;pointer-events:none;--st:0px;--sb:-10px`)}>
