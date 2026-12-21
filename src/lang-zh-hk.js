@@ -422,5 +422,4 @@ I18N.pattern('zh-HK', /^Google Couldn’t Find (\d+)\.$/i, m => `Google 搵唔�
 I18N.pattern('zh-HK', /^They May Have Closed\.$/i, () => '可能已經執咗。');
 I18N.pattern('zh-HK', /^Show (\d+) More$/i, m => `睇多 ${m[1]} 個`);
 I18N.pattern('zh-HK', /^(\d+) More to Go\.$/i, m => `仲有 ${m[1]} 個。`);
-I18N.pattern('zh-HK', /^Added (\d+) Spots? from Google Maps!!$/i, m => `由 Google Maps 加咗 ${m[1]} 個地方!!`);
-I18N.pattern('zh-HK', /^(\d+) (?:Is|Are) on Your Other City Maps\.$/i, m => `有 ${m[1]} 個喺你其他城市嘅地圖度。`);
+I18N.pattern('zh-HK', /^Added (\d+) spots? from Google Maps!!(?: (\d+) (?:is|are) on your (?:other city maps|(.+) map)\.)?$/i, m => `由 Google Maps 加咗 ${m[1]} 個地方!!${m[2] ? `有 ${m[2]} 個喺你${m[3] ? ' ' + m[3] + ' ' : '其他城市'}嘅地圖度。` : ''}`);
