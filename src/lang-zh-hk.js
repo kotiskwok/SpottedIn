@@ -396,3 +396,31 @@ I18N.add('zh-HK', { 'Add Friends': '加朋友', 'Search Friends': '搵朋友', '
 I18N.pattern('zh-HK', /^Added to “(.+)”\.$/i, m => `加咗入「${m[1]}」。`);
 // Open a spot a friend saved (feed, circles, Saved by Your Friends).
 I18N.add('zh-HK', { 'About This Spot': '關於呢個地方', 'See the Post': '睇原本個post', 'Website': '網站', 'Unsave': '唔儲', 'Removed from Your Map.': '已經喺你個地圖刪走。' });
+
+// Import from Google Maps (src/import.js)
+I18N.add('zh-HK', {
+  'Import from Google Maps': '由 Google Maps 匯入', 'Bring All Your Saved Places at Once.': '一次過帶晒你save咗嘅地方過嚟。',
+  'Google Gives You Your Saved Places as a File. Bring It Here and I’ll Pin Them All.': 'Google 會將你save咗嘅地方整成一個檔案。攞嚟呢度，我幫你全部放上地圖。',
+  'Open Google Takeout and Sign In': '打開 Google Takeout 登入', 'Tap Deselect All, Then Tick Saved': '㩒「全部取消選取」，再剔「已儲存」',
+  'Tick Maps (Your Places) Too If You Star Places.': '有用星星save地方嘅，「地圖（你的地點）」都要剔埋。', 'Tap Next Step, Then Create Export': '㩒「下一步」，再㩒「建立匯出作業」',
+  'Google Emails You a Download, Usually in a Few Minutes.': 'Google 會email條下載link俾你，通常幾分鐘就有。', 'Download It, Then Choose It Here': '下載咗之後，喺呢度揀返佢',
+  'No Need to Unzip It.': '唔使解壓。', 'Open Google Takeout': '打開 Google Takeout', 'Choose the File': '揀檔案', 'Opening…': '開緊…',
+  'Your File Is Read on This Device. No AI Is Used.': '個檔案只會喺你部機度讀。唔會用到 AI。', 'Pick the Lists to Bring In.': '揀你想帶過嚟嘅list。',
+  'Finding Your Places': '搵緊你啲地方', 'Everything Else': '其他', 'Pick a Category for Any You Want.': '想要邊個就幫佢揀個類別。', 'Pick a Category': '揀類別',
+  'Tick a Place to Add': '剔返想加嘅地方', 'Nothing New to Find': '冇新嘢要搵', 'Nothing New Here to Add.': '呢度冇新地方可以加。', 'These Are All on Your Map Already.': '呢啲全部已經喺你個地圖度。', 'Tick a List First.': '剔返個list先。',
+  'That’s a Lot of Places! I’ll Do 1,000 Now. Import the File Again for the Rest.': '好多地方喎！我今次搞1,000個先。之後再匯入多次就有埋其餘嗰啲。', 'Import the File Again for the Rest.': '再匯入多次個檔案就有埋其餘嗰啲。',
+  'Couldn’t Open That File. Choose the Zip Google Sent You.': '開唔到個檔案。揀返 Google 俾你嗰個 zip。', 'No Saved Places in That File. Make Sure Saved Is Ticked in Google Takeout.': '個檔案入面冇save咗嘅地方。睇下喺 Google Takeout 有冇剔「已儲存」。',
+  'Couldn’t Look Up Your Places Right Now. Try Again in a Bit.': '而家搵唔到你啲地方。等陣再試下。', 'Sign In to Import Your Saved Places.': '登入咗先可以匯入。'
+});
+I18N.pattern('zh-HK', /^Food, Drinks & Shops · (\d+)$/i, m => `食嘢、飲嘢同舖頭 · ${m[1]}`);
+I18N.pattern('zh-HK', /^Everything Else · (\d+)$/i, m => `其他 · ${m[1]}`);
+I18N.pattern('zh-HK', /^(\d+) Places?$/i, m => `${m[1]} 個地方`);
+I18N.pattern('zh-HK', /^Find (\d+) Places?$/i, m => `搵呢 ${m[1]} 個地方`);
+I18N.pattern('zh-HK', /^Add (\d+) to My Map$/i, m => `加 ${m[1]} 個落我個地圖`);
+I18N.pattern('zh-HK', /^(\d+) (?:Is|Are) Already on Your Map\.$/i, m => `有 ${m[1]} 個已經喺你個地圖度。`);
+I18N.pattern('zh-HK', /^Google Couldn’t Find (\d+)\.$/i, m => `Google 搵唔到其中 ${m[1]} 個。`);
+I18N.pattern('zh-HK', /^They May Have Closed\.$/i, () => '可能已經執咗。');
+I18N.pattern('zh-HK', /^Show (\d+) More$/i, m => `睇多 ${m[1]} 個`);
+I18N.pattern('zh-HK', /^(\d+) More to Go\.$/i, m => `仲有 ${m[1]} 個。`);
+I18N.pattern('zh-HK', /^Added (\d+) Spots? from Google Maps!!$/i, m => `由 Google Maps 加咗 ${m[1]} 個地方!!`);
+I18N.pattern('zh-HK', /^(\d+) (?:Is|Are) on Your Other City Maps\.$/i, m => `有 ${m[1]} 個喺你其他城市嘅地圖度。`);

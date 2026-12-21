@@ -673,3 +673,9 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - Payouts: creators connect Stripe Express from Plans → Guides. A Vercel cron on the 15th builds a draft (sales from before the 1st of last month, $10 minimum); the admin (GUIDES_ADMIN) sends it from Plans → Guides → Creator Payouts after adding funds to the Stripe balance.
 - Refunds: RevenueCat webhook → `/api/guides?do=rc`.
 - Env: SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, REVENUECAT_WEBHOOK_AUTH, GUIDES_PAID=1, GUIDES_ADMIN, CRON_SECRET (see api/_guides.js; /api/guides is rewritten to /api/account?g=1 because the Hobby plan allows 12 functions).
+
+### Import from Google Maps (Dec 2026)
+- Add a Spot → Paste a Link, or Your Account → Import from Google Maps. `src/import.js` + `ImportSheet` in `src/view.js`. No AI.
+- People make a file in Google Takeout (Saved, plus Maps (Your Places) for stars) and choose the zip, or the CSV/JSON files in it. It is read on the device. Google has no saved-places API for US users (its Data Portability API is only for people in the EEA, UK and Switzerland, and needs Google's app verification).
+- Takeout's CSVs have no coordinates. The link's `!1s0x…:0x…` is the Google place id in another form (`placeIdOf`), so `/api/places` `pin` asks Google for exactly that place: 20 ids a call, 1,000 places a go. `pin` must keep to Place Details Essentials fields (10,000 free a month, then $5 per 1,000); adding `displayName`, `primaryType` or `priceLevel` moves it to a dearer tier.
+- Food and shop categories are ticked; hotels, museums, dropped pins and unknown ones sit under Everything Else, unticked. Places already saved are skipped. Imported spots have `via: 'import'` and no price.
