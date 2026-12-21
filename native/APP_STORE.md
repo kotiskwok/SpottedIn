@@ -55,7 +55,7 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 > • Plans puts your day on a route strip above Start Route, and your shared lists live there too.
 > • Circles: small friend groups that can pick a spot together.
 > • After you visit a spot, say Loved It, It Was Fine or Skip It, and see what friends thought on every place card.
-> • Free accounts now get 15 AI reads a month.
+> • Free accounts now get 10 AI reads a month.
 
 **What's New (Chinese, Hong Kong)**
 > 全新設計 地圖而家成個 mon 都係 上面有地圖 搜尋 行程 朋友 下面一條 bar 可以搜尋或者貼連結
@@ -64,7 +64,7 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 > • 行程將成日嘅站排成一條路線 shared list 都喺度
 > • 圈子：同幾個朋友開個小圈子 一齊揀去邊
 > • 去完之後可以話好鍾意 都OK 或者唔使去 仲見到朋友點講
-> • 免費帳戶而家每月有 15 次 AI 讀取
+> • 免費帳戶而家每月有 10 次 AI 讀取
 
 **Promotional text** (170 max, can be changed any time without a new review)
 > Saw a café on TikTok? Share it to Spotted In and it lands on your map with the nearest station, hours and what to order. Now with Circles: plan spots with friends.
@@ -92,7 +92,7 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 >
 > In English and Hong Kong Cantonese, in light and dark mode. Your spots sync across your devices. No ads, no tracking.
 >
-> Spotted In is free with 15 AI reads a month and 3 lists. Spotted In Plus gives you unlimited AI reads and lists.
+> Spotted In is free with 10 AI reads a month and 3 lists. Spotted In Plus gives you unlimited AI reads and lists.
 
 **Promotional text (Chinese, Hong Kong)**
 > 喺 TikTok 見到間 café？Share 去 Spotted In 就會即刻上地圖 連最近嘅站 營業時間同叫咩食都有 仲有新嘅圈子 同朋友一齊揀地方
@@ -120,7 +120,7 @@ Free · all countries and regions (the app has maps for New York City, New Jerse
 >
 > 有英文同廣東話 有淺色同深色模式 你嘅地方喺唔同裝置自動同步 冇廣告 冇追蹤
 >
-> Spotted In 免費用 每月有 15 次 AI 讀取同 3 個 list Spotted In Plus 就 AI 讀取同 list 都冇上限
+> Spotted In 免費用 每月有 10 次 AI 讀取同 3 個 list Spotted In Plus 就 AI 讀取同 list 都冇上限
 
 **Keywords** (100 max; no other apps' names, and no words already in the name or subtitle)
 `food,restaurant,cafe,coffee,brunch,bakery,foodie,map,wishlist,trip,planner,nyc,london,toronto,subway`
