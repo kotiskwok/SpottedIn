@@ -103,13 +103,17 @@ const NYCImport = (() => {
 })();
 window.NYCImport = NYCImport;
 
+// List names show in the app's Title Case ("Want to go" → "Want to Go"): small words stay lowercase unless first or last.
+const IMP_SMALL = /^(a|an|the|and|but|or|nor|for|to|of|in|on|at|by|as|if|from|with|into)$/i;
+const impTitle = s => String(s || '').split(' ').map((w, i, a) => i && i < a.length - 1 && IMP_SMALL.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
 const IMP_MAX = 1000, IMP_BATCH = 20, IMP_SHOW = 60;
 // Places people save on Google Maps that aren't food or shops, even when they have a café inside.
 const IMP_OTHER = /^(lodging|hotel|resort_hotel|hostel|motel|museum|art_gallery|park|national_park|garden|beach|tourist_attraction|airport|train_station|subway_station|transit_station|stadium|movie_theater|performing_arts_theater|zoo|aquarium|amusement_park|gym|spa|hospital|school|university|church|place_of_worship|gas_station|car_repair|bank)$/;
 
 Object.assign(Component.prototype, {
   impOpen() {
-    if (this.state.auth !== 'signedIn') { this.toast('Sign In to Import Your Saved Places.'); return; }
+    if (this.state.auth !== 'signedIn') { this.toast('Sign in to import your saved places.'); return; }
     this.setState({ imp: { step: 'start', msg: '', busy: false }, addOpen: false, acctOpen: false });
   },
   impSet(patch) { this.setState(st => st.imp ? { imp: { ...st.imp, ...patch } } : null); },
@@ -121,8 +125,8 @@ Object.assign(Component.prototype, {
     let lists = null, why = '';
     try { lists = await NYCImport.read(list); } catch (e) { why = e && e.message; }
     if (this._impRun !== run) return;
-    if (!lists) { this.impSet({ busy: false, msg: why === 'unzip' ? 'This Phone Can’t Open Zip Files Here.\nTap the Zip in Files First, Then Choose the Files in Its Saved Folder.' : 'Couldn’t Open That File.\nChoose the Zip Google Sent You.' }); return; }
-    if (!lists.length) { this.impSet({ busy: false, msg: 'No Saved Places in That File.\nMake Sure Saved Is Ticked in Google Takeout.' }); return; }
+    if (!lists) { this.impSet({ busy: false, msg: why === 'unzip' ? 'This phone can’t open zip files here.\nTap the zip in Files first, then choose the files in its Saved folder.' : 'Couldn’t open that file.\nChoose the zip Google sent you.' }); return; }
+    if (!lists.length) { this.impSet({ busy: false, msg: 'No saved places in that file.\nMake sure Saved is ticked in Google Takeout.' }); return; }
     this.impSet({ busy: false, msg: '', step: 'lists', lists: lists.sort((a, b) => b.items.length - a.items.length).map((l, i) => ({ ...l, key: i, on: true })) });
   },
   // The ticked lists' places, each once, without the ones already on a map.
@@ -158,7 +162,7 @@ Object.assign(Component.prototype, {
   async impFind() {
     const im = this.state.imp; if (!im || im.busy) return;
     const { items, more, had } = this.impWanted(im.lists);
-    if (!items.length) { this.impSet({ msg: had ? 'These Are All on Your Map Already.' : 'Tick a List First.' }); return; }
+    if (!items.length) { this.impSet({ msg: had ? 'These are all on your map already.' : 'Tick a list first.' }); return; }
     const run = this._impRun = (this._impRun || 0) + 1, stop = () => this._impRun !== run;
     this.impSet({ step: 'find', done: 0, total: items.length, msg: '' });
     const token = window.NYCSync && NYCSync.getToken ? await NYCSync.getToken() : null; if (stop()) return;
@@ -174,7 +178,7 @@ Object.assign(Component.prototype, {
       // Google busy, or no connection: wait a little and carry on; give up after a few tries that got nowhere.
       if (again.length) {
         bad = again.length === jobs.flat().length ? bad + 1 : 0;
-        if (bad >= 3 || ++waits > 20) { this.impSet({ step: 'lists', msg: 'Couldn’t Look Up Your Places Right Now.\nTry Again in a Bit.' }); return; }
+        if (bad >= 3 || ++waits > 20) { this.impSet({ step: 'lists', msg: 'Couldn’t look up your places right now.\nTry again in a bit.' }); return; }
         await new Promise(ok => setTimeout(ok, bad ? 2500 * bad : 4000)); if (stop()) return;
       }
     }
@@ -202,7 +206,7 @@ Object.assign(Component.prototype, {
     this.setState(st => ({ imp: null, tab: 'map', mapCats: [], selId: null, places: [...here, ...st.places], otherPlaces: [...there, ...(st.otherPlaces || [])] }),
       () => setTimeout(() => { if (this.maps && here.length) { this.maps.main.map.invalidateSize(); this.fit(this.maps.main, here, { padding: [70, 70], maxZoom: 15 }); } }, 120));
     const n = made.length, one = [...cities][0];
-    this.toast('Added ' + n + (n === 1 ? ' Spot' : ' Spots') + ' from Google Maps!!' + (!there.length ? '' : '\n' + there.length + (cities.size === 1 ? (there.length === 1 ? ' Is' : ' Are') + ' on Your ' + CITIES[one].name + ' Map.' : (there.length === 1 ? ' Is' : ' Are') + ' on Your Other City Maps.')));
+    this.toast('Added ' + n + (n === 1 ? ' spot' : ' spots') + ' from Google Maps!!' + (!there.length ? '' : '\n' + there.length + (cities.size === 1 ? (there.length === 1 ? ' is' : ' are') + ' on your ' + CITIES[one].name + ' map.' : (there.length === 1 ? ' is' : ' are') + ' on your other city maps.')));
   },
   impVals() {
     const s = this.state, im = s.imp, open = { openImport: () => this.impOpen(), canImport: s.auth === 'signedIn' && !s.addTarget };
@@ -212,7 +216,7 @@ Object.assign(Component.prototype, {
     if (im.step === 'lists') {
       const w = this.impWanted(im.lists);
       Object.assign(v, { had: w.had, more: w.more, n: w.items.length, find: () => this.impFind(), back: () => this.impSet({ step: 'start', msg: '' }),
-        lists: im.lists.map(l => ({ key: l.key, name: l.name, n: l.items.length, on: l.on, toggle: () => this.impSet({ msg: '', lists: this.state.imp.lists.map(x => x.key === l.key ? { ...x, on: !x.on } : x) }) })) });
+        lists: im.lists.map(l => ({ key: l.key, name: impTitle(l.name), n: l.items.length, on: l.on, toggle: () => this.impSet({ msg: '', lists: this.state.imp.lists.map(x => x.key === l.key ? { ...x, on: !x.on } : x) }) })) });
     }
     if (im.step === 'find') Object.assign(v, { done: im.done, total: im.total });
     if (im.step === 'review') {

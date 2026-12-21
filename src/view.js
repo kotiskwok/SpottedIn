@@ -2701,28 +2701,27 @@ function ImportSheet(v) {
   const foot = b => html`<div style=${S(`position:sticky;bottom:calc(-1 * ${B(30)});margin:auto -16px calc(-1 * ${B(30)});padding:10px 16px ${B(30)};background:#F7F7F8;border-top:1px solid rgba(16,24,63,.08)`)}>${b}</div>`;
   let body = null;
   if (m.step === 'start') body = html`
-    ${small('Google Gives You Your Saved Places as a File.\nBring It Here and I’ll Pin Them All.')}
+    ${small('Google gives you your saved places as a file.\nBring it here and I’ll pin them all.')}
     <ol style=${S(`list-style:none;margin:0;padding:16px;border-radius:22px;${ROW};display:flex;flex-direction:column;gap:14px`)}>
       ${step(1, 'Open Google Takeout and Sign In')}
-      ${step(2, 'Tap Deselect All, Then Tick Saved', 'Tick Maps (Your Places) Too If You Star Places.')}
-      ${step(3, 'Tap Next Step, Then Create Export', 'Google Emails You a Download, Usually in a Few Minutes.')}
-      ${step(4, 'Download It, Then Choose It Here', 'No Need to Unzip It.')}
+      ${step(2, 'Tap Deselect All, Then Tick Saved', 'Tick Maps (your places) too if you star places.')}
+      ${step(3, 'Tap Next Step, Then Create Export', 'Google emails you a download, usually in a few minutes.')}
+      ${step(4, 'Download It, Then Choose It Here', 'No need to unzip it.')}
     </ol>
     <button onClick=${m.takeout} style=${S(`flex:none;min-height:50px;border-radius:999px;${ROW};color:#1B3DB8;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer`)}>Open Google Takeout</button>
     ${msg}
     <label for="f-import" style=${S(`flex:none;min-height:54px;border-radius:999px;background:${m.busy ? '#A9ADC2' : '#FF6B1A'};color:#fff;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center`)}>${m.busy ? 'Opening…' : 'Choose the File'}</label>
-    <input id="f-import" type="file" multiple accept=".zip,.csv,.json,application/zip,text/csv,application/json" disabled=${m.busy} onChange=${m.onFiles} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')} />
-    ${small('Your File Is Read on This Device.\nNo AI Is Used.')}`;
+    <input id="f-import" type="file" multiple accept=".zip,.csv,.json,application/zip,text/csv,application/json" disabled=${m.busy} onChange=${m.onFiles} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')} />`;
   else if (m.step === 'lists') body = html`
-    ${small('Pick the Lists to Bring In.')}
+    ${small('Pick the lists to bring in.')}
     <div style=${S(`flex:none;border-radius:20px;overflow:hidden;${ROW}`)}>${m.lists.map((l, i) => html`
       <div key=${l.key} style=${S(`display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 14px;${i ? 'border-top:1px solid rgba(16,24,63,.08)' : ''}`)}>
         <span style=${S('flex:1;min-width:0;font-size:15.5px;font-weight:800;color:#10183F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${l.name}</span>
         <span style=${S('flex:none;font-size:13.5px;font-weight:600;color:#4A5275')}>${l.n + (l.n === 1 ? ' Place' : ' Places')}</span>
         ${tick(l.on, l.toggle, 'Include ' + l.name)}
       </div>`)}</div>
-    ${m.had > 0 && small(m.had + (m.had === 1 ? ' Is' : ' Are') + ' Already on Your Map.')}
-    ${m.more > 0 && small('That’s a Lot of Places!\nI’ll Do 1,000 Now. Import the File Again for the Rest.')}
+    ${m.had > 0 && small(m.had + (m.had === 1 ? ' is' : ' are') + ' already on your map.')}
+    ${m.more > 0 && small('That’s a lot of places!\nI’ll do 1,000 now. Import the file again for the rest.')}
     ${msg}
     ${foot(main(m.n ? 'Find ' + m.n + (m.n === 1 ? ' Place' : ' Places') : 'Nothing New to Find', m.find, !m.n))}`;
   else if (m.step === 'find') body = html`
@@ -2751,11 +2750,11 @@ function ImportSheet(v) {
       ${p.left > 0 && html`<button onClick=${p.more} style=${S('flex:none;min-height:40px;border:0;background:none;color:#1B3DB8;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${'Show ' + Math.min(200, p.left) + ' More'}</button>`}`;
     body = html`
       ${rows(m.spots, 'Food, Drinks & Shops · ' + m.spots.n)}
-      ${rows(m.other, 'Everything Else · ' + m.other.n, 'Pick a Category for Any You Want.')}
-      ${!m.found && small('Nothing New Here to Add.')}
-      ${m.had > 0 && small(m.had + (m.had === 1 ? ' Is' : ' Are') + ' Already on Your Map.')}
-      ${m.more > 0 && small(m.more + ' More to Go.\nImport the File Again for the Rest.')}
-      ${m.lost.length > 0 && html`<div style=${S('flex:none;display:flex;flex-direction:column;gap:3px')}>${small('Google Couldn’t Find ' + m.lost.length + '. They May Have Closed.')}<span style=${S('font-size:12.5px;font-weight:600;line-height:1.4;color:#4A5275')}>${m.lost.slice(0, 12).join(', ') + (m.lost.length > 12 ? ' + ' + (m.lost.length - 12) : '')}</span></div>`}
+      ${rows(m.other, 'Everything Else · ' + m.other.n, 'Pick a category for any you want.')}
+      ${!m.found && small('Nothing new here to add.')}
+      ${m.had > 0 && small(m.had + (m.had === 1 ? ' is' : ' are') + ' already on your map.')}
+      ${m.more > 0 && small(m.more + ' more to go.\nImport the file again for the rest.')}
+      ${m.lost.length > 0 && html`<div style=${S('flex:none;display:flex;flex-direction:column;gap:3px')}>${small('Google couldn’t find ' + m.lost.length + '. They may have closed.')}<span style=${S('font-size:12.5px;font-weight:600;line-height:1.4;color:#4A5275')}>${m.lost.slice(0, 12).join(', ') + (m.lost.length > 12 ? ' + ' + (m.lost.length - 12) : '')}</span></div>`}
       ${foot(m.found ? main(m.picked ? 'Add ' + m.picked + ' to My Map' : 'Tick a Place to Add', m.add, !m.picked) : main('Done', m.close))}`;
   }
   return Sheet(m.step === 'review' ? 'Pick Your Spots' : 'Import from Google Maps', m.close, body, 'Close', 1120, 24);
@@ -2832,7 +2831,7 @@ function AddSheet(v) {
     ${!f.url && !f.id && v.canImport && html`
     <button onClick=${v.openImport} style=${S(`display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;${ROW};text-align:left;cursor:pointer;color:#10183F;font-family:inherit`)}>
       <span aria-hidden="true" style=${S('width:36px;height:36px;flex:none;border-radius:12px;background:#1F9D6B;color:#fff;display:flex;align-items:center;justify-content:center')}>${Ico(IMP_ICON, 18, 'currentColor', 2.3)}</span>
-      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:800')}>Import from Google Maps</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Bring All Your Saved Places at Once.</span></span>
+      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:800')}>Import from Google Maps</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Bring all your saved places at once.</span></span>
       ${acChev()}
     </button>`}
     ${!f.url && hint('Paste a Post or a Google Maps Link and AI Fills in the Rest. It Even Listens to What’s Said Out Loud.')}`;
