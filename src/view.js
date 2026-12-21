@@ -2688,6 +2688,78 @@ document.addEventListener('scroll', e => {
 }, true);
 const pbarRef = el => { PBAR.el = el; pbarApply(); };
 
+// Import from Google Maps (src/import.js): get the Takeout file, choose lists, look the places up, tick what to keep.
+const IMP_ICON = 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z M12 6.5v6M9.3 10l2.7 2.7 2.7-2.7';
+function ImportSheet(v) {
+  const m = v.imp, main = (label, on, off) => html`<button onClick=${on} disabled=${off} style=${S(`flex:none;width:100%;min-height:54px;border-radius:999px;border:0;background:${off ? '#A9ADC2' : '#FF6B1A'};color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer`)}>${label}</button>`;
+  const small = t => html`<div style=${S('font-size:13px;font-weight:600;line-height:1.4;color:#4A5275')}>${Lines(t)}</div>`;
+  const msg = m.msg && html`<div role="status" style=${S('font-size:13.5px;font-weight:700;line-height:1.4;color:#E8242C')}>${Lines(m.msg)}</div>`;
+  const tick = (on, toggle, label) => html`<button onClick=${toggle} role="checkbox" aria-checked=${on} aria-label=${label} style=${S('flex:none;width:44px;height:44px;margin:-6px -9px -6px 0;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center')}><span style=${S(`width:26px;height:26px;box-sizing:border-box;border-radius:9px;display:flex;align-items:center;justify-content:center;${on ? 'background:#1B3DB8;color:#fff' : 'border:2px solid rgba(16,24,63,.3)'}`)}>${on && Ico('M5 12l5 5 9-10', 14, 'currentColor', 3)}</span></button>`;
+  const step = (n, title, sub) => html`<li key=${n} style=${S('display:flex;gap:12px;align-items:flex-start')}>
+    <span aria-hidden="true" style=${S('width:26px;height:26px;flex:none;border-radius:50%;background:#1B3DB8;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center')}>${n}</span>
+    <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:3px')}><span style=${S('font-size:15px;font-weight:800;line-height:1.3;color:#10183F')}>${title}</span>${sub && small(sub)}</span></li>`;
+  const foot = b => html`<div style=${S(`position:sticky;bottom:calc(-1 * ${B(30)});margin:auto -16px calc(-1 * ${B(30)});padding:10px 16px ${B(30)};background:#F7F7F8;border-top:1px solid rgba(16,24,63,.08)`)}>${b}</div>`;
+  let body = null;
+  if (m.step === 'start') body = html`
+    ${small('Google gives you your saved places as a file.\nBring it here and I’ll pin them all.')}
+    <ol style=${S(`list-style:none;margin:0;padding:16px;border-radius:22px;${ROW};display:flex;flex-direction:column;gap:14px`)}>
+      ${step(1, 'Open Google Takeout and sign in.')}
+      ${step(2, 'Tap “Deselect all,” then tick “Saved.”', 'Tick “Maps (your places)” too if you star places.')}
+      ${step(3, 'Tap “Next step,” then “Create export.”', 'Google emails you a download, usually in a few minutes.')}
+      ${step(4, 'Download the file, then choose it here.', 'No need to unzip it.')}
+    </ol>
+    <button onClick=${m.takeout} style=${S(`flex:none;min-height:50px;border-radius:999px;${ROW};color:#1B3DB8;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer`)}>Open Google Takeout</button>
+    ${msg}
+    <label for="f-import" style=${S(`flex:none;min-height:54px;border-radius:999px;background:${m.busy ? '#A9ADC2' : '#FF6B1A'};color:#fff;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center`)}>${m.busy ? 'Opening…' : 'Choose the File'}</label>
+    <input id="f-import" type="file" multiple accept=".zip,.csv,.json,application/zip,text/csv,application/json" disabled=${m.busy} onChange=${m.onFiles} style=${S('position:absolute;width:1px;height:1px;opacity:0;pointer-events:none')} />`;
+  else if (m.step === 'lists') body = html`
+    ${small('Pick the lists to bring in.')}
+    <div style=${S(`flex:none;border-radius:20px;overflow:hidden;${ROW}`)}>${m.lists.map((l, i) => html`
+      <div key=${l.key} style=${S(`display:flex;align-items:center;gap:10px;min-height:54px;padding:4px 14px;${i ? 'border-top:1px solid rgba(16,24,63,.08)' : ''}`)}>
+        <span style=${S('flex:1;min-width:0;font-size:15.5px;font-weight:800;color:#10183F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${l.name}</span>
+        <span style=${S('flex:none;font-size:13.5px;font-weight:600;color:#4A5275')}>${l.n + (l.n === 1 ? ' Place' : ' Places')}</span>
+        ${tick(l.on, l.toggle, 'Include ' + l.name)}
+      </div>`)}</div>
+    ${m.had > 0 && small(m.had + (m.had === 1 ? ' is' : ' are') + ' already on your map.')}
+    ${m.more > 0 && small('That’s a lot of places!\nI’ll do 1,000 now. Import the file again for the rest.')}
+    ${msg}
+    ${foot(main(m.n ? 'Find ' + m.n + (m.n === 1 ? ' Place' : ' Places') : 'Nothing New to Find', m.find, !m.n))}`;
+  else if (m.step === 'find') body = html`
+    <div role="status" style=${S('padding:18px;border-radius:22px;background:#10183F;color:#fff;display:flex;flex-direction:column;gap:12px')}>
+      <span style=${S('font-size:16px;font-weight:800')}>Finding Your Places</span>
+      <span aria-hidden="true" style=${S('height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden')}><span style=${{ display: 'block', height: '100%', borderRadius: 3, background: '#FFC425', transition: 'width .3s', width: Math.max(4, Math.round(m.done / m.total * 100)) + '%' }}></span></span>
+      <span style=${S('font-size:13px;font-weight:600;color:#C4D0FF')}>${m.done + ' of ' + m.total}</span>
+    </div>`;
+  else {
+    const rows = (p, title, sub) => p.n > 0 && html`
+      <div style=${S('flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px')}>
+        <span style=${S('min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:17px;font-weight:800;color:#10183F')}>${title}</span>${sub && small(sub)}</span>
+        <button onClick=${p.all} style=${S('flex:none;min-height:36px;border:0;background:none;padding:0 2px;color:#1B3DB8;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${p.allOn ? 'Untick All' : 'Tick All'}</button>
+      </div>
+      <div style=${S(`flex:none;border-radius:20px;overflow:hidden;${ROW}`)}>${p.rows.map((r, i) => html`
+        <div key=${r.key} style=${S(`display:flex;align-items:center;gap:10px;min-height:62px;padding:6px 14px 6px 10px;${i ? 'border-top:1px solid rgba(16,24,63,.08)' : ''}`)}>
+          <span aria-hidden="true" style=${S(`width:36px;height:36px;flex:none;border-radius:12px;background:${r.bg};display:flex;align-items:center;justify-content:center`)}>${CatIcon(r.emoji, 18, r.bg === '#FFC425' ? '#10183F' : '#fff')}</span>
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}>
+            <span style=${S('font-size:15px;font-weight:800;color:#10183F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${r.name}</span>
+            <span style=${S('display:flex;gap:6px;align-items:center;min-width:0;font-size:12.5px;font-weight:600;color:#4A5275')}>
+              <select aria-label=${'Category for ' + r.name} value=${r.cat} onChange=${r.onCat} style=${S('flex:none;max-width:150px;height:28px;margin-left:-4px;border:0;background:transparent;color:#1B3DB8;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer')}>${!r.cat && html`<option value="">Pick a Category</option>`}${m.cats.map(c => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}</select>
+              <span style=${S('min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${r.sub}</span></span>
+          </span>
+          ${tick(r.on, r.toggle, 'Include ' + r.name)}
+        </div>`)}</div>
+      ${p.left > 0 && html`<button onClick=${p.more} style=${S('flex:none;min-height:40px;border:0;background:none;color:#1B3DB8;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer')}>${'Show ' + Math.min(200, p.left) + ' More'}</button>`}`;
+    body = html`
+      ${rows(m.spots, 'Food, Drinks & Shops · ' + m.spots.n)}
+      ${rows(m.other, 'Everything Else · ' + m.other.n, 'Pick a category for any you want.')}
+      ${!m.found && small('Nothing new here to add.')}
+      ${m.had > 0 && small(m.had + (m.had === 1 ? ' is' : ' are') + ' already on your map.')}
+      ${m.more > 0 && small(m.more + ' more to go.\nImport the file again for the rest.')}
+      ${m.lost.length > 0 && html`<div style=${S('flex:none;display:flex;flex-direction:column;gap:3px')}>${small('Google couldn’t find ' + m.lost.length + '. They may have closed.')}<span style=${S('font-size:12.5px;font-weight:600;line-height:1.4;color:#4A5275')}>${m.lost.slice(0, 12).join(', ') + (m.lost.length > 12 ? ' + ' + (m.lost.length - 12) : '')}</span></div>`}
+      ${foot(m.found ? main(m.picked ? 'Add ' + m.picked + ' to My Map' : 'Tick a Place to Add', m.add, !m.picked) : main('Done', m.close))}`;
+  }
+  return Sheet(m.step === 'review' ? 'Pick Your Spots' : 'Import from Google Maps', m.close, body, 'Close', 1120, 24);
+}
+
 function AddSheet(v) {
   const f = v.form, mode = v.addMode, open = v.addY === '0%';
   const lab = S('font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1.2px;color:#3A4470');
@@ -2756,6 +2828,12 @@ function AddSheet(v) {
     </div>`}
     ${v.aiHasMsg && status(v.aiMsg)}
     ${found}
+    ${!f.url && !f.id && v.canImport && html`
+    <button onClick=${v.openImport} style=${S(`display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;${ROW};text-align:left;cursor:pointer;color:#10183F;font-family:inherit`)}>
+      <span aria-hidden="true" style=${S('width:36px;height:36px;flex:none;border-radius:12px;background:#1F9D6B;color:#fff;display:flex;align-items:center;justify-content:center')}>${Ico(IMP_ICON, 18, 'currentColor', 2.3)}</span>
+      <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:800')}>Import from Google Maps</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275')}>Bring all your saved places at once.</span></span>
+      ${acChev()}
+    </button>`}
     ${!f.url && hint('Paste a Post or a Google Maps Link and AI Fills in the Rest. It Even Listens to What’s Said Out Loud.')}`;
 
   const videoBlock = html`
@@ -3104,6 +3182,8 @@ function AccountSheet(v) {
         acHair(),
         acRow('Home', v.homeArea || 'Not Set', acAct(v.homeArea ? 'Change' : 'Set'), v.changeHomeAcct),
         acHair(),
+        v.canImport && acRow('Import from Google Maps', '', acChev(), v.openImport),
+        v.canImport && acHair(),
         acRow('How to Use Spotted In', '', acChev(), v.openTour)
       )}
 
@@ -3515,7 +3595,7 @@ function DeskApp(v) {
     ['explore', 'Explore', leave(v.goExplore), on(v.tabExFg) && !frOn, false],
     ['plans', 'Plans', goPlans, plansOn && !frOn, (v.planCount > 0 || v.guideDot) && !plansOn]];
   if (!v.frDock) tabs.push(['friends', 'Friends', v.frAvail ? v.openFriends : v.openAcct, frOn, v.frBadge > 0]);
-  const sheetOpen = v.pickerOpen || v.acctOpen || v.plusSheet || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.tourOpen || v.frNeedUser || v.myProf || v.storyNew || v.storyView || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
+  const sheetOpen = v.pickerOpen || v.acctOpen || v.plusSheet || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.imp || v.tourOpen || v.frNeedUser || v.myProf || v.storyNew || v.storyView || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
   return html`
   <div class="desk" style=${S('position:fixed;inset:0;overflow:hidden;background:var(--bgfx)')}>
     ${MapScreen(v)}
@@ -3568,7 +3648,7 @@ function DeskApp(v) {
       ${v.authOpen && AuthScreen(v)}
       ${v.cityOpen && CityPicker(v)}
       ${v.obOpen && Onboarding(v)}
-      ${v.reviewSheet && ReviewSheet(v)}
+      ${v.reviewSheet && ReviewSheet(v)}${v.imp && ImportSheet(v)}
       ${v.tourOpen && !v.obOpen && Tour(v)}
     </div>
     ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
@@ -3618,7 +3698,7 @@ function App(v) {
         ${v.authOpen && AuthScreen(v)}
         ${v.cityOpen && CityPicker(v)}
         ${v.obOpen && Onboarding(v)}
-        ${v.reviewSheet && ReviewSheet(v)}
+        ${v.reviewSheet && ReviewSheet(v)}${v.imp && ImportSheet(v)}
         ${v.tourOpen && !v.obOpen && Tour(v)}
         ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
         ${v.shareCoach && !v.nudgeCard && ShareCoach(v.shareCoach, v)}

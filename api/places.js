@@ -1,6 +1,8 @@
 // POST /api/places  — Google's place search for the Place Name suggestions.
 //   { action: 'auto', q, near?: [lat, lng], session }  → { suggestions: [{ id, name, sub, types }] }
 //   { action: 'detail', id, session }                  → { place: { name, address, lat, lng, types, price } }
+//   { action: 'pin', ids: [up to 20 place ids] }        → { places: { id: { gid, lat, lng, address, full, hood, town, types } }, later: [ids to ask again] }
+//                                                         (Import from Google Maps; only fields in Google's cheapest location tier, so no name or price)
 //   { action: 'find', q, city, near? }                 → { place: {…same…, gid} | null }  (best match for "name, address"; pins AI-filled spots, and gives reviews their place id)
 // Uses Places API (New). The key stays on the server; only signed-in users of this app can call it.
 // Pass the same `session` (a random id) to every 'auto' call and the final 'detail' call for one place:
@@ -49,6 +51,26 @@ module.exports = async (req, res) => {
   const session = String(body.session || '').replace(/[^\w-]/g, '').slice(0, 64) || undefined;
 
   try {
+    if (body.action === 'pin') {
+      const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(x => String(x)).filter(x => /^[\w-]{10,200}$/.test(x)))].slice(0, 20);
+      const places = {}, later = []; let fail = null;
+      await Promise.all(ids.map(async id => {
+        try {
+          const p = await google('places/' + id + '?languageCode=en', { method: 'GET', headers: { 'X-Goog-FieldMask': 'id,formattedAddress,shortFormattedAddress,location,types,addressComponents' } });
+          if (!p.location) return;
+          const comp = type => ((p.addressComponents || []).find(c => (c.types || []).includes(type)) || {}).shortText || '';
+          places[id] = { gid: p.id || id, lat: p.location.latitude, lng: p.location.longitude,
+            address: [comp('street_number'), comp('route')].filter(Boolean).join(' ') || tidy(p.shortFormattedAddress || p.formattedAddress).split(',')[0] || '', full: p.formattedAddress || '',
+            hood: comp('neighborhood') || comp('sublocality_level_1') || '', town: comp('locality') || comp('postal_town') || '', types: p.types || [] };
+        } catch (e) {
+          // 400 and 404: Google no longer has that place. Anything else (busy, billing, timeout) is worth another try.
+          if ((e.status !== 404 && e.status !== 400) || /api key/i.test(e.message)) { later.push(id); fail = e; }
+        }
+      }));
+      if (fail) console.error('[places] pin', fail.status || '', fail.message);
+      return send(res, 200, { places, later });
+    }
+
     if (body.action === 'detail') {
       const id = String(body.id || '').replace(/[^\w-]/g, '');
       if (!id) return send(res, 400, { error: 'Missing place.' });
