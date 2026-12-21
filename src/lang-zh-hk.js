@@ -401,9 +401,9 @@ I18N.add('zh-HK', { 'About This Spot': '關於呢個地方', 'See the Post': '�
 I18N.add('zh-HK', {
   'Import from Google Maps': '由 Google Maps 匯入', 'Bring All Your Saved Places at Once.': '一次過帶晒你save咗嘅地方過嚟。',
   'Google Gives You Your Saved Places as a File. Bring It Here and I’ll Pin Them All.': 'Google 會將你save咗嘅地方整成一個檔案。攞嚟呢度，我幫你全部放上地圖。',
-  'Open Google Takeout and Sign In': '打開 Google Takeout 登入', 'Tap Deselect All, Then Tick Saved': '㩒「全部取消選取」，再剔「已儲存」',
-  'Tick Maps (Your Places) Too if You Star Places.': '有用星星save地方嘅，「地圖（你的地點）」都要剔埋。', 'Tap Next Step, Then Create Export': '㩒「下一步」，再㩒「建立匯出作業」',
-  'Google Emails You a Download, Usually in a Few Minutes.': 'Google 會email條下載link俾你，通常幾分鐘就有。', 'Download It, Then Choose It Here': '下載咗之後，喺呢度揀返佢',
+  'Open Google Takeout and sign in.': '打開 Google Takeout 登入。', 'Tap “Deselect all,” then tick “Saved.”': '㩒「全部取消選取」，再剔「已儲存」。',
+  'Tick “Maps (your places)” too if you star places.': '有用星星save地方嘅，「地圖（你的地點）」都要剔埋。', 'Tap “Next step,” then “Create export.”': '㩒「下一步」，再㩒「建立匯出作業」。',
+  'Google Emails You a Download, Usually in a Few Minutes.': 'Google 會email條下載link俾你，通常幾分鐘就有。', 'Download the file, then choose it here.': '下載咗之後，喺呢度揀返佢。',
   'No Need to Unzip It.': '唔使解壓。', 'Open Google Takeout': '打開 Google Takeout', 'Choose the File': '揀檔案', 'Opening…': '開緊…',
   'Pick the Lists to Bring In.': '揀你想帶過嚟嘅list。',
   'Finding Your Places': '搵緊你啲地方', 'Everything Else': '其他', 'Pick a Category for Any You Want.': '想要邊個就幫佢揀個類別。', 'Pick a Category': '揀類別',

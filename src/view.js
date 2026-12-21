@@ -2703,10 +2703,10 @@ function ImportSheet(v) {
   if (m.step === 'start') body = html`
     ${small('Google gives you your saved places as a file.\nBring it here and I’ll pin them all.')}
     <ol style=${S(`list-style:none;margin:0;padding:16px;border-radius:22px;${ROW};display:flex;flex-direction:column;gap:14px`)}>
-      ${step(1, 'Open Google Takeout and Sign In')}
-      ${step(2, 'Tap Deselect All, Then Tick Saved', 'Tick Maps (your places) too if you star places.')}
-      ${step(3, 'Tap Next Step, Then Create Export', 'Google emails you a download, usually in a few minutes.')}
-      ${step(4, 'Download It, Then Choose It Here', 'No need to unzip it.')}
+      ${step(1, 'Open Google Takeout and sign in.')}
+      ${step(2, 'Tap “Deselect all,” then tick “Saved.”', 'Tick “Maps (your places)” too if you star places.')}
+      ${step(3, 'Tap “Next step,” then “Create export.”', 'Google emails you a download, usually in a few minutes.')}
+      ${step(4, 'Download the file, then choose it here.', 'No need to unzip it.')}
     </ol>
     <button onClick=${m.takeout} style=${S(`flex:none;min-height:50px;border-radius:999px;${ROW};color:#1B3DB8;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer`)}>Open Google Takeout</button>
     ${msg}
