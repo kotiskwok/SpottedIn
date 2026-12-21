@@ -2,12 +2,15 @@
 
 Everything a new chat needs to keep working on **Spotted In**: what the app does, how it looks and sounds, where everything lives, how it's built, what's open right now, and how Claude makes changes to it directly.
 
-**Current state at a glance**
-- iPhone: live on the App Store as **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). `main` is at **build 45** (Dec 18 2026: Creator Guides, Stories, Tokyo and Taipei, new website). Check App Store Connect for the latest uploaded build before bumping.
-- Android: package ready in `native/android/` (`versionCode 6`), not on Google Play yet.
-- Website and web app: https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main`.
+**Current state at a glance** (Dec 21, 2026, evening ET)
+- **Code:** `main` at `53f57da` (PR 66). It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v244`**. No pull requests were open before this handoff update.
+- **iPhone:** **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). **1.2.0 with build 58 and the 50 guide purchases was resubmitted Dec 20 and is waiting for Apple's review** (release is automatic once approved). Build 59 (adds Import from Google Maps) has not been uploaded. If 1.2.0 goes live first, the next upload needs a higher version (1.2.1 or 1.3.0) as well as a new build number.
+- **Android:** GitHub Actions builds it; there is no Google Play app yet (§8b).
+- **Website and web app:** https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main` by Vercel.
+- **Launch:** public launch is **January 1, 2027**.
+- **Fix first:** `SUPABASE_SERVICE_ROLE_KEY` in Vercel is broken (§12). Spot photos can't be saved, and unlocking a paid guide after someone buys it will most likely fail too, because it uses the same key.
 - Repo: **`kotiskwok/spottedin`** on GitHub (the old name `NYC-List` redirects; local clones may still point at it).
-- Open pull requests and open decisions: §12.
+- Everything open or undecided: §12.
 
 ---
 
@@ -68,7 +71,7 @@ Set these up once. With all of them, Claude can change the code, put it live, up
 
 | App / connection | What Claude uses it for | How to set it up |
 |---|---|---|
-| **Claude Project "Spotted In"** | Holds this handoff so every new chat in the project can read it, plus project memory. | Start new chats inside the project and add this file to the project's knowledge. |
+| **Claude Project "Spotted In"** | Holds the repo connection, the project instructions, these files and Claude's memory, so every new thread starts with the full picture. | Follow "Set up a new Claude Project" below. |
 | **Claude Code** (optional, desktop app or terminal) | Working straight in the repo folder on the Mac: edit, run the app locally, commit and push. | Open **Documents › Spotted In App** in Claude Code. Check `git remote -v` points at `https://github.com/kotiskwok/spottedin.git`, then `git pull`. `CLAUDE.md` in the repo tells it to read this file first. |
 | **GitHub** (private repo `kotiskwok/spottedin`, branch `main`) | Reading and editing the code, pushing changes, running GitHub Actions. **Every push to `main` deploys the website** (Vercel). Pushing any other branch makes a private Vercel preview. | https://claude.ai/connect-github (with access to `kotiskwok/spottedin`, and the Claude GitHub App installed on it). In the chat, ask Claude to attach the repo with **push** access. |
 | **Claude desktop app on the Mac, linked to the chat** | Updating the Xcode project on the Mac: `git pull`, copying the website into the app, `npx cap sync ios`. | Keep the Claude desktop app open on the Mac. When asked, Claude requests access to **Documents › Spotted In App** and the **delete permission** itself (git needs it to replace files): approve both prompts. (You can also add the folder with **+ → Add folder** next to the message box.) Keep the Mac awake with the app open while Claude works. |
@@ -80,6 +83,23 @@ Set these up once. With all of them, Claude can change the code, put it live, up
 | **Network access for Claude's workspace** (optional) | Opening the live site and Vercel previews straight from Claude's own workspace (otherwise it checks them through the built-in browser). | claude.ai → Settings → Capabilities: add `spottedinapp.com`, `nyc-lovat.vercel.app` and `vercel.app` to the allowed domains. |
 | **Design canvases and plan docs** (claude.ai artifacts) | Laying out visual options to compare before building, and plans for bigger features. | See the table below. Ask Claude to add a new row of options to the canvas that fits. |
 
+### Set up a new Claude Project
+1. Create the project and name it **Spotted In**.
+2. Connect the GitHub repo **`kotiskwok/spottedin`** to it. This one connection is what lets Claude change the website, the web app, the server, and the iPhone and Android apps, because they all live in this repo.
+3. Paste `Project Instructions.md` (in the handoff package) into the project's instructions.
+4. Add `Spotted In Handoff.md` and `Project Notes.md` to the project's files. A new project starts with no memory, so the notes file carries over what earlier threads learned.
+5. Check that the connectors are on: **Vercel** (team kotis1), and if wanted **Google Calendar** and **Higgsfield**. Gmail was added but its sign-in was never finished.
+6. When a thread needs the Mac, approve **Documents › Spotted In App** on Kotis's MacBook Air (needed for iPhone uploads).
+
+**What comes from where**
+
+| Comes from | What |
+|---|---|
+| The repo | All code for the website, web app, server functions, iPhone app and Android app; `supabase/*.sql`; map data; store listing text and older store images; this file |
+| The handoff package | Project instructions, project notes, logos, current App Store screenshots and listing text, the creator outreach tracker, screenshots of recent features |
+| Only on Kotis's Mac | The Xcode signing setup, archives in `~/Library/Caches/SpottedInBuilds/`, and image files not yet on GitHub (§12) |
+| Only in each service | Users' data and photos (Supabase), secret keys (Vercel), purchases (RevenueCat, App Store Connect), DNS (Squarespace) |
+
 ### Canvases, docs and mockups
 
 | What | Link |
@@ -90,6 +110,11 @@ Set these up once. With all of them, Claude can change the code, put it live, up
 | Share card "C · Spot Preview" | https://claude.ai/artifact/B879k2jU4LJAzWApLStAVL |
 | Rebrand directions A–G (Graphite, Midnight, Cobalt Glass, Field Guide, Spatial, Bento, Night HUD) | https://claude.ai/artifact/A7nZN9431v3zvTksmAE7Jd |
 | Community features (verdicts, You Two, Friends Spotted This, Circles, recaps) | https://claude.ai/artifact/WCx2HSiY5VUwiDvfiMy9T5 |
+| Beta polish options (Map, Explore, votes, Friends, Creator Guides; the current screens came from here) | https://claude.ai/artifact/CW1J3XTRx4CuTvtAdTEe5W |
+| Creator Guides: design and logistics | https://claude.ai/artifact/3zSEAiMmFToPVzeiMr5Fa1 |
+| Creator Terms (draft) | https://claude.ai/artifact/WyWgcMYMyi8WBU2KFkHCoa |
+| Creator partnership packet (deck for influencers) | https://claude.ai/artifact/LCvyCwCWAjoTx5H6qakXWf |
+| S logo launch animation options | https://claude.ai/artifact/RzUyBngegBKDKJ1gcVdFk6 |
 | Paid lists plan | https://claude.ai/artifact/1KS1g5RXLubChVTVKkZK7f |
 | Promo kit captions and posting calendar | https://claude.ai/artifact/HLLg4tS3X15ym2M38w8f69 |
 | Island Line mockups (the shipped design) and earlier round-3 directions | `design/` on the `claude/design-round-3` branch (open `design/index.html`) |
@@ -100,17 +125,19 @@ Set these up once. With all of them, Claude can change the code, put it live, up
 3. Stay signed in to Vercel, Supabase and App Store Connect in the built-in browser pane.
 From the iPhone Claude app you can still change the code and the website; only the Xcode steps need the Mac.
 
-**What Claude won't do (you do these):** type or paste passwords or API keys, accept Apple agreements, and press Archive or Upload in Xcode. Claude opens the right page and tells you exactly what to click.
+**What Claude won't do (you do these):** type or paste passwords or API keys, accept Apple agreements, and turn on account security settings. Claude opens the right page and tells you exactly what to click. (Since December Claude can build and upload the iPhone app itself through a Remote Control session on the Mac, §8. Submitting to Apple still waits for Kotis's go-ahead.)
 
 ### How Kotis likes to work
 - **Design first:** new looks are laid out as options on the design canvas, Kotis picks or mixes, then Claude builds the chosen one.
+- **Follow the canvas exactly:** once a design is picked, match its sizes, colours and positions. Don't approximate it with the app's existing styles.
+- **Every new change goes into the build that's pending**, rather than waiting for a later version.
 - **Preview before shipping:** for bigger changes Claude builds on a separate branch, shows screenshots from the real app (and the Vercel preview link), and only merges to `main` after "ship it".
 - **After shipping:** bump the iPhone build number, update the Mac's Xcode project, and keep this handoff (repo `HANDOFF.md`) current.
 - **Decisions are Kotis's:** when a choice changes the app's direction, lay out the options with a recommendation and wait for a pick. Anything that can't be undone (production data, sending messages, App Store submissions) waits for a clear go-ahead.
 - **Copy for social posts:** Claude drafts, Kotis posts. Kotis finds "bestie", lots of "!!" and train puns a bit cringe in marketing copy.
 
 ### Starter message for a new chat
-> I'm working on my app **Spotted In** (GitHub repo **kotiskwok/spottedin**, website https://spottedinapp.com, web app https://spottedinapp.com/app, iPhone and Android apps via Capacitor in `native/`). Please read `HANDOFF.md` first (it's attached, and also in the repo), then attach the repo with push access. Work on a branch, show me screenshots or a Vercel preview, and only merge to `main` after I say ship it. Then help me with: [your request].
+> I'm working on my app **Spotted In** (GitHub repo **kotiskwok/spottedin**, website https://spottedinapp.com, web app https://spottedinapp.com/app, iPhone and Android apps via Capacitor in `native/`). Please read `HANDOFF.md` first (it's in the project files, and also in the repo), and make sure you have the repo with push access. Work on a branch, show me screenshots or a Vercel preview, and only merge to `main` after I say ship it. Then help me with: [your request].
 
 ---
 
@@ -118,7 +145,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 
 - **Voice:** friendly group-chat energy, playful and a little extra. Examples: "Stuck it on the map!!", "Been there, ate that.", "Your map is empty, bestie.", "Gone. Spot deleted.", "Invite link copied. Go send it!", closed spots show "Asleep · Back Tue 8 AM". Errors stay calm and helpful: "Couldn't reach the server. Check your connection?"
 - **"!!" sparingly:** only for big moments (the save toast and the welcome toast). A single "!" now and then. Mostly plain periods.
-- **Capitalization:** Title Case for titles, headings, buttons, chips, labels and tags ("Where We Going Tonight?", "Something Cozy", "Add Their Link"). **Full sentences use normal sentence case.**
+- **Capitalization (Kotis, Dec 21, the current rule):** **Title Case** for titles, headings, buttons, chips, labels, tags and list names, with small words lowercase unless first or last ("Add a Spot", "Back to Map", "8 of 10 Earned"); particles stay capital ("Sign In", "Spotted In"). **Full sentences use normal sentence case**: hints, messages, toasts and numbered how-to steps. A Dec 18 pass put full sentences in Title Case too, so much of the app still breaks this rule; only the Google Maps import follows it so far (§12).
 - **One sentence per line:** messages, toasts, empty states, hints, tips and onboarding show each sentence on its own line (`Lines()` / `noteLines()` in `view.js`). Write separate sentences rather than joining them with dashes.
 - **TestFlight "What to Test":** always an introduction to the whole app, written from Kotis's point of view, because Kotis keeps inviting new people to beta test. Use the standing notes in §8 for every build (update them only when a feature is added or removed). Never write them as a changelog.
 
@@ -127,17 +154,17 @@ From the iPhone Claude app you can still change the code and the website; only t
 ## 4. Screens and features
 
 ### Layout (Island Line)
-- **Tabs** are a small glass capsule at the top: **Map · Explore · Plans · Friends** (`TabBar` in `view.js`). **Plans** has a **Today / Lists** switch under it. A badge on Plans counts spots in today's plan; on Friends, friend requests.
-- On the Map tab, one **search-and-paste island** sits at the bottom with the blue **+** (Add A Spot) beside it.
+- **Tabs** are a small glass capsule at the top: **Map · Explore · Plans · Friends** (`TabBar` in `view.js`). **Plans** has a **Today / Lists / Guides** switch under it, which fades while you scroll down. A badge on Plans counts spots in today's plan; on Friends, friend requests.
+- Your photo sits top right on every tab and opens **Your Profile**. On the Map tab a round blue **+** (Add a Spot; orange in dark mode) sits bottom right. The old "Search or Paste a Link" bar at the bottom is gone.
 - While a spot, directions, a list or Friends is open, the tabs and island hide.
 
 ### Map tab
 - **Apple Maps** base map (MapKit JS), dark scheme in dark mode. If it's unavailable, the app draws its own map in Apple Maps colours.
-- **Pick A City:** US cities grouped by state (states with an open map first, then the ones you have spots in, then A to Z), then Around The World (Toronto, Hong Kong, Singapore), then Everywhere Else once you have spots there. Coming Soon rows show your spot count and "N Want It" with a **Vote** button.
-- **Header:** the **city button** (NYC ▾) that opens **Pick A City**, the count of **Spots To Try** with Visited / In Plan, and your profile photo with a sync dot (tap for **Your Account**).
+- **Pick a City:** the yellow city chip opens it. US cities are grouped by state and Canada under one heading, then the rest of the world, then Everywhere Else once you have spots there. Coming Soon rows show your spot count and "N Want It" with a **Vote** button.
+- **Chips row** under the tabs: the yellow **city chip**, then the category chips (below).
 - **Chips:** All Spots, **Open Now** (only spots open right now, in that map's local time), then the categories.
 - **Pins:** a frosted ring with the category's line icon (34 px, 54 px when selected; `pinHtml` / `syncOne` in `logic.js`).
-- **Nearest To You** card, once your location is known. **My Location** button (if location fails, tap where you are).
+- **Nearest to You:** a glass pill bottom left once your location is known. **My Location** and **Map Layers** buttons sit above the + (if location fails, tap where you are).
 - **Map Layers** (per map; bike docks show live counts). Everything starts **off**, transit lines and stations too, so the map stays clean and fast (`LAYERS.sub2` in `logic.js`):
 
 | Map | Layers |
@@ -159,11 +186,12 @@ From the iPhone Claude app you can still change the code and the website; only t
 - While a spot or directions are open, the header, chips and side buttons hide.
 
 ### Place card (tap a pin)
-- Photo banner (your own photo, or the spot's first Google Maps photo), category, neighborhood and source, the name in two weights, and **hours** ("Open · Closes 10 PM", "Closes Soon · 10 PM" in orange, "Asleep · Back Tue 8 AM").
-- A glass row: **From Home** (minutes, or hours) / **Price** / **Nearest station** with line badges and walk time. Notes show one sentence per line.
-- The name in one weight, then the **nearest station as a navy station sign** with line badges (tap it for Get There).
+- Photo banner (your own photo, or the spot's first Google Maps photo), category, neighborhood and source, the name in two weights, and **hours** ("Open · Closes 10 PM", "Closes Soon · 10 PM" in orange, "Asleep · Back Tue at 8 AM").
+- **Quick bar** (`quickBar` in `view.js`): a bold navy bar with the **fastest way there from Home** in any mode (icon and label) and the **price** with a hint ("$80+/Person"). With no Home set it says Set Home for Travel Times. Notes show one sentence per line.
+- Under the bar, a small chip with the **nearest station**, its line badges and the walk (tap for Get There). A tap-to-call **phone number** sits under the hours when Google lists one.
+- **In a Creator Guide:** a card when a published guide includes the spot.
 - **Friends Say:** friends' verdicts on this spot (Loved It / It Was Fine / Skip It).
-- Neutral round buttons: open the source post, **Plan**, **Visited**, **To List**, **Photo**, **Edit**. Then one blue **Get There**.
+- Round buttons: open the source post, **Plan** (blue), **Visited** (green), **To List** (yellow), **Photo**, **Edit**. Then one blue **Get There**. Visited opens **How Was It?** (verdict) and **Who Came with You?**.
 - **Reserve A Table** (restaurants, or any spot with a booking link): only ever the restaurant's **one real booking page**. A saved link (from the post, or the Edit sheet's **Booking Link**) opens directly ("Book On Resy"). Otherwise **Find Their Booking Page** asks `/api/booking` and saves the link on the spot. It first checks the restaurant's own pages (`api/_bookfind.js`): the website Google lists and its Reservations page (Resy/OpenTable/SevenRooms/Tock links and widgets, or the page itself when it has a booking form), its Instagram bio link (from the website, or the author/@mentions of the post the spot was saved from), and link-in-bio pages (Linktree, Beacons…). Only if that finds nothing does Claude search the web and open pages (web search + web fetch); its link must appear in a search result or a page it opened, on a booking site or the restaurant's own site. Google Places still says whether it takes reservations at all. If there isn't one: "Walk-In Only" / "No Online Booking Found" (remembered 30 days), with **Check Again** and **Add Their Link**.
 - **What To Order:** yellow chips under the notes (the first gets a ⭐; shops say "What To Get"). The AI fills them from the post (`must_order`); edit them in the Edit sheet (comma-separated). Spots without any get **✨ Find What To Order** (Claude web search via `POST /api/booking` with `kind: 'order'`; "nothing found" is remembered 30 days in `orderChk`).
 - **Events:** a spot can carry a dated event (pop-up, market, supper club): an orange banner "📅 Holiday Market · Wed, Nov 25 – Nov 29 · 11 AM · In 5 Days". The AI fills it from the post; edit it in the Edit sheet (Event, Starts, Ends, Time). The map's **Events 📅** chip shows only upcoming ones. Once the last day has passed (map's time zone) the spot drops off the map, Explore, nudges and the public map, but stays saved.
@@ -172,23 +200,22 @@ From the iPhone Claude app you can still change the code and the website; only t
 - **Swipe the card down to close it.** From Explore, that returns to the deck.
 
 ### Get There
-- Start from **My Location**, **Home** or **A Saved Spot**.
+- Start from **My Location**, **Home** or **Somewhere Else** (any address). **Change Home** is here, in Today and in Your Account.
 - A row of **Subway / Walk / Drive** buttons with their times sits on top (Fastest marks the real quickest); it shows one option's steps at a time. Driving (or a taxi) is offered on every trip, listed after transit and walking.
 - In the cities: an estimated route by subway/MRT/T/streetcar/tram/ferry with line badges, transfers and walking legs, compared with walking, drawn on the map in each line's colour.
-- Each option opens Google Maps for live times. Drag the sheet down to shrink it to a small bar above the tab bar.
+- Each option opens Apple Maps or Google Maps for live times: every map link asks which one first (`MapsPicker` in `view.js`, `openMaps` / `mapsDir` / `mapsPlace` in `logic.js`; use `openMaps` for any new directions link). Drag the sheet up for full height.
 
 ### Explore tab
-- A full-screen deck with one white info card, **Skip** and **Plan**, titled "Where We Going Tonight?" (or "Today?" before 5 PM). Follows light and dark mode.
-- **Search bar** (✨ icon) for a name or a vibe; typing a phrase shows the purple **✨ Vibe Search** pill. Its **filter button** (orange badge = filters on) opens **Filter Your Spots**: **When** (Open Now, Haven't Been), **Category** (multi-select, with counts), price for restaurants, neighborhoods by region, **Clear All**, **See All As A List** and **Show N Spots**.
-- **Count line:** "12 Matches · Open Now · Bakery" (2+ categories or areas collapse to "2 Categories"), with **See All** (list or map, Add All To Plan).
-- **Swipe deck:** a big card with the photo, "4 / 12", name in two weights, category · area · price · minutes, hours or the ✨ reason. Swipe right = **Plan**, left = **Skip**, tap = place card; Skip and Plan buttons sit on the card too.
-- **Peek strip** under the deck: a thumbnail of every match (first 60, then "+N" opens See All). The current one has an orange ring, passed ones fade, ones in your plan get a blue check; tap one to jump to it.
-- The deck ends with "That's All" (**See All** / **Shuffle Again**). Code: `FeedScreen`, `FeedCard`, `FeedStrip`, `FeedSearch` in `view.js`; `feedItems` (with `cur`, `seen`, `onJump`), `feedCount`, `feedWhenChips`, `feedCatChips`, `feedFilterN`, `deckGrab` in `renderVals()`; deck logic in `deckList`/`deckAct`/`deckDown`/`deckMove`/`deckUp`.
+- A full-screen swipe deck of your saved spots on the grid (design "Explore B"): one big card per spot, with **Filters**, Open Now and category chips above it, then a line with the match count and **See All**. Follows light and dark mode.
+- **Swipe right = Plan, left = Skip, tap = place card.** There are no Skip / Plan buttons; the first card shows a swipe hint, and the card floods green or red as you swipe.
+- **Filters** opens a sheet with search by name, **Vibe Search** (type "somewhere cozy for a rainy day"), Open Now, Haven't Been, category, price and neighborhood, plus **Clear All**, **See All as a List** and **Show N Spots**.
+- The deck ends with "That's All" (**See All** / **Shuffle Again**) and **Want More Spots?**, which leads to Creator Guides. An empty map offers **Browse Guides**.
+- Code: `FeedScreen`, `FeedCard`, `FeedSearch` in `view.js`; `feedItems`, `feedCount`, `feedWhenChips`, `feedCatChips`, `feedFilterN` in `renderVals()`; deck logic in `deckList`/`deckAct`/`deckDown`/`deckMove`/`deckUp`.
 
 ### Plans → Today (plan a day)
 - A glass panel above **Start Route** shows the day as a **strip map**: times above, walks between, tap a stop to open it. **Edit** switches to the stop cards below. The route is drawn in blue.
 - The map fills the screen. A glass bar on top shows the trip time, stop count, ride/walk and finish time; its navy button is the start point (**First Stop / Home / My Location**) and opens a glass panel with the start choice and **Leave At**.
-- Stops are glass cards you swipe sideways above **Start Route In Google Maps** (dark tinted glass): stop number and photo, time, name, area, stay length (tap to change), the leg from the stop before (tap for live times in Google Maps), ‹ › to reorder and ✕ to remove. The last card is the finish time with **Clear Plan**. **Plan A Day**, **Auto-Order** and **+** float above the cards.
+- Stops are glass cards you swipe sideways above **Start Route** (dark tinted glass; asks Apple Maps or Google Maps): stop number and photo, time, name, area, stay length (tap to change), the leg from the stop before (tap for live times in Google Maps), ‹ › to reorder and ✕ to remove. The last card is the finish time with **Clear Plan**. **Plan A Day**, **Auto-Order** and **+** float above the cards.
 - Code: `PlanScreen` in `view.js`; `planStartOpen` in state; the map fits the route between the top bar and the cards (`syncPlan`).
 ### Plans → Lists (shared trip lists, e.g. "Sonia's Visit")
 - Lists show as photo covers with a ticket stub; the details below still apply inside a list.
@@ -196,7 +223,9 @@ From the iPhone Claude app you can still change the code and the website; only t
 - **Tabs:** **Upcoming** (dated, not over), **Anytime** (no dates, or done), **Shared** (with or from friends).
 - **Boarding-pass wallet:** the front list is a pass with its photo on top (and a **Photo** button), a three-letter code (SON), name and countdown; then arrive/depart dates, Spots / Days / Travel, a torn perforation, and a stub with the people, "Sonia Is Here · Editing" when someone has it open, and a code: on your own lists a **QR code of the invite link** (tap it to open Share & Invite with a large QR to scan); on lists shared with you, a decorative barcode. Lists behind show as colour tabs with their code and countdown. **Hold a pass and drag to reorder** (haptics on iPhone); the order syncs.
 - **Live line** below the wallet: the latest spot a friend added in the last 3 days ("Sonia added Lucali to Day 1 · 2 MIN"), or Up Next.
-- **Inside a list ("Day Timeline", design LS4):** a slim header (back, the list name and dates (tap to **Edit** name, days, start date, photo), a map button, the people (tap to **Share & Invite**)). The days run down a timeline, each with its date, **Route ↗**, its stops (photo, area, who added it, "2 IN" tallies) with travel time between them, and a dashed **Add To Day N** slot. Spots on no day sit under **Whenever**; **Add Day N** / **Sort Into Days** ends the timeline. Tap a stop to move it between days (day chips) or reorder it (↑ ↓). The **From My Map** picker adds straight to the chosen day and has **Paste A Link Or Search** for a new spot.
+- **Inside a list ("Day Timeline", design LS4):** a slim header (back, the list name and dates (tap to **Edit** name, days, start date, photo), a map button, the people (tap to **Share & Invite**)). The days run down a timeline, each with its date, **Route ↗**, its stops (photo, area, who added it, "2 IN" tallies) with travel time between them, and a dashed **Add To Day N** slot. Spots on no day sit at the top under **Spots to Sort**, so people can add everything first. **Press and hold a spot, then drag it** onto a day or to a new place in a day. Each day has **Shortest Route** (3+ spots, reorders by travel time) and **Directions**. Tap a stop for its card, which also has day chips. The **From My Map** picker adds straight to the chosen day and has **Paste A Link Or Search** for a new spot.
+- **Settings on a shared list:** everyone who can plan can rename it, add their own friends and use the invite link. Only the owner changes what people get, removes people, deletes or sells it (`supabase/list-settings.sql`).
+- **Add Friends** in the Share sheet puts a friend on the list in one tap and sends them a push (no invite link needed).
 - **Per stop:** **I'm In / Skip It** votes with counts and who's in, and one **note per person** for the group ("Add Your Note For The Group").
 - **Share & Invite** (owner): **Just This List** (friends can add, sort, remove), **Just My Map** (view-only, never your home) or **Both**, by invite link `/?join=<code>`, shown as a link and a QR code (`QR()` in `view.js`, `vendor/qrcode.js`). Friends sign up with a name and land on the list. Edits sync within about a second.
 
@@ -218,10 +247,14 @@ From the iPhone Claude app you can still change the code and the website; only t
 ### Account, welcome and tour
 - **Sign-in screen** (design SI1 · Frosted Over Your Map): a blurred, drawn map with colored pins (`AuthBackdrop`, night map in dark mode) behind a frosted glass card with the logo, email/password and a show-password eye, plus a glass **New Here? Create An Account** pill. Invite links show "Kotis Invited You".
 - **Welcome steps:** name, home city (NYC, SG, HKG, TO, BOS or DC) and optional home address, then **Show Me Around**.
-- **How-to tour:** five cards (**Save A Spot, Your Map, Where To Today?, Plan Your Day, Lists With Friends**), with icon tabs, swipe or Next/Back, and Skip. The welcome toast shows when it closes. Reopen from **Your Account → How To Use Spotted In**. Copy lives in `TOUR` in `view.js`.
+- **How-to tour:** seven steps (**Save, Map, Explore, Plan, Lists, Friends, Guides**), with icon tabs, swipe or Next/Back, and Skip. Reopen from **Your Account → How to Use Spotted In**. Copy lives in `TOUR` in `view.js`, pictures in `img/tour/`.
+- **Forgot Password?** on the sign-in screen emails a reset link. It opens the web app at `/app` (not `/`, which is the intro page) on Your Account → Password; app users then sign in in the app.
+- **Launch animation:** on the iPhone app and home-screen app, the S writes itself from stop to stop, then fades into the app (overlay in `index.html`).
+- **Your Profile** (tap your photo): stats, badges (tap one for a big share picture), **Your Pass** (the colour of the card friends see; `PASSES` in `view.js`, a new special edition each month; New Year runs through Jan 31), Creator Guides, and the gear for Your Account.
 - **Your Account:** profile photo, sync status (reached from the Friends drawer's **Your Account** row), **How To Use Spotted In**, **Appearance** (Automatic / Light / Dark), **Nearby Nudges** (on/off, per device), **My Public Map**, Sync Now, Sign Out, **Delete My Account** (tap twice), and links to the Privacy Policy and Terms of Use.
 
 ### Friends
+- **Friends' spots open** from the activity feed, circles or your own spot's Friends line: the same card as your own spots with a grey address pin, Reviews, **Save** and **Get There** (`frOpenSpot`, `FriendSpotSheet`). There is no Unsave button on it; Kotis had it removed. Saved on the Activity page still toggles off.
 - The **Friends** tab (or a swipe in from the left edge) opens a white panel on the grid with **Your Friends**, friends' faces, underline tabs **Activity** / **Circles** / **Friends · N**, then **What My Friends See** and **Your Account**. A badge counts friend requests.
 - **Swipe:** on a phone, swipe right from the left edge of the screen to open the drawer (`edgeSwipe` in `logic.js`, first 24 px, signed in, no sheet open) and swipe it left to close (`dragLeft` in `view.js`).
 - **Activity:** "Sonia added Lucali · 2h" (only for friends who share everything) and "Mei went to Thai Diner" (when they mark Been There), last 45 days, grouped Today / This Week / Earlier, each with **+ Save To My Map**. Visits carry the friend's verdict as a sticker, with **Me Too**.
@@ -339,8 +372,9 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 | **Vercel** | Hosts the site and runs `/api`. Pushes to `main` deploy live; other branches get private previews. | vercel.com → team **kotis1** → project **nyc** → https://nyc-lovat.vercel.app |
 | **Supabase** | Sign-in, database, realtime presence, photo storage | Project `https://octgaltlmqwcqewbxocb.supabase.co` (dashboard: supabase.com) |
 | **Anthropic** | AI that reads posts, vibe search, web search, booking lookup (`claude-haiku-5-5`) | console.anthropic.com |
-| **Google Cloud** | Places API (New): suggestions, pinning, place ids, photos, opening hours, reservations flag | console.cloud.google.com, project "My First Project" (`crested-epoch-516214-b0`), on the Gmail account. Paid billing, Text Search capped at 75,000 a day. |
+| **Google Cloud** | Places API (New): suggestions, pinning, place ids, photos, opening hours, reservations flag | console.cloud.google.com, project "My First Project" (`crested-epoch-516214-b0`), in the spottedinapp.com organization. Paid billing, Text Search capped at 75,000 a day. The console works as the spottedinapp.com account with 2-step verification on. Billing went past due on Dec 18 and stopped photos; Places cost about $553 for Dec 1–18, mostly photo downloads. |
 | **RevenueCat** | Spotted In Plus purchases (Apple, Google Play, web) | app.revenuecat.com, entitlement **plus** |
+| **Stripe** | Creator payouts (guides) and paid lists on the web | dashboard.stripe.com; restricted key "Spotted In server" |
 | **Squarespace** | The spottedinapp.com domain, DNS and Google Workspace email | account.squarespace.com |
 | **OpenAI** | Speech-to-text for videos (`gpt-4o-mini-transcribe`, fallback `whisper-1`) | platform.openai.com |
 | **Apple** | Apple Maps (MapKit JS), developer account, App Store Connect / TestFlight | developer.apple.com, appstoreconnect.apple.com (team `KQ79GMTSY2`) |
@@ -357,23 +391,37 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 | `MAPKIT_TEAM_ID`, `MAPKIT_KEY_ID`, `MAPKIT_PRIVATE_KEY` | ✅ set | Apple Maps base map |
 | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | ✅ set (key `3Q9S8GYR2F`) | List notifications. developer.apple.com → Keys → + → Apple Push Notifications service; Team ID comes from `MAPKIT_TEAM_ID`. |
 | `FCM_SERVICE_ACCOUNT` | not set yet | Android list notifications. Firebase → Project settings → Service accounts → Generate new private key; paste the whole JSON. |
-| `REVENUECAT_SECRET_KEY`, `PLUS_WEB_LINK` | set | Who has Plus; the web purchase link |
-| `PLUS_ENFORCE` | **not set** | Free-plan limits are counted but not enforced until this is `1` |
-| `SUPABASE_SERVICE_ROLE_KEY` | not needed yet | Delete My Account works through `supabase/delete-account.sql` with the person's own sign-in. The key is only an optional fallback. Paid lists (PR 43) will need it. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | not set | Paid lists (PR 43), once Kotis sets up Stripe Connect |
+| `REVENUECAT_SECRET_KEY` | ✅ set (Production only) | Who has Plus; checking guide purchases |
+| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ **set but broken** (Vercel logs, Dec 21) | Saving spot photos, unlocking bought guides, payouts, paid lists. Re-paste it (§12). |
+| `STRIPE_SECRET_KEY` | ✅ set | Creator payouts, paid lists |
+| `REVENUECAT_WEBHOOK_AUTH`, `CRON_SECRET`, `GUIDES_ADMIN`, `GUIDES_PAID` | ✅ set (`GUIDES_PAID=1`) | Guide refunds, the monthly payout draft, who can send payouts, paid guides on |
+| `PLUS_ENFORCE` | **not set** | Free limits (10 AI reads a month, 3 lists) are counted but block nobody until this is `1` (§12) |
+| `PLUS_WEB_LINK` | **not in the project's list** | The web purchase link; without it the website hides buying Plus |
+| `STRIPE_WEBHOOK_SECRET` | **not set** | Paid lists on the web |
+| `FCM_SERVICE_ACCOUNT` | **not set** | Android notifications. Firebase → Project settings → Service accounts → Generate new private key; paste the whole JSON. |
+
+Checked against Vercel on Dec 21, 2026 (names only). Optional, with defaults in code: `ANTHROPIC_MODEL`, `OPENAI_TRANSCRIBE_MODEL`, `PLUS_FREE_AI` (10), `PLUS_FAIR_AI` (500), `GUIDE_STORE_FEE` (0.15), `GUIDE_CREATOR_SHARE` (0.75), `APNS_TEAM_ID`, `APNS_TOPIC`, `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
+
+**Other secrets, by where they live (never copy values into a chat or a file):** GitHub → repo Settings → Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_JSON` (names the Android Action reads). The Mac's Keychain: Apple signing certificates.
 
 - **Public values** (safe, in `config.js` and as fallbacks in `api/_shared.js`): the Supabase URL and the publishable key `sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg`.
 - **Domain:** spottedinapp.com is registered on Squarespace (Google Workspace email on it). Squarespace DNS → Custom records: `A @ 216.198.79.1` and `CNAME www 02fda0b297a75253.vercel-dns-017.com` (the Google MX, SPF and DKIM records stay). Vercel → project nyc → Domains: spottedinapp.com redirects (308) to www.spottedinapp.com, which is Production. Supabase → Authentication → URL Configuration lists `https://spottedinapp.com/**`, `https://www.spottedinapp.com/**` and `https://nyc-lovat.vercel.app/**` as redirect URLs.
 - **Supabase setup:** Authentication → Site URL is the Vercel address; "Allow new users to sign up" stays on (friends join lists).
-<<<<<<< HEAD
-- **SQL files** (run once each in Supabase → SQL Editor → New query → Run; safe to re-run): `supabase/schema.sql` (spots), `supabase/lists.sql` (shared lists), `supabase/avatars.sql` (photo storage), `supabase/reviews.sql` (reviews, reports, blocks), `supabase/public.sql` (public profile maps), `supabase/delete-account.sql` (Delete My Account), `supabase/push.sql` (list notifications), `supabase/share.sql` (share reading), `supabase/friends.sql` (friends), `supabase/cities.sql` (Coming Soon votes and demand), `supabase/plus.sql` and `supabase/referrals.sql` (Plus usage, comps, codes), `supabase/circles.sql` (Circles). All but `circles.sql` are known to have been run; check with Kotis whether `circles.sql` has been (the app says so if not). If the editor shows "syntax error at end of input", make sure nothing is highlighted and the paste is complete.
-=======
-- **SQL files** (run once each in Supabase → SQL Editor → New query → Run; safe to re-run): `supabase/schema.sql` (spots), `supabase/lists.sql` (shared lists), `supabase/avatars.sql` (photo storage), `supabase/reviews.sql` (reviews, reports, blocks), `supabase/public.sql` (public profile maps), `supabase/delete-account.sql` (Delete My Account), `supabase/push.sql` (list notifications), `supabase/share.sql` (share reading), `supabase/friends.sql` (friends), `supabase/cities.sql` (Coming Soon votes and demand). All have been run, except `supabase/paid-lists.sql` (paid lists), which is new. If the editor shows "syntax error at end of input", make sure nothing is highlighted and the paste is complete.
->>>>>>> origin/claude/project-thread-befsb1
+- **SQL files** (run once each in Supabase → SQL Editor → New query → Run; safe to re-run). If the editor shows "syntax error at end of input", make sure nothing is highlighted and the paste is complete.
+
+| File | What it sets up | Run? |
+|---|---|---|
+| `schema.sql`, `lists.sql`, `avatars.sql`, `reviews.sql`, `public.sql`, `delete-account.sql`, `push.sql`, `share.sql`, `friends.sql`, `cities.sql`, `plus.sql`, `referrals.sql` | Spots, shared lists, photos, reviews, public maps, Delete My Account, push, share reading, friends, Coming Soon votes, Plus meter, codes | Yes. `lists.sql` and `push.sql` were re-run Dec 19 for Add Friends |
+| `list-settings.sql` | Settings for everyone on a shared list | Yes, Dec 20 |
+| `stories.sql`, `guides.sql` | Stories and likes; Creator Guides, sales and payouts (its last part, `nyc_guide_save_counts()`, came later) | No written record; check in Supabase → Table Editor for `nyc_stories` and `nyc_guides` |
+| `circles.sql` | Circles | No written record; the app shows a setup note if it's missing |
+| `paid-lists.sql` | Paid lists on the web (Stripe) | Not yet, as of Dec 18. It and `guides.sql` both create `nyc_creators`, so compare the two before running it |
 - **Replacing a key** (expired, deleted, or showing an error): make a new key on the service's site, then Vercel → project nyc → Settings → Environment Variables → the variable → **⋯ → Edit**, paste it with no spaces, keep Production and Preview ticked, save, then **Deployments → top production deployment → ⋯ → Redeploy**. No iPhone build is needed, because keys are only used on the server.
 - **Which key is broken:** "invalid x-api-key" when pasting a link means `ANTHROPIC_API_KEY` (also check Billing in console.anthropic.com for credit). Missing photos, suggestions or pins point to `GOOGLE_MAPS_API_KEY`; videos that are read without their speech point to `OPENAI_API_KEY`; the drawn fallback map instead of Apple Maps points to the `MAPKIT_*` keys.
 - **Quick checks:** `GET /api/extract?probe=1` → `{"ffmpeg":true,"speech":true}`. `GET /api/photo?probe=1` → 204 when Google photos work.
-- **Missing spot photos** almost always mean Google's daily Text Search quota ran out (`/api/photo` gets 429 "SearchTextRequest per day"). Check Vercel runtime logs first. The fix is Google Cloud console → Places API (New) → Quotas. Text Search is also used by `hours`, `extract` (pinning), `booking` and `places`, so a used-up quota breaks those too. `api/photo.js` reads by place id (`&id=gid`) when a spot has one, which avoids Text Search.
+- **Photos saved?** `GET /api/photo?probe=store&app=ios` → `{"store":"ok"}` when the photo store works. "Invalid Compact JWS" in the logs means `SUPABASE_SERVICE_ROLE_KEY` is wrong.
+- **Photos all failing at once** (403 "Permission denied" or a 429 with little use) has twice been Google account trouble, not code: 2-step verification not turned on (Dec 15) and billing past due (Dec 18). Check Google Cloud → Billing first.
+- **Missing spot photos** otherwise mean Google's daily Text Search quota ran out (`/api/photo` gets 429 "SearchTextRequest per day"). Check Vercel runtime logs first. The fix is Google Cloud console → Places API (New) → Quotas. Text Search is also used by `hours`, `extract` (pinning), `booking` and `places`, so a used-up quota breaks those too. `api/photo.js` reads by place id (`&id=gid`) when a spot has one, which avoids Text Search.
 - **Vercel Hobby keeps runtime logs for 1 hour**, so check soon after a failure.
 
 ---
@@ -420,8 +468,9 @@ Endpoints check the caller's Supabase token, except `photo`, `geocode`, `bus` an
 | `POST /api/hours` | Opening hours for up to 25 spots (Google Places). Powers Open Now and the hours line. |
 | `POST /api/vibe` | Vibe search: Claude ranks the user's own saved spots against a plain-language request. |
 | `POST /api/booking` | A restaurant's one verified booking page (Google Places, then its own website / Instagram bio / Linktree via `api/_bookfind.js`, then Claude web search + fetch). With `kind: 'order'` it answers what to order instead (`api/_order.js`; folded in because Vercel's plan allows 12 functions, and there are 12). |
-| `GET /api/photo?q=&ll=` | A spot's best Google photo as a JPEG, picked by Claude, up to 1600 px (only for the app's own pages). |
+| `GET /api/photo?q=&ll=` | A spot's photo: saved copy, else its website's share image, else one Google photo (see Duplicates and photos). |
 | `GET /api/geocode` | OpenStreetMap address search for the iPhone app (`_geocode.js`, served by `places.js` through a rewrite; `middleware.ts` counts as the 12th function). |
+| `/api/guides`, `/api/pay` | Creator Guides (claims, payouts, refunds; `_guides.js`) and paid lists (`_pay.js`), both rewritten to `account.js`. |
 | `POST /api/transcribe` | OpenAI speech-to-text for phone videos. |
 | `GET /api/bus` | NYC bus route lines. |
 | `GET /api/mapkit-token` | Apple Maps token for the live site, previews and the iPhone app. |
@@ -457,7 +506,7 @@ The quick tour shows you around (reopen it from Your Account).
 SAVE A SPOT
 On any TikTok, Instagram, Threads or Google Maps post, tap Share → Spotted In.
 A little ticket pops up and the spot fills itself in next time you open the app.
-You can also tap the orange + and paste a link.
+You can also tap the blue + and paste a link.
 The AI reads the caption, every photo, the text on screen and what's said in the video, then pins the place on your map.
 Posts with lots of places give you a checklist, so you can add them all at once.
 No link? Search By Name, or pick a video from your camera roll.
@@ -469,12 +518,12 @@ Tap a pin for the place card: photo, hours, price, the nearest station and how l
 From there you can mark it Visited, add it to your plan or a list, add your own photo, or edit it.
 Restaurants get Reserve A Table, which finds their real booking page.
 What To Order shows the dishes the post hyped, or tap Find What To Order.
-Get There compares the subway or train, walking and driving, and opens Google Maps for live times.
+Get There compares the subway or train, walking and driving, and opens Apple Maps or Google Maps for live times.
 Map Layers turns on subway lines, buses and bike docks if you want them.
 Pop-ups and markets keep their dates, and drop off the map once they're over.
 
-ELEVEN MAPS
-Tap the city button to switch maps: NYC, New Jersey, Boston, Washington DC, the San Francisco Bay Area, London, Toronto, Hamilton, Burlington, Hong Kong and Singapore.
+THIRTEEN MAPS
+Tap the city button to switch maps: NYC, New Jersey, Boston, Washington DC, the San Francisco Bay Area, London, Toronto, Hamilton, Burlington, Hong Kong, Singapore, Tokyo and Taipei.
 More US cities are Coming Soon. Vote for the ones you want next.
 Each one uses its own transit for travel times.
 
@@ -488,7 +537,7 @@ PLAN YOUR DAY
 Plans → Today lines up your plan on the map as a route strip.
 Set when you're leaving and how long you'll stay at each place.
 It shows your arrival times, the train lines between stops and when you'll be done.
-Auto-Order sorts the stops for you, and Start Route opens it all in Google Maps.
+Auto-Order sorts the stops for you, and Start Route opens it all in Apple Maps or Google Maps.
 
 LISTS WITH FRIENDS
 Make a list for a trip or a visit, like "Sonia's Visit".
@@ -529,14 +578,17 @@ Screenshots are the best!
 ```
 - Apps with posts from other people (reviews) need report/block (built) and terms of use that forbid abusive content (`terms.html`, agreed to at sign-up).
 
-- **Current build:** version **1.2.0**, build **42** (`CURRENT_PROJECT_VERSION` in `project.pbxproj`). The Mac's Xcode project needs a `git pull` and sync to get the latest; if TestFlight doesn't show the newest build, it still needs Archive and Upload. If Signing & Capabilities shows an Associated Domains error, press **Try Again**.
+- **Current build:** `main` is version **1.2.0**, build **59**. Build **58** is the one in App Review. Upload history: 45, 46, 47, 52, 53, 55, 56 and 58 were uploaded; build numbers can't be reused.
+- **Guide purchases:** 50 consumables, `guide_100` … `guide_5000` ($0.99–$49.99), are in App Store Connect and RevenueCat and were submitted with 1.2.0.
+- **Every localization's description must keep the EULA and privacy links** (Apple rejected 1.2.0 for this on Dec 14). The text submitted with 1.2.0 is `store-listing/listing-1.2.0.md` in the handoff package; it is newer than `native/APP_STORE.md`.
+- **If you pull a version from review:** the 50 purchases drop out of the submission. Re-add them from In-App Purchases → Drafts → See All → Edit, about 7 at a time (bigger batches fail). To swap the build while a draft exists, first remove the version from Draft Submissions.
 
 ### Shipping a new build
 1. **Bump the build number** (Claude, in the repo): `CURRENT_PROJECT_VERSION` in `native/ios/App/App.xcodeproj/project.pbxproj`, every occurrence (and `MARKETING_VERSION` for a new version; App Store Connect refuses a version that isn't higher than the last one). Push it.
 2. **Update the Mac's project** (Claude through the linked Mac, or you). The project is **Documents › Spotted In App**, a clone of the repo.
    - Yourself, in Terminal: `cd ~/Documents/"Spotted In App" && git pull && cd native && npm run sync`.
    - Claude through the Mac (`device_bash`): after folder access and delete permission are granted, the folder is mounted at `$HOME/mnt/Spotted In App` in a Linux sandbox on the Mac that has git, Node and npx and can reach GitHub. If git complains about a `.lock` file, remove the stale lock (e.g. `.git/objects/maintenance.lock`) first. Claude runs `git pull --ff-only`, then removes `native/www`, copies `index.html`, `config.js`, `manifest.webmanifest`, `privacy.html`, `support.html` and the `src`, `vendor`, `data`, `icons` folders in with `cp -R`, checks them with `diff -rq`, then runs `npx cap sync ios` in `native/` and checks the new files reached `native/ios/App/App/public`.
-3. **In Xcode** (you): open `native/ios/App/App.xcodeproj` (reopen it if it was open), choose **Any iOS Device (arm64)**, then **Product → Archive → Distribute App → App Store Connect → Upload**.
+3. **Archive and upload.** Claude can do this through a **Remote Control session** on the Mac (folder Documents › Spotted In App): it runs `git pull`, `npm run sync`, then `xcodebuild` archive and upload, with archives in `~/Library/Caches/SpottedInBuilds/bNN`. Keep the Mac unlocked; `errSecInternalComponent` means the screen was locked. git on the Mac isn't signed in to push to GitHub, so push from Claude's cloud workspace. **Or in Xcode** (you): open `native/ios/App/App.xcodeproj` (reopen it if it was open), choose **Any iOS Device (arm64)**, then **Product → Archive → Distribute App → App Store Connect → Upload**.
 4. **In App Store Connect** (Claude can do this in the built-in browser once the build has processed, about 5–30 minutes; it appears under TestFlight): add the What to Test notes, add the build to both groups, and submit to Beta App Review if asked.
 
 Changes only in `api/` or `data/routes/` go live right away without a new build. Anything in `src/`, `index.html`, `data/` (other than routes), `icons/` or `native/` needs one.
@@ -576,7 +628,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `data/nyc-*.js`, `data/city-data.js` | Neighborhoods, stations, lines and streets for every map |
 | `data/routes/` | Transit route lines (generated by the Action; don't hand-edit) |
 | `scripts/build-routes.js`, `.github/workflows/routes.yml` | Weekly transit-line builder |
-| `supabase/*.sql` | Database setup: spots, lists, photos, reviews, public maps, delete account, push, share, friends, Coming Soon cities (§6) |
+| `supabase/*.sql` | Database setup: spots, lists, photos, reviews, public maps, delete account, push, share, friends, Coming Soon cities, Plus, codes, circles, stories, guides, list settings, paid lists (§6) |
 | `sw.js` | Offline cache (bump `CACHE` when `src/` or `data/` changes) |
 | `manifest.webmanifest`, `icons/` | Home-screen name and icons, Android share target |
 | `vercel.json` | Function limits, `includeFiles` for ffmpeg, cache headers (`/path/:path*` patterns) |
@@ -584,6 +636,12 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `privacy.html`, `support.html`, `terms.html` | Privacy policy, support and Terms of Use pages |
 | `map.html` | The public profile map page (`/m/<slug>`) |
 | `native/` | iPhone app (Xcode project, Share extension, `APP_STORE.md`, `screenshots/`, `README.md`) and Android app (`native/android/`, `ANDROID.md`, `PLAY_STORE.md`, `play-store/`) |
+| `src/guides.js`, `api/_guides.js` | Creator Guides: browsing, picks, making and buying guides, payouts |
+| `src/stories.js` | Stories, likes, badges and their share pictures |
+| `src/import.js` | Import from Google Maps (Takeout file) |
+| `src/sell.js`, `api/_pay.js`, `list.html` | Paid lists on the web (Stripe) |
+| `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
+| `api/_match.js`, `api/_siteimg.js` | Checks that a Google result is really the place; the website-photo picker |
 | `src/plus.js`, `src/account.js`, `src/i18n.js`, `src/lang-zh-hk.js` | Plus paywall and limits; Your Account; Cantonese string swap and copy |
 | `home.html`, `home-zh.html`, `scripts/home/` | The website (built from one template by `scripts/home/build.py`) |
 | `marketing/`, `media/`, `scripts/marketing/` | Store and Instagram image frames, real app screens, homepage clips, the renderer |
@@ -616,23 +674,34 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 ## 11. Decided, not built yet
 
 - **Take the I'm In / Skip It votes off spots in shared lists**, now that spots carry verdicts (keep the per-person notes on lists unless Kotis says otherwise).
-- Saving a shared link in the background, without opening the app.
 - **Sign up with a phone number** (SMS code). Needs a Twilio account with Twilio Verify, connected in Supabase → Authentication → Providers → Phone, and a decision on whether email stays as a **Use Email Instead** option.
 - **Saved passwords on spottedinapp.com:** add `webcredentials:spottedinapp.com` to `App.entitlements` (the association file is already served there; next build).
 - **Android app on Google Play** (plan in §8b).
-- Left for later from the design work: sentence-case copy review, App Store / Play screenshot refresh after each visible change.
+- Left for later from the design work: App Store / Play screenshot refresh after each visible change.
 - **City data notes:** San Francisco, Hamilton and Burlington stations and neighborhoods were written by hand (swap in OpenStreetMap data any time; surface Muni stops have `k:1`). A city can have a `poly` outline (`[[lat,lng],…]`) that `inBox()` and the server's `inCityBox()` check after its box. Hamilton and London have no bike layer (Hamilton Bike Share's GBFS feed wasn't checked; Santander Cycles has no public GBFS feed). London stations come from Oliver O'Brien's tubecreature file (`github.com/oobrien/vis`; raw.githubusercontent.com is reachable from Claude's shell), keeping lines open in 2026; National Rail and Thameslink are left out; the Overground was split into its six named lines by hand; 183 neighborhoods written by hand; tram stops have `k:1`. `km()` scales longitude by latitude.
 
 ## 12. Open work and decisions
 
-**Open pull requests** (github.com/kotiskwok/spottedin/pulls)
+**Do first**
 
-| PR | What | Where it stands |
+| What | Who | Why |
 |---|---|---|
-| #42 | Read TikTok photo posts (fetch `/photo/ID` as `/video/ID`), Threads posts (via `/@user/post/CODE/embed`), every Instagram carousel photo (up to 20 at 1080px), web-search fallback when a post names no place, Cantonese notes and dishes (`note_zh`, `must_order_zh`), and `[extract]` / `[share] failed` lines in Vercel logs | Ready for review. Written before Island Line, so rebase on `main` and retest first. Server parts go live on merge; the Cantonese part needs an app build. |
-| #43 | Paid lists (draft): `supabase/paid-lists.sql`, `api/_pay.js` served at `/api/pay` → `/api/account?pay=1`, `list.html` at `/l/<slug>`, `src/sell.js` | Blocked on Kotis: a Stripe account with Connect, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel, and running `paid-lists.sql`. Not tested against real Stripe yet. |
-| #44 | Rebrand to Cobalt Glass | Superseded: Island Line shipped instead. Close it once Kotis agrees. |
-| #19 | Fix the share sheet sometimes opening Add A Spot and sometimes only "Still reading" | Old; check whether `main` already covers it before merging or closing. |
+| **Re-paste `SUPABASE_SERVICE_ROLE_KEY` in Vercel** (Supabase → Project Settings → API Keys → secret / service_role; no spaces or arrows; Production and Preview; then redeploy) | Kotis pastes, Claude checks | Still failing as of Dec 21, 3:10 PM ET: about 4,000 "photo save … Invalid Compact JWS" errors in three days. Photos are bought from Google again instead of being saved, and `api/_guides.js` uses the same key to unlock a bought guide, so **a buyer could pay and not get the guide**. Fix it before 1.2.0 goes live. |
+| **Turn on `PLUS_ENFORCE=1`** in Vercel Production and redeploy | Claude, once Kotis says 1.2.0 is live | Decided Dec 21. Starts blocking past 10 AI reads a month and 3 lists. |
+| **Change "15 AI reads" to 10** in the App Store description (English and Chinese) | Next time the listing can be edited | The corrected text is `store-listing/listing-1.2.0.md`. |
+| **Try Import from Google Maps with a real Takeout file** on spottedinapp.com/app | Kotis | Only tested with sample files. |
+| **Upload the next iPhone build** (59 or later) | Claude through the Mac, when Kotis says so | Carries Import from Google Maps. |
+
+**Also open**
+- **Full sentences still in Title Case** across much of the app (§3 rule). Offered to Kotis, not started.
+- **Marketing images on the Mac:** 79 re-rendered store and marketing images, `marketing/frames.html` and `scripts/marketing/render.js` are committed only on the Mac, on branch `claude/marketing-screenshots-dec20`, with a copy packed as `marketing-screenshots-dec20.bundle` in Documents › Spotted In App. They need pushing to GitHub. "Promo Kit", "Play Store images", "Plus review screenshots" and `native/screenshots/new` are also only on the Mac. Until then the store images in the repo are older than the ones on the App Store.
+- **Guides on the web** (buying by link-out) planned for mid February 2027. **Paid lists on the web** still need `STRIPE_WEBHOOK_SECRET` and `paid-lists.sql`, and haven't been tested against real Stripe.
+- **Approving creators** is a SQL line (see Creator Guides below). Creators get 75% of net, paid monthly on the 15th, $10 minimum.
+- **At least one new city a month** (Kotis's plan). Say "13 maps and counting" in marketing.
+- **Google Play:** developer account, Firebase, the closed test (§8b).
+- **Tokyo and Taipei** have no bus layers yet.
+
+**Creator outreach (Dec 21).** Offer: a fee per Reel (amount not set) plus free Spotted In Plus, 50% before the Reel goes live and the rest right after. No rules on how the Reel looks, as long as it mentions the app and is an Instagram Reel and/or TikTok; don't pitch ideas to creators. Don't call the fee "cash". The deck still has blanks for the fee, Plus length, payment method and contact email. Tracker: a Google Sheet on the kotiskwok@spottedinapp.com account (https://docs.google.com/spreadsheets/d/1WAaIwU5cqH2IuTOBnHDBZJ485Hru27eAD0CmkdTeiEI/edit), with a blank copy in the handoff package.
 
 **Paid lists (decided):** creators sell chosen lists at their own price. Fee **5%**, **2% for Plus members** (comped Plus included), no first-$100-free offer, minimum price $1.99, one-time purchase per list in v1. Stripe Connect direct charges with an application fee. Web checkout everywhere; no in-app Buy button for now (US iPhone link-out is allowed later; outside the US the iPhone would need Apple in-app purchase). Creator subscriptions and a browse store are phase 2. Plan doc: https://claude.ai/artifact/1KS1g5RXLubChVTVKkZK7f.
 
@@ -662,7 +731,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 ### Creator Guides (free, Dec 2026)
 - `src/guides.js` + `supabase/guides.sql` (run once in the SQL Editor). Plans → Guides tab, Your Profile → Creator Guides.
 - Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
-- Guides are free for now (`price_cents` is checked = 0). Paid guides (Jan 1, 2027) use one store product per price point; creators get 75%, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum.
+- Guides can be free or paid (`GUIDES_PAID=1`). Creators get 75% of net, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum. Approved creators in the apps can also tap **Sell This List** to make a guide from a list.
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
 - Recommendations (Dec 18): Plans → Guides opens with "Picked for You" (`guideRecs()` in src/guides.js: the open city, cities of your spots, spots you already saved, creators you follow, saves, new). Also: "In a Creator Guide" on the spot sheet, a dot on Plans/Guides for guides published since you last looked, "Want More Spots?" at the end of Explore and Browse Guides on an empty map. Not Interested (guide ⋯ menu) hides one on that device. Saves come from `nyc_guide_save_counts()` (end of guides.sql; falls back to one count per guide).
 
