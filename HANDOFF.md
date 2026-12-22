@@ -8,7 +8,6 @@ Everything a new chat needs to keep working on **Spotted In**: what the app does
 - **Android:** GitHub Actions builds it; there is no Google Play app yet (§8b).
 - **Website and web app:** https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main` by Vercel.
 - **Launch:** public launch is **January 1, 2027**.
-- **Fix first:** `SUPABASE_SERVICE_ROLE_KEY` in Vercel is broken (§12). Spot photos can't be saved, and unlocking a paid guide after someone buys it will most likely fail too, because it uses the same key.
 - Repo: **`kotiskwok/spottedin`** on GitHub (the old name `NYC-List` redirects; local clones may still point at it).
 - Everything open or undecided: §12.
 
@@ -392,7 +391,7 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | ✅ set (key `3Q9S8GYR2F`) | List notifications. developer.apple.com → Keys → + → Apple Push Notifications service; Team ID comes from `MAPKIT_TEAM_ID`. |
 | `FCM_SERVICE_ACCOUNT` | not set yet | Android list notifications. Firebase → Project settings → Service accounts → Generate new private key; paste the whole JSON. |
 | `REVENUECAT_SECRET_KEY` | ✅ set (Production only) | Who has Plus; checking guide purchases |
-| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ **set but broken** (Vercel logs, Dec 21) | Saving spot photos, unlocking bought guides, payouts, paid lists. Re-paste it (§12). |
+| `SUPABASE_SERVICE_ROLE_KEY` | set (replaced and tested Dec 21) | Saving spot photos, unlocking bought guides, payouts, paid lists. |
 | `STRIPE_SECRET_KEY` | ✅ set | Creator payouts, paid lists |
 | `REVENUECAT_WEBHOOK_AUTH`, `CRON_SECRET`, `GUIDES_ADMIN`, `GUIDES_PAID` | ✅ set (`GUIDES_PAID=1`) | Guide refunds, the monthly payout draft, who can send payouts, paid guides on |
 | `PLUS_ENFORCE` | **not set** | Free limits (10 AI reads a month, 3 lists) are counted but block nobody until this is `1` (§12) |
@@ -686,7 +685,6 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 
 | What | Who | Why |
 |---|---|---|
-| **Re-paste `SUPABASE_SERVICE_ROLE_KEY` in Vercel** (Supabase → Project Settings → API Keys → secret / service_role; no spaces or arrows; Production and Preview; then redeploy) | Kotis pastes, Claude checks | Still failing as of Dec 21, 3:10 PM ET: about 4,000 "photo save … Invalid Compact JWS" errors in three days. Photos are bought from Google again instead of being saved, and `api/_guides.js` uses the same key to unlock a bought guide, so **a buyer could pay and not get the guide**. Fix it before 1.2.0 goes live. |
 | **Turn on `PLUS_ENFORCE=1`** in Vercel Production and redeploy | Claude, once Kotis says 1.2.0 is live | Decided Dec 21. Starts blocking past 10 AI reads a month and 3 lists. |
 | **Change "15 AI reads" to 10** in the App Store description (English and Chinese) | Next time the listing can be edited | The corrected text is `store-listing/listing-1.2.0.md`. |
 | **Try Import from Google Maps with a real Takeout file** on spottedinapp.com/app | Kotis | Only tested with sample files. |
