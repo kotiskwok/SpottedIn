@@ -2462,6 +2462,32 @@ function GuideDone(v) {
   </section>`;
 }
 
+// Share Your Guide (src/guide-share.js): the story or post picture, then share it, save it or copy the guide's link.
+function GuideShare(v) {
+  const o = v.guideShr, wide = 'box-sizing:border-box;width:100%;height:52px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px';
+  const story = o.kind === 'story', off = o.src ? '' : ';opacity:.5';
+  const seg = (k, l) => html`<button key=${k} role="tab" aria-selected=${o.kind === k} onClick=${() => o.setKind(k)} style=${S(`flex:1;height:44px;border:0;border-radius:999px;background:${o.kind === k ? '#FFFFFF' : 'transparent'};color:${o.kind === k ? '#10183F' : '#4A5275'};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer`)}>${l}</button>`;
+  const second = (d, l, go, dis) => html`<button onClick=${go} disabled=${!!dis} style=${S(wide + ';flex:1;min-width:0;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F' + (dis ? off : ''))}>${Ico(d, 18, 'currentColor', 2.2)}${l}</button>`;
+  const DOWN = 'M12 4v11M7 11l5 5 5-5M5 20h14', LINK = 'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1';
+  return html`<div style=${S('position:absolute;inset:0;z-index:1040;--tt:0px')}>
+    <div onClick=${o.close} style=${S('position:absolute;inset:0;background:rgba(16,24,63,.45)')}></div>
+    <div ref=${dragDown(o.close)} role="dialog" aria-label=${o.mine ? 'Share Your Guide' : 'Share This Guide'} style=${S(`position:absolute;left:0;right:0;bottom:0;top:${T(52)};box-sizing:border-box;border-radius:30px 30px 0 0;background-color:#F7F7F8;${GRID};padding:10px 20px ${B(20)};display:flex;flex-direction:column;align-items:center;gap:14px;color:#10183F`)}>
+      <span aria-hidden="true" style=${S('flex:none;width:38px;height:5px;border-radius:3px;background:#C9CDDB')}></span>
+      <button onClick=${o.close} aria-label="Close" style=${S('position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:#FFFFFF;color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${Ico(X_D, 18, 'currentColor', 2.3)}</button>
+      <h2 style=${S('flex:none;margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em')}>${o.mine ? 'Share Your Guide' : 'Share This Guide'}</h2>
+      <div role="tablist" style=${S('flex:none;display:flex;width:220px;padding:3px;border-radius:999px;background:#E6E8F0')}>${seg('story', 'Story')}${seg('post', 'Post')}</div>
+      <div style=${S('flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center')}>
+        ${o.src ? html`<img key=${o.kind} src=${o.src} alt=${story ? 'Story Picture' : 'Post Picture'} style=${S(`display:block;max-width:100%;max-height:min(100%,${story ? 420 : 390}px);border-radius:22px;box-shadow:0 12px 30px rgba(16,24,63,.25)`)}/>`
+        : o.fail ? html`<div style=${S('display:flex;flex-direction:column;align-items:center;gap:12px;font-size:14px;font-weight:600;color:#4A5275;text-align:center')}><span>Couldn’t Make the Picture.<br/>Check Your Connection?</span>${gdBtn('Try Again', o.retry, 'line')}</div>`
+        : html`<span role="status" style=${S('font-size:14px;font-weight:600;color:#4A5275')}>Making Your Picture…</span>`}</div>
+      <span style=${S('flex:none;font-size:13.5px;line-height:1.45;font-weight:500;color:#4A5275;text-align:center')}>${o.can ? html`Your guide link is copied when you share.<br/>` : html`Copy your guide link too.<br/>`}${story ? 'Paste it into a Link sticker on your story.' : 'Add it to your bio so people can open it.'}</span>
+      ${o.can || o.linkOnly ? html`<button onClick=${o.share} disabled=${o.can && !o.src} style=${S('flex:none;' + wide + ';border:0;background:#1B3DB8;color:#FFFFFF' + (o.can ? off : ''))}>${o.linkOnly ? 'Share Link' : story ? 'Share Story' : 'Share Post'}</button>
+        <div style=${S('flex:none;width:100%;display:flex;gap:10px')}>${o.canSave && second(DOWN, 'Save Picture', o.save, !o.src)}${second(LINK, 'Copy Link', o.copy)}</div>`
+      : html`<button onClick=${o.save} disabled=${!o.src} style=${S('flex:none;' + wide + ';border:0;background:#1B3DB8;color:#FFFFFF' + off)}>${Ico(DOWN, 18, 'currentColor', 2.2)}Save Picture</button>
+        <div style=${S('flex:none;width:100%;display:flex')}>${second(LINK, 'Copy Link', o.copy)}</div>`}
+    </div></div>`;
+}
+
 // Asking to become a creator.
 function GuideApply(v) {
   const a = v.guideApply, input = 'height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%';
@@ -3635,7 +3661,7 @@ function DeskApp(v) {
       ${v.myProf && MyProfile(v)}
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
-      ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+      ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.guideShr && GuideShare(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}${v.sell && SellSheet(v)}${v.boughtSheet && BoughtSheet(v)}
@@ -3685,7 +3711,7 @@ function App(v) {
         ${v.myProf && MyProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
-        ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+        ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.guideShr && GuideShare(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}${v.sell && SellSheet(v)}${v.boughtSheet && BoughtSheet(v)}

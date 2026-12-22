@@ -91,6 +91,9 @@ const NYCNative = (() => {
   return {
     platform: ANDROID ? 'android' : 'ios',
     locAllowed, clipCheck, clipRead,
+    // Saves a picture (a Blob) to the iPhone's Photos: 'ok', 'denied' (Photos not allowed) or 'no'.
+    async savePicture(blob) { try { const data = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = bad; r.readAsDataURL(blob); });
+      const r = await Inbox.savePicture({ data }); return r && r.ok ? 'ok' : r && r.denied ? 'denied' : 'no'; } catch (e) { return 'no'; } },
     tap(style) { try { Haptics && Haptics.impact({ style: style || 'LIGHT' }); } catch (e) {} },
     // Status-bar text: dark on the light theme, light on the dark one.
     statusBar(dark) { try { StatusBar && StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }); } catch (e) {} },
