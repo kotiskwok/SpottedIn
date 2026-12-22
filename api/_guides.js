@@ -55,7 +55,13 @@ async function stripe(path, { method = 'GET', body, idem } = {}) {
   const r = await fetch('https://api.stripe.com/v1/' + path, { method, body: body ? form(body) : undefined,
     headers: { authorization: 'Bearer ' + key, 'content-type': 'application/x-www-form-urlencoded', ...(idem ? { 'idempotency-key': idem } : {}) } });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((d.error && d.error.message) || ('stripe ' + r.status));
+  if (!r.ok) {
+    const msg = (d.error && d.error.message) || ('stripe ' + r.status);
+    console.error('[guides] stripe ' + method + ' ' + path + ' ' + r.status + ': ' + msg.slice(0, 300));
+    // Stripe hasn't approved Spotted In's own Connect setup yet (Stripe → Settings → Connect): nothing the creator can fix.
+    if (/connect platform setup|signed up for connect/i.test(msg)) throw new Error('setup:connect');
+    throw new Error(msg);
+  }
   return d;
 }
 
@@ -136,7 +142,9 @@ async function payouts(user) {
   if (!c || !c.approved) return [403, { error: 'Only approved creators can set up payouts.' }];
   let acct = c.stripe_account;
   if (!acct) {
-    const a = await stripe('accounts', { method: 'POST', idem: 'acct-' + user.id, body: { type: 'express', country: 'US', email: user.email || undefined,
+    // The key stops a double tap from making two accounts. It changes every minute because Stripe replays a failure for a day
+    // to anyone who sends the same key, even after the cause is fixed.
+    const a = await stripe('accounts', { method: 'POST', idem: 'acct-' + user.id + '-' + Math.floor(Date.now() / 60000), body: { type: 'express', country: 'US', email: user.email || undefined,
       capabilities: { transfers: { requested: true } }, business_type: 'individual',
       business_profile: { product_description: 'Creator Guides sold on Spotted In', url: SITE + '/?creator=' + c.handle },
       settings: { payouts: { schedule: { interval: 'daily' } } }, metadata: { user_id: user.id, handle: c.handle } } });
@@ -268,6 +276,7 @@ module.exports = async (req, res) => {
     send(res, out[0], out[1]);
   } catch (e) {
     const s = setupError(e);
+    console.error('[guides] ' + String(e && e.message || e).slice(0, 300));
     send(res, s ? 503 : 500, s || { error: 'Something went wrong. Try again?', detail: String(e && e.message || e).slice(0, 200) });
   }
 };
