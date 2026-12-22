@@ -68,6 +68,40 @@
       ]
     },
     {
+      "source": "/approvals",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/approvals.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
       "source": "/src/:path*",
       "headers": [
         {
@@ -149,6 +183,10 @@
     {
       "source": "/creators",
       "destination": "/creators.html"
+    },
+    {
+      "source": "/approvals",
+      "destination": "/approvals.html"
     },
     {
       "source": "/zh/creators",

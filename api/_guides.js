@@ -10,6 +10,8 @@
 //   'admin'        (Kotis only) this month's payout draft and Stripe's available balance.
 //   'admin-draft'  (Kotis only) builds the draft now instead of waiting for the 15th.
 //   'admin-send'   { id } (Kotis only) sends the draft's transfers.
+//   'admin-creators' (Kotis only) everyone who asked to be a creator, for the approvals page (/approvals, approvals.html).
+//   'admin-approve'  { user, approved } (Kotis only) approves a creator, or takes the approval back.
 // GET ?do=draft    Vercel cron on the 15th: builds that month's payout draft (nothing is sent).
 // POST ?do=rc      RevenueCat webhook: a refunded guide purchase locks the guide again and takes the creator's share
 //                  back out of their next payout.
@@ -220,6 +222,34 @@ async function sendDraft(id) {
   return [200, { sent, failed }];
 }
 
+// The approvals page: people waiting (newest first), then approved creators, each with their guides and sign-in email.
+const EMAILS = 100;
+async function adminCreators() {
+  const rows = await sb('nyc_creators?select=user_id,handle,name,bio,avatar,approved,payouts_ready,created_at&order=approved.asc,created_at.desc&limit=500') || [];
+  const guides = {};
+  // Supabase answers at most 1,000 rows at a time.
+  for (let from = 0; ; from += 1000) {
+    const page = await sb('nyc_guides?select=owner&status=eq.published&order=id.asc&limit=1000&offset=' + from) || [];
+    page.forEach(g => { guides[g.owner] = (guides[g.owner] || 0) + 1; });
+    if (page.length < 1000) break;
+  }
+  // Emails live in Supabase Auth, one request each; a missing one just doesn't show.
+  const emails = {};
+  await Promise.all(rows.slice(0, EMAILS).map(async c => {
+    try { const r = await fetch(SUPABASE_URL + '/auth/v1/admin/users/' + c.user_id, { headers: sbHeaders() }); if (r.ok) emails[c.user_id] = (await r.json()).email || ''; } catch (e) {}
+  }));
+  return { creators: rows.map(c => ({ id: c.user_id, handle: c.handle, name: c.name, bio: c.bio, approved: c.approved, payouts_ready: c.payouts_ready, asked: c.created_at,
+    avatar: /^https:\/\//.test(c.avatar) ? c.avatar : SUPABASE_URL + '/storage/v1/object/public/avatars/' + c.user_id + '/avatar.jpg',
+    email: emails[c.user_id] || '', guides: guides[c.user_id] || 0 })) };
+}
+async function adminApprove(body) {
+  if (!isUuid(body.user) || typeof body.approved !== 'boolean') return [400, { error: 'Missing the creator.' }];
+  const rows = await sb('nyc_creators?user_id=eq.' + body.user + '&select=user_id,approved', { method: 'PATCH', prefer: 'return=representation', body: { approved: body.approved } });
+  if (!rows || !rows.length) return [404, { error: 'That creator isn’t there anymore.' }];
+  if (rows[0].approved !== body.approved) return [500, { error: 'The approval didn’t save.' }];
+  return [200, { ok: true, approved: rows[0].approved }];
+}
+
 // RevenueCat webhook: a refund of a guide purchase.
 async function refund(req, res) {
   const auth = process.env.REVENUECAT_WEBHOOK_AUTH;
@@ -263,6 +293,8 @@ module.exports = async (req, res) => {
       case 'admin': out = isAdmin ? [200, await adminView()] : [403, { error: 'no' }]; break;
       case 'admin-draft': out = isAdmin ? [200, await buildDraft()] : [403, { error: 'no' }]; break;
       case 'admin-send': out = isAdmin ? await sendDraft(body.id) : [403, { error: 'no' }]; break;
+      case 'admin-creators': out = isAdmin ? [200, await adminCreators()] : [403, { error: 'no' }]; break;
+      case 'admin-approve': out = isAdmin ? await adminApprove(body) : [403, { error: 'no' }]; break;
       default: out = [400, { error: 'Unknown action.' }];
     }
     send(res, out[0], out[1]);

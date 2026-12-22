@@ -640,6 +640,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `src/stories.js` | Stories, likes, badges and their share pictures |
 | `src/import.js` | Import from Google Maps (Takeout file) |
 | `src/sell.js`, `api/_pay.js`, `list.html` | Paid lists on the web (Stripe) |
+| `approvals.html` | Creator approvals (`/approvals`), only for accounts in `GUIDES_ADMIN`. English, Cantonese, light and dark in one file |
 | `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
 | `sbKey()`, `sbHeaders()` in `api/_shared.js` | The one way server code reads the Supabase key; use these instead of the variable itself |
 | `api/_match.js`, `api/_siteimg.js` | Checks that a Google result is really the place; the website-photo picker |
@@ -697,7 +698,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - **Full sentences still in Title Case** across much of the app (§3 rule). Offered to Kotis, not started.
 - **Marketing images on the Mac:** 79 re-rendered store and marketing images, `marketing/frames.html` and `scripts/marketing/render.js` are committed only on the Mac, on branch `claude/marketing-screenshots-dec20`, with a copy packed as `marketing-screenshots-dec20.bundle` in Documents › Spotted In App. They need pushing to GitHub. "Promo Kit", "Play Store images", "Plus review screenshots" and `native/screenshots/new` are also only on the Mac. Until then the store images in the repo are older than the ones on the App Store.
 - **Guides on the web** (buying by link-out) planned for mid February 2027. **Paid lists on the web** still need `STRIPE_WEBHOOK_SECRET` and `paid-lists.sql`, and haven't been tested against real Stripe.
-- **Approving creators** is a SQL line (see Creator Guides below). Creators get 75% of net, paid monthly on the 15th, $10 minimum.
+- **Approving creators** happens at spottedinapp.com/approvals (see Creator Guides below). Creators get 75% of net, paid monthly on the 15th, $10 minimum.
 - **At least one new city a month** (Kotis's plan). Say "13 maps and counting" in marketing.
 - **Google Play:** developer account, Firebase, the closed test (§8b).
 - **Tokyo and Taipei** have no bus layers yet.
@@ -731,7 +732,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 
 ### Creator Guides (free, Dec 2026)
 - `src/guides.js` + `supabase/guides.sql` (run once in the SQL Editor). Plans → Guides tab, Your Profile → Creator Guides.
-- Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
+- Creators ask from the Guides tab. Approve them at **spottedinapp.com/approvals** (`approvals.html`): sign in with an account in `GUIDES_ADMIN`. It lists who is waiting and who is approved, and Undo takes an approval back (their guides are hidden until they're approved again). It uses `admin-creators` and `admin-approve` in `api/_guides.js`. Creators aren't told when they're approved. The SQL line still works: `update public.nyc_creators set approved = true where handle = '<handle>';`.
 - Guides can be free or paid (`GUIDES_PAID=1`). Creators get 75% of net, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum. Approved creators in the apps can also tap **Sell This List** to make a guide from a list.
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
 - Recommendations (Dec 18): Plans → Guides opens with "Picked for You" (`guideRecs()` in src/guides.js: the open city, cities of your spots, spots you already saved, creators you follow, saves, new). Also: "In a Creator Guide" on the spot sheet, a dot on Plans/Guides for guides published since you last looked, "Want More Spots?" at the end of Explore and Browse Guides on an empty map. Not Interested (guide ⋯ menu) hides one on that device. Saves come from `nyc_guide_save_counts()` (end of guides.sql; falls back to one count per guide).
