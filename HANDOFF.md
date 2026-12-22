@@ -741,6 +741,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - Prices: `GUIDE_PRICES` in src/guides.js and the check in supabase/guides.sql ($0.99…$49.99 in $1 steps, 50 products). Each needs a consumable product in App Store Connect and Google Play, added to RevenueCat.
 - Spots of a paid guide are only readable through `nyc_guide_spots()` (first 3 for people who haven't bought it).
 - Payouts: creators connect Stripe Express from Plans → Guides. A Vercel cron on the 15th builds a draft (sales from before the 1st of last month, $10 minimum); the admin (GUIDES_ADMIN) sends it from Plans → Guides → Creator Payouts after adding funds to the Stripe balance.
+- Set Up Payouts needs Spotted In's own Connect setup finished and approved in Stripe (dashboard.stripe.com/connect/accounts/overview). On Dec 22 it wasn't, so Stripe refused every live creator account; the app then says "Payouts Aren't Switched On Yet" and the reason is in the Vercel logs (`[guides]`). The saved choices there (direct charges, Stripe covers losses, no dashboard) match paid lists; guides collect through the app stores, send transfers and use Express accounts, where Spotted In covers losses.
 - Refunds: RevenueCat webhook → `/api/guides?do=rc`.
 - Env: SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, REVENUECAT_WEBHOOK_AUTH, GUIDES_PAID=1, GUIDES_ADMIN, CRON_SECRET (see api/_guides.js; /api/guides is rewritten to /api/account?g=1 because the Hobby plan allows 12 functions).
 
