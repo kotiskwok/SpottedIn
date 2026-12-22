@@ -2,11 +2,12 @@
 
 Everything a new chat needs to keep working on **Spotted In**: what the app does, how it looks and sounds, where everything lives, how it's built, what's open right now, and how Claude makes changes to it directly.
 
-**Current state at a glance** (Dec 21, 2026, evening ET)
-- **Code:** `main` at `53f57da` (PR 66). It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v244`**. No pull requests were open before this handoff update.
+**Current state at a glance** (Dec 21, 2026, 10:35 PM ET)
+- **Code:** `main` includes everything through PR 68. It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v244`**. PRs 67 (this handoff) and 68 (Supabase key) changed no app code, so the build numbers are unchanged.
 - **iPhone:** **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). **1.2.0 with build 58 and the 50 guide purchases was resubmitted Dec 20 and is waiting for Apple's review** (release is automatic once approved). Build 59 (adds Import from Google Maps) has not been uploaded. If 1.2.0 goes live first, the next upload needs a higher version (1.2.1 or 1.3.0) as well as a new build number.
 - **Android:** GitHub Actions builds it; there is no Google Play app yet (§8b).
 - **Website and web app:** https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main` by Vercel.
+- **Server key fixed Dec 21:** `SUPABASE_SERVICE_ROLE_KEY` was replaced and tested; photo saves work and the server can read guide sales. A full guide purchase is still untested (§12).
 - **Launch:** public launch is **January 1, 2027**.
 - Repo: **`kotiskwok/spottedin`** on GitHub (the old name `NYC-List` redirects; local clones may still point at it).
 - Everything open or undecided: §12.
@@ -389,9 +390,8 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 | `OPENAI_API_KEY` | ✅ set | Hearing what's said in videos and reels |
 | `MAPKIT_TEAM_ID`, `MAPKIT_KEY_ID`, `MAPKIT_PRIVATE_KEY` | ✅ set | Apple Maps base map |
 | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | ✅ set (key `3Q9S8GYR2F`) | List notifications. developer.apple.com → Keys → + → Apple Push Notifications service; Team ID comes from `MAPKIT_TEAM_ID`. |
-| `FCM_SERVICE_ACCOUNT` | not set yet | Android list notifications. Firebase → Project settings → Service accounts → Generate new private key; paste the whole JSON. |
 | `REVENUECAT_SECRET_KEY` | ✅ set (Production only) | Who has Plus; checking guide purchases |
-| `SUPABASE_SERVICE_ROLE_KEY` | set (replaced and tested Dec 21) | Saving spot photos, unlocking bought guides, payouts, paid lists. |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ set (replaced and tested Dec 21) | Saving spot photos, unlocking bought guides, payouts, paid lists. |
 | `STRIPE_SECRET_KEY` | ✅ set | Creator payouts, paid lists |
 | `REVENUECAT_WEBHOOK_AUTH`, `CRON_SECRET`, `GUIDES_ADMIN`, `GUIDES_PAID` | ✅ set (`GUIDES_PAID=1`) | Guide refunds, the monthly payout draft, who can send payouts, paid guides on |
 | `PLUS_ENFORCE` | **not set** | Free limits (10 AI reads a month, 3 lists) are counted but block nobody until this is `1` (§12) |
@@ -412,7 +412,8 @@ Checked against Vercel on Dec 21, 2026 (names only). Optional, with defaults in 
 |---|---|---|
 | `schema.sql`, `lists.sql`, `avatars.sql`, `reviews.sql`, `public.sql`, `delete-account.sql`, `push.sql`, `share.sql`, `friends.sql`, `cities.sql`, `plus.sql`, `referrals.sql` | Spots, shared lists, photos, reviews, public maps, Delete My Account, push, share reading, friends, Coming Soon votes, Plus meter, codes | Yes. `lists.sql` and `push.sql` were re-run Dec 19 for Add Friends |
 | `list-settings.sql` | Settings for everyone on a shared list | Yes, Dec 20 |
-| `stories.sql`, `guides.sql` | Stories and likes; Creator Guides, sales and payouts (its last part, `nyc_guide_save_counts()`, came later) | No written record; check in Supabase → Table Editor for `nyc_stories` and `nyc_guides` |
+| `guides.sql` | Creator Guides, sales and payouts | Yes; the server reads `nyc_guide_sales`. Its last part, `nyc_guide_save_counts()`, came later and has no written record (the app works without it) |
+| `stories.sql` | Stories and likes | No written record; check in Supabase → Table Editor for `nyc_stories` |
 | `circles.sql` | Circles | No written record; the app shows a setup note if it's missing |
 | `paid-lists.sql` | Paid lists on the web (Stripe) | Not yet, as of Dec 18. It and `guides.sql` both create `nyc_creators`, so compare the two before running it |
 - **Replacing a key** (expired, deleted, or showing an error): make a new key on the service's site, then Vercel → project nyc → Settings → Environment Variables → the variable → **⋯ → Edit**, paste it with no spaces, keep Production and Preview ticked, save, then **Deployments → top production deployment → ⋯ → Redeploy**. No iPhone build is needed, because keys are only used on the server.
@@ -640,6 +641,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `src/import.js` | Import from Google Maps (Takeout file) |
 | `src/sell.js`, `api/_pay.js`, `list.html` | Paid lists on the web (Stripe) |
 | `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
+| `sbKey()`, `sbHeaders()` in `api/_shared.js` | The one way server code reads the Supabase key; use these instead of the variable itself |
 | `api/_match.js`, `api/_siteimg.js` | Checks that a Google result is really the place; the website-photo picker |
 | `src/plus.js`, `src/account.js`, `src/i18n.js`, `src/lang-zh-hk.js` | Plus paywall and limits; Your Account; Cantonese string swap and copy |
 | `home.html`, `home-zh.html`, `scripts/home/` | The website (built from one template by `scripts/home/build.py`) |
@@ -685,6 +687,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 
 | What | Who | Why |
 |---|---|---|
+| **Test buying a guide** from start to finish with a TestFlight sandbox purchase, before 1.2.0 goes live | Kotis buys, Claude checks | The key that unlocks guides was broken until Dec 21, so no full purchase has been confirmed. |
 | **Turn on `PLUS_ENFORCE=1`** in Vercel Production and redeploy | Claude, once Kotis says 1.2.0 is live | Decided Dec 21. Starts blocking past 10 AI reads a month and 3 lists. |
 | **Change "15 AI reads" to 10** in the App Store description (English and Chinese) | Next time the listing can be edited | The corrected text is `store-listing/listing-1.2.0.md`. |
 | **Try Import from Google Maps with a real Takeout file** on spottedinapp.com/app | Kotis | Only tested with sample files. |
