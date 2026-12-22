@@ -8,6 +8,8 @@ Rules of thumb:
 - Shared lists live in `src/lists.js` (it mixes Lists-tab methods into `Component`; its values come from `listVals()`).
 - Maps are defined in `CITIES` / `CITY_ORDER` (`src/logic.js`) and mirrored in `api/_shared.js`; station and neighborhood data is in `data/`.
 - Coming Soon cities are in `SOON` (`src/logic.js`, mirrored in `api/_shared.js` and `map.html`). Spots are filed by coordinates with `cityAt()`; never by the map that's open.
+- Copy: Title Case for titles, buttons and labels (small words lowercase); normal sentence case for full sentences. Add Cantonese in `src/lang-zh-hk.js`.
+- Work on a branch and merge to `main` only after Kotis says so.
 - Bump `CACHE` in `sw.js` whenever `src/` or `data/` changes.
 - Secrets (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_MAPS_API_KEY`, MapKit keys, `SUPABASE_SERVICE_ROLE_KEY`) live only in Vercel environment variables.
 - `vercel.json` header sources must use `/path/:path*` style patterns.
