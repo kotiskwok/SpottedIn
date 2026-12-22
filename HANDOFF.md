@@ -3,7 +3,7 @@
 Everything a new chat needs to keep working on **Spotted In**: what the app does, how it looks and sounds, where everything lives, how it's built, what's open right now, and how Claude makes changes to it directly.
 
 **Current state at a glance** (Dec 21, 2026, 10:35 PM ET)
-- **Code:** `main` includes everything through PR 68. It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v244`**. PRs 67 (this handoff) and 68 (Supabase key) changed no app code, so the build numbers are unchanged.
+- **Code:** `main` includes everything through PR 68. It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v245`**. PRs 67 (this handoff) and 68 (Supabase key) changed no app code, so the build numbers are unchanged.
 - **iPhone:** **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). **1.2.0 with build 58 and the 50 guide purchases was resubmitted Dec 20 and is waiting for Apple's review** (release is automatic once approved). Build 59 (adds Import from Google Maps) has not been uploaded. If 1.2.0 goes live first, the next upload needs a higher version (1.2.1 or 1.3.0) as well as a new build number.
 - **Android:** GitHub Actions builds it; there is no Google Play app yet (§8b).
 - **Website and web app:** https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main` by Vercel.
@@ -157,6 +157,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 - **Tabs** are a small glass capsule at the top: **Map · Explore · Plans · Friends** (`TabBar` in `view.js`). **Plans** has a **Today / Lists / Guides** switch under it, which fades while you scroll down. A badge on Plans counts spots in today's plan; on Friends, friend requests.
 - Your photo sits top right on every tab and opens **Your Profile**. On the Map tab a round blue **+** (Add a Spot; orange in dark mode) sits bottom right. The old "Search or Paste a Link" bar at the bottom is gone.
 - While a spot, directions, a list or Friends is open, the tabs and island hide.
+- **Swipe back (phones):** swipe right from the left edge to go back one step: close the open sheet, spot, list, guide or profile, or return to the tab you were on before. A blue arrow follows your finger; letting go past 64 px goes back, pulling back cancels. Nothing happens when there's nowhere to go back to, or when it would lose a started guide or story photo. The rules are in `backStep()` in `src/back.js` (add a line there for any new page or sheet).
 
 ### Map tab
 - **Apple Maps** base map (MapKit JS), dark scheme in dark mode. If it's unavailable, the app draws its own map in Apple Maps colours.
@@ -255,8 +256,8 @@ From the iPhone Claude app you can still change the code and the website; only t
 
 ### Friends
 - **Friends' spots open** from the activity feed, circles or your own spot's Friends line: the same card as your own spots with a grey address pin, Reviews, **Save** and **Get There** (`frOpenSpot`, `FriendSpotSheet`). There is no Unsave button on it; Kotis had it removed. Saved on the Activity page still toggles off.
-- The **Friends** tab (or a swipe in from the left edge) opens a white panel on the grid with **Your Friends**, friends' faces, underline tabs **Activity** / **Circles** / **Friends · N**, then **What My Friends See** and **Your Account**. A badge counts friend requests.
-- **Swipe:** on a phone, swipe right from the left edge of the screen to open the drawer (`edgeSwipe` in `logic.js`, first 24 px, signed in, no sheet open) and swipe it left to close (`dragLeft` in `view.js`).
+- The **Friends** tab opens a white panel on the grid with **Your Friends**, friends' faces, underline tabs **Activity** / **Circles** / **Friends · N**, then **What My Friends See** and **Your Account**. A badge counts friend requests.
+- **Swipe:** a swipe in from the left edge used to open Friends; it now goes back (see Layout).
 - **Activity:** "Sonia added Lucali · 2h" (only for friends who share everything) and "Mei went to Thai Diner" (when they mark Been There), last 45 days, grouped Today / This Week / Earlier, each with **+ Save To My Map**. Visits carry the friend's verdict as a sticker, with **Me Too**.
 - **Verdicts:** after Been There you can say **Loved It**, **It Was Fine** or **Skip It** (`VERDICT` in `view.js`). The verdict rides on the spot (`place.verdict`) and reaches friends through the friend snapshot like Been There does (no table of its own). Verdicts are friends-only. They show as **Friends Say** on place cards.
 - **Circles:** small friend groups ("Brunch Girlies", "Work Lunch") with their own letter and colour, like a subway line. A circle page shows who's in it, **Pick A Spot For Us**, and what its people did lately. Up to 20 members, all the owner's friends. Code in `src/friends.js`; data in `nyc_circles` (`supabase/circles.sql`, needs `friends.sql` first; if the table is missing the app shows a setup note).
@@ -547,7 +548,7 @@ Invite friends with a link, and everyone can add spots, vote I'm In or Skip It, 
 You'll see when a friend is looking at the list, and changes show up for everyone within a second.
 
 FRIENDS
-Tap the Friends tab, or swipe in from the left edge.
+Tap the Friends tab.
 Pick a username, then add friends by username or with your friend link.
 See what friends saved and where they went, and save their spots to your map.
 After you visit a spot, say Loved It, It Was Fine or Skip It, and see what friends thought on every place card.
@@ -602,7 +603,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - **Package** `com.kotiskwok.nyclist`, name Spotted In, the same icon and blue launch screen, portrait, Android 7+ (API 24), targets API 36.
 - **Share → Spotted In:** a `SEND text/plain` intent filter on `MainActivity`; `AppGroupPlugin.java` (the Android twin of `AppGroupPlugin.swift`, same methods) keeps the link until the app takes it with `takeLinks`, and Add A Spot opens with it. No share extension or ticket card on Android; the app opens.
 - **Saved sign-in:** `AppGroup.keep/recall/forget` use the app's private storage.
-- **Back button:** `backPressed()` in `logic.js` closes the top sheet, then goes back to the map, then leaves the app (`src/native.js`).
+- **Back button:** `backPressed()` in `src/back.js` goes back one step (the same list as the iPhone swipe), then to the map, then leaves the app (`src/native.js`).
 - **Plus:** Google Play Billing through RevenueCat, public key `revenueCatAndroid` in `config.js`. Same entitlement **plus** and the same app user id, so one purchase counts on the website too. Wording ("Google Play", "Google account") comes from `NYCPlus.store`.
 - **List notifications:** Firebase Cloud Messaging (`api/_fcm.js`, called from `account.js` next to APNs). Needs `native/android/app/google-services.json` in the build and `FCM_SERVICE_ACCOUNT` in Vercel. Tokens are saved with platform `android`. Without Firebase the app never asks for a token (`AppGroup.pushReady`).
 - **Builds:** `npm run sync:android` + Android Studio, or GitHub **Actions → Build Android app** for a signed `.aab` (secrets listed in `native/ANDROID.md`). Bump `versionCode` in `native/android/app/build.gradle` for each upload (the Action uses its run number).
@@ -639,6 +640,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `src/guides.js`, `api/_guides.js` | Creator Guides: browsing, picks, making and buying guides, payouts |
 | `src/stories.js` | Stories, likes, badges and their share pictures |
 | `src/import.js` | Import from Google Maps (Takeout file) |
+| `src/back.js` | Going back: the left-edge swipe and Android's back button |
 | `src/sell.js`, `api/_pay.js`, `list.html` | Paid lists on the web (Stripe) |
 | `approvals.html` | Creator approvals (`/approvals`), only for accounts in `GUIDES_ADMIN`. English, Cantonese, light and dark in one file |
 | `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
@@ -692,7 +694,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | **Turn on `PLUS_ENFORCE=1`** in Vercel Production and redeploy | Claude, once Kotis says 1.2.0 is live | Decided Dec 21. Starts blocking past 10 AI reads a month and 3 lists. |
 | **Change "15 AI reads" to 10** in the App Store description (English and Chinese) | Next time the listing can be edited | The corrected text is `store-listing/listing-1.2.0.md`. |
 | **Try Import from Google Maps with a real Takeout file** on spottedinapp.com/app | Kotis | Only tested with sample files. |
-| **Upload the next iPhone build** (59 or later) | Claude through the Mac, when Kotis says so | Carries Import from Google Maps. |
+| **Upload the next iPhone build** (59 or later) | Claude through the Mac, when Kotis says so | Carries Import from Google Maps and swipe back. |
 
 **Also open**
 - **Full sentences still in Title Case** across much of the app (§3 rule). Offered to Kotis, not started.
