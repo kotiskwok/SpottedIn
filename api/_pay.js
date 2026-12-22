@@ -17,15 +17,14 @@
 //   SUPABASE_SERVICE_ROLE_KEY  to write purchases and creators (never sent to the app)
 // Without them every action answers 503 { error, setup: true } and nothing else changes.
 const crypto = require('crypto');
-const { cors, send, requireUser, readJson } = require('./_shared');
+const { cors, send, requireUser, readJson, sbKey, sbHeaders } = require('./_shared');
 const { plusOf } = require('./_plus');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co';
 const ANON = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg';
 const SITE = 'https://www.spottedinapp.com';
 
 const sk = () => process.env.STRIPE_SECRET_KEY || '';
-const admin = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const ready = () => !!(sk() && admin());
+const ready = () => !!(sk() && sbKey());
 
 // Stripe's REST API takes form fields; nested objects become a[b][c]=v.
 function form(obj, pre, out) {
@@ -50,7 +49,7 @@ async function stripe(method, path, body, acct) {
 
 // Supabase with the service role (bypasses row-level security): server-only writes.
 async function db(method, path, body, prefer) {
-  const headers = { apikey: admin(), authorization: 'Bearer ' + admin(), 'content-type': 'application/json' };
+  const headers = sbHeaders({ 'content-type': 'application/json' });
   if (prefer) headers.prefer = prefer;
   const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok) throw new Error('db ' + r.status + ' ' + (await r.text()).slice(0, 200));
@@ -64,7 +63,7 @@ async function creatorPlus(userId) {
   // People Kotis gave Plus (nyc_plus_comps, by sign-in email) count too, the same as in _plus.js.
   let info = null;
   try {
-    const u = await fetch(SUPABASE_URL + '/auth/v1/admin/users/' + userId, { headers: { apikey: admin(), authorization: 'Bearer ' + admin() } });
+    const u = await fetch(SUPABASE_URL + '/auth/v1/admin/users/' + userId, { headers: sbHeaders() });
     const email = u.ok ? String(((await u.json()) || {}).email || '').toLowerCase() : '';
     const today = new Date().toISOString().slice(0, 10);
     const comp = email && await one('nyc_plus_comps?email=eq.' + encodeURIComponent(email) + '&or=(until.is.null,until.gte.' + today + ')&select=email').catch(() => null);
