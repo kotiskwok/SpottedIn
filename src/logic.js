@@ -433,20 +433,8 @@ class Component extends DCLogic {
     Object.keys(s.cityMeta||{}).forEach(k=>{const m=s.cityMeta[k];cm[k]=m?{...m,plan:fix(m.plan)}:m;});
     this.setState({places:a?a.list:s.places,otherPlaces:b?b.list:s.otherPlaces,plan:fix(s.plan),cityMeta:cm,selId:map[s.selId]||s.selId,routeFor:map[s.routeFor]||s.routeFor});
     return Object.keys(map).length;}
-  // On a phone, swipe right from the left edge of the screen to open Friends (same as tapping your photo).
-  edgeSwipe(){let x0=null,y0=0,done=false;const ok=()=>{const s=this.state;return !s.desk&&s.auth==='signedIn'&&!s.frOpen&&!s.addOpen&&!s.acctOpen&&!s.obNeed&&!s.tourOpen&&!s.cityOpen&&!s.pickerOpen&&!s.placing&&!s.routeFor;};
-    document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(e.touches.length===1&&t.clientX<=24&&ok())?t.clientX:null;y0=t.clientY;done=false;},{capture:true,passive:true});
-    document.addEventListener('touchmove',e=>{if(x0==null||done)return;const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;
-      if(Math.abs(dy)>24&&Math.abs(dy)>dx){x0=null;return;}if(dx>14&&e.cancelable)e.preventDefault();
-      if(dx>40&&dx>Math.abs(dy)*1.3){done=true;x0=null;this.setState({frOpen:true,frProfile:null,acctOpen:false});if(Date.now()-(this.state.frAt||0)>30000)this.frRefresh();}},{capture:true,passive:false});
-    document.addEventListener('touchend',()=>{x0=null;},{capture:true,passive:true});}
-  // Android's back button (src/native.js): close the top sheet, or go back to the map. False = nothing left, so leave the app.
-  backPressed(){const s=this.state;
-    const sheets=[['mapsPick',null],['imp',null],['plusOpen',false],['sellFor',null],['boughtOpen',null],['tripShareOpen',false],['tripEditOpen',false],['tripPickOpen',false],['newTripOpen',false],['addOpen',false],['acctOpen',false],['frProfile',null],['frOpen',false],['cityOpen',false],['pickerOpen',false],['routeFor',null],['tripId',null],['selId',null]];
-    const open=sheets.find(([k])=>s[k]);if(open){const v=(open[0]==='addOpen'||open[0]==='routeFor')&&this.renderVals(),fn=v&&(open[0]==='addOpen'?v.closeAdd:v.closeRoute);
-      if(open[0]==='imp')this.impClose();else if(fn)fn();else this.setState({[open[0]]:open[1]});return true;}
-    if(s.tab&&s.tab!=='map'){this.setState({tab:'map'});return true;}return false;}
-  componentDidUpdate(){const s=this.state;if(I18N.zh&&s.auth==='signedIn'&&s.places!==this._zhPl){this._zhPl=s.places;clearTimeout(this._zhT);this._zhT=setTimeout(()=>this.zhNotes(),1500);}
+  // Going back (the left-edge swipe and Android's back button) is in src/back.js.
+  componentDidUpdate(){this.backTrack();const s=this.state;if(I18N.zh&&s.auth==='signedIn'&&s.places!==this._zhPl){this._zhPl=s.places;clearTimeout(this._zhT);this._zhT=setTimeout(()=>this.zhNotes(),1500);}
     // spottedinapp.com/creators "Apply" opens /app?creator=apply: once you're signed in, open Guides and the Become A Creator form.
     if(!this._crApply&&s.auth==='signedIn'&&/[?&]creator=apply\b/.test(location.search)){this._crApply=true;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
       this.setState({tab:'guides',selId:null});this.guidesLoad&&this.guidesLoad();setTimeout(()=>this.guideApplyStart&&this.guideApplyStart(),1500);}
