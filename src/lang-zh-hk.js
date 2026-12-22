@@ -435,3 +435,11 @@ I18N.add('zh-HK', {
 I18N.pattern('zh-HK', /^(\d+) Stops? in One Day$/i, m => `一日 ${m[1]} 個站`);
 I18N.pattern('zh-HK', /^(\d+) Stops? in (\d+) Days$/i, m => `${m[2]} 日 ${m[1]} 個站`);
 I18N.pattern('zh-HK', /^(\d+) More in the Guide$/i, m => `攻略入面仲有 ${m[1]} 個`);
+// Add Spots in Make A Guide (GuidePicker in src/view.js)
+I18N.add('zh-HK', {
+  '+ Add Spots': '+ 加地方', 'Add Spots': '加地方', 'Search Any Place by Name': '打個名搵地方', 'Clear Search': 'del走搜尋', 'Filters': '篩選', 'All': '全部', 'List': '列表', 'Map': '地圖',
+  'City': '城市', 'Every City': '所有城市', 'Neighborhoods': '地區', 'More Places': '其他地方', 'Looking for More Places…': '搵緊其他地方…', 'Show More': '睇多啲',
+  'No Saved Spots Yet': '暫時未save地方', 'Try fewer filters.': '試下揀少啲篩選。', 'Type a name to find any place.': '打個名就搵到任何地方。',
+  'It’s Already in This Guide.': '呢個攻略入面已經有佢。', 'Couldn’t Get Its Location. Try Again?': '搵唔到佢個位置。再試下？'
+});
+I18N.pattern('zh-HK', /^Show (\d+) Spots?$/i, m => `睇 ${m[1]} 個地方`);
