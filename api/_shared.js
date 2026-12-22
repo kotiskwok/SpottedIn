@@ -36,6 +36,12 @@ async function requireUser(req, res) {
   } catch (e) { send(res, 502, { error: 'Couldn’t check your sign-in. Try again?' }); return null; }
 }
 
+// Supabase's server key (SUPABASE_SERVICE_ROLE_KEY): a secret key (sb_secret_…) or the older service_role JWT (eyJ….….…).
+// Only the key itself is taken from the saved value, so a stray space, line break or arrow pasted with it does no harm.
+const sbKey = () => { const v = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; return (v.match(/sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/) || [v.replace(/[^\x21-\x7e]/g, '')])[0]; };
+// Secret keys go in `apikey` only, as Supabase's docs ask (they aren't JWTs); the older JWT goes in both headers.
+const sbHeaders = h => { const k = sbKey(); return { apikey: k, ...(k.startsWith('sb_') ? {} : { authorization: 'Bearer ' + k }), ...(h || {}) }; };
+
 async function readRaw(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
   if (typeof req.body === 'string') return Buffer.from(req.body);
@@ -106,4 +112,4 @@ function localize(s, c) {
 // The same for every string inside an object (tool schemas).
 const localizeObj = (o, c) => JSON.parse(JSON.stringify(o), (k, v) => typeof v === 'string' ? localize(v, c) : v);
 
-module.exports = { cors, send, requireUser, readRaw, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj };
+module.exports = { cors, send, requireUser, sbKey, sbHeaders, readRaw, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj };

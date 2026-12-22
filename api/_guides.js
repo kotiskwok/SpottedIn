@@ -15,7 +15,7 @@
 //                  back out of their next payout.
 //
 // Vercel environment variables:
-//   SUPABASE_SERVICE_ROLE_KEY  Supabase → Project Settings → API keys → service_role (secret).
+//   SUPABASE_SERVICE_ROLE_KEY  Supabase → Project Settings → API Keys → a secret key (sb_secret_…).
 //   REVENUECAT_SECRET_KEY      already set for Plus.
 //   REVENUECAT_WEBHOOK_AUTH    any long random text; paste the same text in RevenueCat → Integrations → Webhooks →
 //                              Authorization header, with the URL https://www.spottedinapp.com/api/guides?do=rc
@@ -25,7 +25,7 @@
 //   CRON_SECRET                any long random text (Vercel sends it with the monthly cron).
 //   GUIDE_STORE_FEE            the store's cut, default 0.15 (Apple's Small Business Program, Google Play's first $1M).
 //   GUIDE_CREATOR_SHARE        default 0.75 of what Spotted In receives.
-const { cors, send, requireUser, readJson } = require('./_shared');
+const { cors, send, requireUser, readJson, sbKey, sbHeaders } = require('./_shared');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co';
 const SITE = process.env.SITE_URL || 'https://www.spottedinapp.com';
 const MIN_PAYOUT = 1000;
@@ -35,9 +35,9 @@ const admins = () => String(process.env.GUIDES_ADMIN || '').split(',').map(s => 
 
 // Supabase with the service role (bypasses row security, so every query below checks ownership itself).
 async function sb(path, { method = 'GET', body, prefer } = {}) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY; if (!key) throw new Error('setup:supabase');
+  if (!sbKey()) throw new Error('setup:supabase');
   const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { method, body: body ? JSON.stringify(body) : undefined,
-    headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json', ...(prefer ? { prefer } : {}) } });
+    headers: sbHeaders({ 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }) });
   const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) {}
   if (!r.ok) { const err = new Error((data && (data.message || data.error)) || ('supabase ' + r.status)); err.status = r.status; err.code = data && data.code; throw err; }
   return data;

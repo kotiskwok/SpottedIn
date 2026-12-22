@@ -18,7 +18,7 @@
 // Needs GOOGLE_MAPS_API_KEY in Vercel with "Places API (New)" enabled (the same key as /api/places).
 // Images can't send a sign-in token, so requests are only answered for the app's own pages (by Referer/Origin).
 
-const { cors, send } = require('./_shared');
+const { cors, send, sbKey, sbHeaders: sbH } = require('./_shared');
 const { pickPlace } = require('./_match');
 const { siteImage } = require('./_siteimg');
 
@@ -26,10 +26,6 @@ const BIG = 1200;
 const crypto = require('crypto');
 const SB = process.env.SUPABASE_URL || 'https://octgaltlmqwcqewbxocb.supabase.co', BUCKET = 'gphotos';
 const DAY = 864e5, KEEP = 30 * DAY, KEEP_NONE = 14 * DAY;
-// The key as saved in Vercel has a stray character in it (an arrow, Dec 2026), which fetch refuses in a header,
-// so only the key itself is used: a Supabase secret key (sb_secret_…) or a service_role JWT (eyJ….….…).
-const sbKey = () => { const v = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; return (v.match(/sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/) || [v.replace(/[^\x21-\x7e]/g, '')])[0]; };
-const sbH = (h) => ({ apikey: sbKey(), authorization: 'Bearer ' + sbKey(), ...(h || {}) });
 async function sb(path, opts, ms) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 4000);
   try { return await fetch(SB + '/storage/v1/' + path, { ...opts, signal: ac.signal }); } finally { clearTimeout(t); }
@@ -111,7 +107,10 @@ module.exports = async (req, res) => {
     if (!sbKey()) { res.setHeader('x-store', 'off'); return send(res, 503, { store: 'off' }); }
     const t0 = Date.now(); await save('selftest', 'application/json', JSON.stringify({ none: 1, at: Date.now() }));
     const t1 = Date.now(), back = await loadSaved('selftest'), t2 = Date.now();
-    return send(res, back && back.none ? 200 : 502, { store: back && back.none ? 'ok' : 'fail', saveMs: t1 - t0, loadMs: t2 - t1 });
+    // The same key records guide sales (_guides.js), so check that it can read that table too. Nothing from it is returned.
+    const db = await fetch(SB + '/rest/v1/nyc_guide_sales?select=id&limit=1', { headers: sbH(), signal: AbortSignal.timeout(4000) }).then(r => r.ok, () => false);
+    const ok = !!(back && back.none);
+    return send(res, ok && db ? 200 : 502, { store: ok ? 'ok' : 'fail', guides: db ? 'ok' : 'fail', saveMs: t1 - t0, loadMs: t2 - t1 });
   }
   if (url.searchParams.get('probe')) { res.statusCode = key ? 204 : 503; res.setHeader('cache-control', 'no-store'); return res.end(); }
   if (!key) return send(res, 503, { error: 'Google photos aren’t set up (add GOOGLE_MAPS_API_KEY in Vercel).' });
