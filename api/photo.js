@@ -102,15 +102,6 @@ module.exports = async (req, res) => {
   if (cors(req, res)) return;
   const key = process.env.GOOGLE_MAPS_API_KEY;
   const url = new URL(req.url, 'http://x'), q = (url.searchParams.get('q') || '').trim().slice(0, 200);
-  // TEMPORARY, preview only: which kind of key is saved and which headers Supabase takes. Never returns any of the key.
-  if (url.searchParams.get('probe') === 'keytest' && process.env.VERCEL_ENV === 'preview') {
-    const raw = process.env.SUPABASE_SERVICE_ROLE_KEY || '', k = sbKey(), pub = 'sb_publishable_aP3g7MgD21wvpdskSfHU4A_WCFAC1Tg', out = {
-      secret: /sb_secret_/.test(raw), jwt: /eyJ/.test(raw), kind: k.startsWith('sb_secret_') ? 'secret' : /^eyJ[^.]+\.[^.]+\.[^.]+$/.test(k) ? 'jwt' : 'unreadable', rawLen: raw.length, keyLen: k.length, nonAscii: /[^\x20-\x7e]/.test(raw), spaces: /\s/.test(raw) };
-    const t = async (path, headers) => { try { const r = await fetch(SB + path, { headers }); return r.status + (r.ok ? '' : ' ' + (await r.text()).slice(0, 160)); } catch (e) { return 'failed'; } };
-    for (const [n, key] of [['saved', k], ['public', pub]]) for (const [m, h] of [['apikey', { apikey: key }], ['both', { apikey: key, authorization: 'Bearer ' + key }]])
-      out[n + '.' + m] = { storage: await t('/storage/v1/bucket', h), rest: await t('/rest/v1/nyc_guide_sales?select=id&limit=1', h) };
-    return send(res, 200, out);
-  }
   if (url.searchParams.get('probe') === 'store') {
     // Checks the saved-photo store: writes and reads back a tiny "no photo" answer under a fixed name.
     if (!sbKey()) { res.setHeader('x-store', 'off'); return send(res, 503, { store: 'off' }); }

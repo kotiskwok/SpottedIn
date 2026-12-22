@@ -39,7 +39,7 @@ async function requireUser(req, res) {
 // Supabase's server key (SUPABASE_SERVICE_ROLE_KEY): a secret key (sb_secret_…) or the older service_role JWT (eyJ….….…).
 // Only the key itself is taken from the saved value, so a stray space, line break or arrow pasted with it does no harm.
 const sbKey = () => { const v = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; return (v.match(/sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/) || [v.replace(/[^\x21-\x7e]/g, '')])[0]; };
-// Secret keys go in `apikey` only: they aren't JWTs, and Supabase answers "Invalid Compact JWS" when one is sent as a Bearer token.
+// Secret keys go in `apikey` only, as Supabase's docs ask (they aren't JWTs); the older JWT goes in both headers.
 const sbHeaders = h => { const k = sbKey(); return { apikey: k, ...(k.startsWith('sb_') ? {} : { authorization: 'Bearer ' + k }), ...(h || {}) }; };
 
 async function readRaw(req) {
