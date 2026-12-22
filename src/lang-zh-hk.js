@@ -423,3 +423,11 @@ I18N.pattern('zh-HK', /^They May Have Closed\.$/i, () => '可能已經執咗。'
 I18N.pattern('zh-HK', /^Show (\d+) More$/i, m => `睇多 ${m[1]} 個`);
 I18N.pattern('zh-HK', /^(\d+) More to Go\.$/i, m => `仲有 ${m[1]} 個。`);
 I18N.pattern('zh-HK', /^Added (\d+) spots? from Google Maps!!(?: (\d+) (?:is|are) on your (?:other city maps|(.+) map)\.)?$/i, m => `由 Google Maps 加咗 ${m[1]} 個地方!!${m[2] ? `有 ${m[2]} 個喺你${m[3] ? ' ' + m[3] + ' ' : '其他城市'}嘅地圖度。` : ''}`);
+// Add Spots in Make A Guide (GuidePicker in src/view.js)
+I18N.add('zh-HK', {
+  '+ Add Spots': '+ 加地方', 'Add Spots': '加地方', 'Search Any Place by Name': '打個名搵地方', 'Clear Search': 'del走搜尋', 'Filters': '篩選', 'All': '全部', 'List': '列表', 'Map': '地圖',
+  'City': '城市', 'Every City': '所有城市', 'Neighborhoods': '地區', 'More Places': '其他地方', 'Looking for More Places…': '搵緊其他地方…', 'Show More': '睇多啲',
+  'No Saved Spots Yet': '暫時未save地方', 'Try fewer filters.': '試下揀少啲篩選。', 'Type a name to find any place.': '打個名就搵到任何地方。',
+  'It’s Already in This Guide.': '呢個攻略入面已經有佢。', 'Couldn’t Get Its Location. Try Again?': '搵唔到佢個位置。再試下？'
+});
+I18N.pattern('zh-HK', /^Show (\d+) Spots?$/i, m => `睇 ${m[1]} 個地方`);
