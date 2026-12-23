@@ -3,8 +3,8 @@
 Everything a new chat needs to keep working on **Spotted In**: what the app does, how it looks and sounds, where everything lives, how it's built, what's open right now, and how Claude makes changes to it directly.
 
 **Current state at a glance** (Dec 21, 2026, 10:35 PM ET)
-- **Code:** `main` includes everything through PR 68. It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v248`**. PRs 67 (this handoff) and 68 (Supabase key) changed no app code, so the build numbers are unchanged.
-- **iPhone:** **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). **1.2.0 with build 58 and the 50 guide purchases was resubmitted Dec 20 and is waiting for Apple's review** (release is automatic once approved). Build 59 (adds Import from Google Maps) has not been uploaded. If 1.2.0 goes live first, the next upload needs a higher version (1.2.1 or 1.3.0) as well as a new build number.
+- **Code:** `main` includes everything through PR 76. It holds **version 1.2.0, iPhone build 60, Android `versionCode 20`, `sw.js` cache `nyc-list-v248`**.
+- **iPhone:** **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). **1.2.0 with build 58 and the 50 guide purchases was resubmitted Dec 20 and is waiting for Apple's review** (release is automatic once approved). Kotis archived build 59 on Dec 22 (Import from Google Maps, swipe back, the Add Spots page, Share Your Guide). Build 60 adds the search on the Guides tab. If 1.2.0 goes live first, the next upload needs a higher version (1.2.1 or 1.3.0) as well as a new build number.
 - **Android:** GitHub Actions builds it; there is no Google Play app yet (§8b).
 - **Website and web app:** https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main` by Vercel.
 - **Server key fixed Dec 21:** `SUPABASE_SERVICE_ROLE_KEY` was replaced and tested; photo saves work and the server can read guide sales. A full guide purchase is still untested (§12).
@@ -581,7 +581,7 @@ Screenshots are the best!
 ```
 - Apps with posts from other people (reviews) need report/block (built) and terms of use that forbid abusive content (`terms.html`, agreed to at sign-up).
 
-- **Current build:** `main` is version **1.2.0**, build **59**. Build **58** is the one in App Review. Upload history: 45, 46, 47, 52, 53, 55, 56 and 58 were uploaded; build numbers can't be reused.
+- **Current build:** `main` is version **1.2.0**, build **60**. Build **58** is the one in App Review. Upload history: 45, 46, 47, 52, 53, 55, 56 and 58 were uploaded, and 59 was archived Dec 22; build numbers can't be reused.
 - **Guide purchases:** 50 consumables, `guide_100` … `guide_5000` ($0.99–$49.99), are in App Store Connect and RevenueCat and were submitted with 1.2.0.
 - **Every localization's description must keep the EULA and privacy links** (Apple rejected 1.2.0 for this on Dec 14). The text submitted with 1.2.0 is `store-listing/listing-1.2.0.md` in the handoff package; it is newer than `native/APP_STORE.md`.
 - **If you pull a version from review:** the 50 purchases drop out of the submission. Re-add them from In-App Purchases → Drafts → See All → Edit, about 7 at a time (bigger batches fail). To swap the build while a draft exists, first remove the version from Draft Submissions.
@@ -697,7 +697,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | **Turn on `PLUS_ENFORCE=1`** in Vercel Production and redeploy | Claude, once Kotis says 1.2.0 is live | Decided Dec 21. Starts blocking past 10 AI reads a month and 3 lists. |
 | **Change "15 AI reads" to 10** in the App Store description (English and Chinese) | Next time the listing can be edited | The corrected text is `store-listing/listing-1.2.0.md`. |
 | **Try Import from Google Maps with a real Takeout file** on spottedinapp.com/app | Kotis | Only tested with sample files. |
-| **Upload the next iPhone build** (59 or later) | Claude through the Mac, when Kotis says so | Carries Import from Google Maps and swipe back. |
+| **Upload the next iPhone build** (60 or later) | Kotis in Xcode, or Claude through the Mac when Kotis says so | 60 adds the search on the Guides tab and fixes blank cards in More Guides to Try. |
 
 **Also open**
 - **Full sentences still in Title Case** across much of the app (§3 rule). Offered to Kotis, not started.
