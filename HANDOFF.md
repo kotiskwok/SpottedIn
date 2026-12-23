@@ -3,7 +3,7 @@
 Everything a new chat needs to keep working on **Spotted In**: what the app does, how it looks and sounds, where everything lives, how it's built, what's open right now, and how Claude makes changes to it directly.
 
 **Current state at a glance** (Dec 21, 2026, 10:35 PM ET)
-- **Code:** `main` includes everything through PR 68. It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v244`**. PRs 67 (this handoff) and 68 (Supabase key) changed no app code, so the build numbers are unchanged.
+- **Code:** `main` includes everything through PR 68. It holds **version 1.2.0, iPhone build 59, Android `versionCode 20`, `sw.js` cache `nyc-list-v247`**. PRs 67 (this handoff) and 68 (Supabase key) changed no app code, so the build numbers are unchanged.
 - **iPhone:** **"Spotted in: Places To Go"** (https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049). **1.2.0 with build 58 and the 50 guide purchases was resubmitted Dec 20 and is waiting for Apple's review** (release is automatic once approved). Build 59 (adds Import from Google Maps) has not been uploaded. If 1.2.0 goes live first, the next upload needs a higher version (1.2.1 or 1.3.0) as well as a new build number.
 - **Android:** GitHub Actions builds it; there is no Google Play app yet (§8b).
 - **Website and web app:** https://spottedinapp.com and https://spottedinapp.com/app, deployed from `main` by Vercel.
@@ -114,6 +114,7 @@ Set these up once. With all of them, Claude can change the code, put it live, up
 | Creator Guides: design and logistics | https://claude.ai/artifact/3zSEAiMmFToPVzeiMr5Fa1 |
 | Creator Terms (draft) | https://claude.ai/artifact/WyWgcMYMyi8WBU2KFkHCoa |
 | Creator partnership packet (deck for influencers) | https://claude.ai/artifact/LCvyCwCWAjoTx5H6qakXWf |
+| Guide share posts and stories (stories: B with three stops; posts: A) | https://claude.ai/artifact/TDaVMKiNQoSipG6GjPG5Xk |
 | S logo launch animation options | https://claude.ai/artifact/RzUyBngegBKDKJ1gcVdFk6 |
 | Paid lists plan | https://claude.ai/artifact/1KS1g5RXLubChVTVKkZK7f |
 | Promo kit captions and posting calendar | https://claude.ai/artifact/HLLg4tS3X15ym2M38w8f69 |
@@ -157,6 +158,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 - **Tabs** are a small glass capsule at the top: **Map · Explore · Plans · Friends** (`TabBar` in `view.js`). **Plans** has a **Today / Lists / Guides** switch under it, which fades while you scroll down. A badge on Plans counts spots in today's plan; on Friends, friend requests.
 - Your photo sits top right on every tab and opens **Your Profile**. On the Map tab a round blue **+** (Add a Spot; orange in dark mode) sits bottom right. The old "Search or Paste a Link" bar at the bottom is gone.
 - While a spot, directions, a list or Friends is open, the tabs and island hide.
+- **Swipe back (phones):** swipe right from the left edge to go back one step: close the open sheet, spot, list, guide or profile, or return to the tab you were on before. A blue arrow follows your finger; letting go past 64 px goes back, pulling back cancels. Nothing happens when there's nowhere to go back to, or when it would lose a started guide or story photo. The rules are in `backStep()` in `src/back.js` (add a line there for any new page or sheet).
 
 ### Map tab
 - **Apple Maps** base map (MapKit JS), dark scheme in dark mode. If it's unavailable, the app draws its own map in Apple Maps colours.
@@ -255,8 +257,8 @@ From the iPhone Claude app you can still change the code and the website; only t
 
 ### Friends
 - **Friends' spots open** from the activity feed, circles or your own spot's Friends line: the same card as your own spots with a grey address pin, Reviews, **Save** and **Get There** (`frOpenSpot`, `FriendSpotSheet`). There is no Unsave button on it; Kotis had it removed. Saved on the Activity page still toggles off.
-- The **Friends** tab (or a swipe in from the left edge) opens a white panel on the grid with **Your Friends**, friends' faces, underline tabs **Activity** / **Circles** / **Friends · N**, then **What My Friends See** and **Your Account**. A badge counts friend requests.
-- **Swipe:** on a phone, swipe right from the left edge of the screen to open the drawer (`edgeSwipe` in `logic.js`, first 24 px, signed in, no sheet open) and swipe it left to close (`dragLeft` in `view.js`).
+- The **Friends** tab opens a white panel on the grid with **Your Friends**, friends' faces, underline tabs **Activity** / **Circles** / **Friends · N**, then **What My Friends See** and **Your Account**. A badge counts friend requests.
+- **Swipe:** a swipe in from the left edge used to open Friends; it now goes back (see Layout).
 - **Activity:** "Sonia added Lucali · 2h" (only for friends who share everything) and "Mei went to Thai Diner" (when they mark Been There), last 45 days, grouped Today / This Week / Earlier, each with **+ Save To My Map**. Visits carry the friend's verdict as a sticker, with **Me Too**.
 - **Verdicts:** after Been There you can say **Loved It**, **It Was Fine** or **Skip It** (`VERDICT` in `view.js`). The verdict rides on the spot (`place.verdict`) and reaches friends through the friend snapshot like Been There does (no table of its own). Verdicts are friends-only. They show as **Friends Say** on place cards.
 - **Circles:** small friend groups ("Brunch Girlies", "Work Lunch") with their own letter and colour, like a subway line. A circle page shows who's in it, **Pick A Spot For Us**, and what its people did lately. Up to 20 members, all the owner's friends. Code in `src/friends.js`; data in `nyc_circles` (`supabase/circles.sql`, needs `friends.sql` first; if the table is missing the app shows a setup note).
@@ -267,6 +269,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 - Code: `src/friends.js` (`friendVals()`), views `FriendsDrawer`, `FriendProfile`, `FriendAddSheet`, `FriendSeeSheet` in `view.js`. Data: `supabase/friends.sql` (`nyc_friend_profiles` with a snapshot the app rewrites 4 s after your spots or lists change, `nyc_friends`, `nyc_friend_requests`, RPCs `nyc_friend_me/add/accept/remove`, `nyc_friends_state`, `nyc_friend_preview`). A spot's added time comes from its id (`p<timestamp>`); Been There time is `place.vat`. Friend Score also counts friends' reviews.
 - **Friends page (Friends A, Dec 2026):** on the phone the Friends tab opens a full page (`FriendsPage` in `view.js`): story rings, Activity · Friends · Circles, activity cards with a heart (likes, `nyc_likes`) and Save. The docked computer panel is still `FriendsDrawer`. **Went with:** on Been There, "Who Came With You?" stores `place.with = [{id, n}]`; it goes in the friend snapshot and the feed says "went with".
 - **Stories** (`src/stories.js`, `supabase/stories.sql`, views `StoryComposer` / `StoryViewer`): a photo (Add opens the in-app camera, `StoryCamera` / `storyCamOpen`: live camera via getUserMedia, shutter, flip, camera roll button bottom left; if the camera can't start it offers the phone's own camera) tagged to one of your spots, seen by friends for 24 hours. The editor works on the photo like Instagram: filters, words (drag; pinch with two fingers to resize and twist to rotate; scroll to resize on a computer), drawing, and a spot sticker: a centered "— SPOTTED IN —" name tag with the spot's name and area in spaced capitals (drag, pinch, twist; tap it to cycle its looks, `STICKER_LOOKS`, liquid glass first). The sticker uses `SR()`/`RAW()` instead of `S()` so the app's Title Case and tracking rules don't change it. The photo fills the screen: the picture is 1080 wide and as tall as the phone's shape (`storyAR()`, 9:16 to 9:21.6). `storyRender()` draws the same thing into that JPEG, so keep it in step with `StoryComposer`. The photo is `avatars/<user id>/story-<id>.jpg`. Report (`nyc_story_reports`, hidden for you; at 3 reports hidden for everyone) and Block (`nyc_blocks`, shared with reviews) are in the "..." menu. Seen stories are kept on the device (`nycList.storySeen`). Your ended stories and their photos are deleted the next time you open Friends. Needs `supabase/stories.sql` run once. The story editor (`StoryComposer`, `storyRender()` in `stories.js`) works on a 9:16 frame: Aa words (drag, tap to edit, colors, background, S/M/L), drawing, 7 filters (canvas `filter`, or `storyPixels()` where the canvas can't), and a draggable spot sticker, all baked into one 1080×1920 JPEG.
+- **Share Your Guide** (`src/guide-share.js`, `GuideShare` in `view.js`; canvas https://claude.ai/artifact/TDaVMKiNQoSipG6GjPG5Xk): opens from Share on a guide and from "Your Guide Is Live!". **Story** (1080×1920) is the full cover with the title, price and the first three stops as a train line; **Post** (1080×1350) is the cover on top with up to five stops. A paid guide's pictures never name a spot after the free three, even when its creator shares it. Share copies the guide link first, for a Link sticker or a bio. **Save Picture** downloads on the web and saves to Photos in the iPhone app (`savePicture` in `AppGroupPlugin.swift`, needs a new build). Android can only share the link for now.
 - **Badge posts** (`src/stories.js`, `BadgeEarned` in `view.js`): the first time you earn a badge a "New Badge!" card pops up with Share (a 1080×1920 story-size picture with the big sticker, sent with the browser's file share where it works, otherwise the text and link). When each badge was earned is kept per account on the device (`nycList.badgeAt.<user id>`) and shared in the friend snapshot as `badges: [{k, t}]`, so friends' feeds say "earned a badge". Tap an earned badge on Your Profile to share it again.
 
 ### Saved sign-in (iPhone)
@@ -547,7 +550,7 @@ Invite friends with a link, and everyone can add spots, vote I'm In or Skip It, 
 You'll see when a friend is looking at the list, and changes show up for everyone within a second.
 
 FRIENDS
-Tap the Friends tab, or swipe in from the left edge.
+Tap the Friends tab.
 Pick a username, then add friends by username or with your friend link.
 See what friends saved and where they went, and save their spots to your map.
 After you visit a spot, say Loved It, It Was Fine or Skip It, and see what friends thought on every place card.
@@ -602,7 +605,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 - **Package** `com.kotiskwok.nyclist`, name Spotted In, the same icon and blue launch screen, portrait, Android 7+ (API 24), targets API 36.
 - **Share → Spotted In:** a `SEND text/plain` intent filter on `MainActivity`; `AppGroupPlugin.java` (the Android twin of `AppGroupPlugin.swift`, same methods) keeps the link until the app takes it with `takeLinks`, and Add A Spot opens with it. No share extension or ticket card on Android; the app opens.
 - **Saved sign-in:** `AppGroup.keep/recall/forget` use the app's private storage.
-- **Back button:** `backPressed()` in `logic.js` closes the top sheet, then goes back to the map, then leaves the app (`src/native.js`).
+- **Back button:** `backPressed()` in `src/back.js` goes back one step (the same list as the iPhone swipe), then to the map, then leaves the app (`src/native.js`).
 - **Plus:** Google Play Billing through RevenueCat, public key `revenueCatAndroid` in `config.js`. Same entitlement **plus** and the same app user id, so one purchase counts on the website too. Wording ("Google Play", "Google account") comes from `NYCPlus.store`.
 - **List notifications:** Firebase Cloud Messaging (`api/_fcm.js`, called from `account.js` next to APNs). Needs `native/android/app/google-services.json` in the build and `FCM_SERVICE_ACCOUNT` in Vercel. Tokens are saved with platform `android`. Without Firebase the app never asks for a token (`AppGroup.pushReady`).
 - **Builds:** `npm run sync:android` + Android Studio, or GitHub **Actions → Build Android app** for a signed `.aab` (secrets listed in `native/ANDROID.md`). Bump `versionCode` in `native/android/app/build.gradle` for each upload (the Action uses its run number).
@@ -637,9 +640,12 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `map.html` | The public profile map page (`/m/<slug>`) |
 | `native/` | iPhone app (Xcode project, Share extension, `APP_STORE.md`, `screenshots/`, `README.md`) and Android app (`native/android/`, `ANDROID.md`, `PLAY_STORE.md`, `play-store/`) |
 | `src/guides.js`, `api/_guides.js` | Creator Guides: browsing, picks, making and buying guides, payouts |
+| `src/guide-share.js` | Share Your Guide: draws the story and post pictures, then shares, saves or copies the link |
 | `src/stories.js` | Stories, likes, badges and their share pictures |
 | `src/import.js` | Import from Google Maps (Takeout file) |
+| `src/back.js` | Going back: the left-edge swipe and Android's back button |
 | `src/sell.js`, `api/_pay.js`, `list.html` | Paid lists on the web (Stripe) |
+| `approvals.html` | Creator approvals (`/approvals`), only for accounts in `GUIDES_ADMIN`. English, Cantonese, light and dark in one file |
 | `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
 | `sbKey()`, `sbHeaders()` in `api/_shared.js` | The one way server code reads the Supabase key; use these instead of the variable itself |
 | `api/_match.js`, `api/_siteimg.js` | Checks that a Google result is really the place; the website-photo picker |
@@ -691,13 +697,13 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | **Turn on `PLUS_ENFORCE=1`** in Vercel Production and redeploy | Claude, once Kotis says 1.2.0 is live | Decided Dec 21. Starts blocking past 10 AI reads a month and 3 lists. |
 | **Change "15 AI reads" to 10** in the App Store description (English and Chinese) | Next time the listing can be edited | The corrected text is `store-listing/listing-1.2.0.md`. |
 | **Try Import from Google Maps with a real Takeout file** on spottedinapp.com/app | Kotis | Only tested with sample files. |
-| **Upload the next iPhone build** (59 or later) | Claude through the Mac, when Kotis says so | Carries Import from Google Maps. |
+| **Upload the next iPhone build** (59 or later) | Claude through the Mac, when Kotis says so | Carries Import from Google Maps and swipe back. |
 
 **Also open**
 - **Full sentences still in Title Case** across much of the app (§3 rule). Offered to Kotis, not started.
 - **Marketing images on the Mac:** 79 re-rendered store and marketing images, `marketing/frames.html` and `scripts/marketing/render.js` are committed only on the Mac, on branch `claude/marketing-screenshots-dec20`, with a copy packed as `marketing-screenshots-dec20.bundle` in Documents › Spotted In App. They need pushing to GitHub. "Promo Kit", "Play Store images", "Plus review screenshots" and `native/screenshots/new` are also only on the Mac. Until then the store images in the repo are older than the ones on the App Store.
 - **Guides on the web** (buying by link-out) planned for mid February 2027. **Paid lists on the web** still need `STRIPE_WEBHOOK_SECRET` and `paid-lists.sql`, and haven't been tested against real Stripe.
-- **Approving creators** is a SQL line (see Creator Guides below). Creators get 75% of net, paid monthly on the 15th, $10 minimum.
+- **Approving creators** happens at spottedinapp.com/approvals (see Creator Guides below). Creators get 75% of net, paid monthly on the 15th, $10 minimum.
 - **At least one new city a month** (Kotis's plan). Say "13 maps and counting" in marketing.
 - **Google Play:** developer account, Firebase, the closed test (§8b).
 - **Tokyo and Taipei** have no bus layers yet.
@@ -731,8 +737,9 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 
 ### Creator Guides (free, Dec 2026)
 - `src/guides.js` + `supabase/guides.sql` (run once in the SQL Editor). Plans → Guides tab, Your Profile → Creator Guides.
-- Creators ask from the Guides tab; approve with `update public.nyc_creators set approved = true where handle = '<handle>';`.
+- Creators ask from the Guides tab. Approve them at **spottedinapp.com/approvals** (`approvals.html`): sign in with an account in `GUIDES_ADMIN`. It lists who is waiting and who is approved; tap a creator for the full profile (a panel on the right on a computer, a swipe-down sheet on a phone). Undo takes an approval back (their guides are hidden until they're approved again). It uses `admin-creators` and `admin-approve` in `api/_guides.js`. Creators aren't told when they're approved. The SQL line still works: `update public.nyc_creators set approved = true where handle = '<handle>';`.
 - Guides can be free or paid (`GUIDES_PAID=1`). Creators get 75% of net, paid monthly on the 15th for sales two months before (after Apple pays), $10 minimum. Approved creators in the apps can also tap **Sell This List** to make a guide from a list.
+- **Add Spots** (Make A Guide → Spots; `gPick…` in src/guides.js, `GuidePicker` in view.js): a full page like Explore's results, with a name search, category chips, filters (city, category, Been Here, neighborhood) and List or Map. Typing 3 letters also looks up places the creator hasn't saved (`/api/places` autocomplete, then `pin`, the cheapest lookup, once per place; Photon when Google is off). Those go in the guide only, not on the creator's map.
 - Share links are `SITE()/?guide=<id>`. 3 reports hide a guide until reviewed.
 - Recommendations (Dec 18): Plans → Guides opens with "Picked for You" (`guideRecs()` in src/guides.js: the open city, cities of your spots, spots you already saved, creators you follow, saves, new). Also: "In a Creator Guide" on the spot sheet, a dot on Plans/Guides for guides published since you last looked, "Want More Spots?" at the end of Explore and Browse Guides on an empty map. Not Interested (guide ⋯ menu) hides one on that device. Saves come from `nyc_guide_save_counts()` (end of guides.sql; falls back to one count per guide).
 

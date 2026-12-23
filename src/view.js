@@ -2328,6 +2328,54 @@ function CreatorPage(v) {
   </section>`;
 }
 
+// Add Spots, from Make A Guide's Spots step: like Explore's results, with a search, filters, and List or Map.
+const gpAdd = (r, px) => html`<span aria-hidden="true" style=${S(`width:${px}px;height:${px}px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${r.on ? '#1B3DB8' : FD('rgba(27,61,184,.1)', 'rgba(143,166,255,.16)')};color:${r.on ? '#FFFFFF' : FD('#1B3DB8', '#8FA6FF')};opacity:${r.wait ? .4 : 1}`)}>${Ico(r.on ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v14M5 12h14', Math.round(px * .5), 'currentColor', 2.6)}</span>`;
+const gpThumb = (r, px) => html`<span style=${S(`position:relative;width:${px}px;height:${px}px;flex:none;border-radius:14px;overflow:hidden;background:${r.col};color:${r.fg};display:flex;align-items:center;justify-content:center`)}>${CatIcon(r.emoji, Math.round(px * .42), r.fg)}${Photo(r.photo)}</span>`;
+const gpRow = (r, go) => html`<button key=${r.key} onClick=${go || r.toggle} disabled=${r.wait} aria-pressed=${go ? null : r.on} aria-label=${(go ? 'Show ' : r.on ? 'Remove ' : 'Add ') + r.name} style=${S(`flex:none;width:100%;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 9px;border-radius:20px;border:1.5px solid ${r.on ? '#1B3DB8' : 'rgba(16,24,63,.08)'};background:#FFFFFF;text-align:left;font-family:inherit;color:#10183F;cursor:pointer`)}>
+  ${gpThumb(r, 54)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${RAW(r.name)}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${r.sub}</span></span>${gpAdd(r, 34)}</button>`;
+const gpChip = c => html`<button key=${c.key} onClick=${c.go} aria-pressed=${!!c.on} style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid ${c.on ? 'transparent' : 'rgba(16,24,63,.12)'};background:${c.on ? '#10183F' : 'rgba(255,255,255,.7)'};color:${c.on ? '#FFFFFF' : '#10183F'}`)}>${c.col ? html`<span style=${S(`width:9px;height:9px;flex:none;border-radius:50%;background:${c.col}`)}></span>` : ''}${c.label}${c.n != null && html`<span style=${S('font-size:11.5px;font-weight:600;opacity:.65')}>${c.n}</span>`}</button>`;
+const gpLabel = (t, n) => html`<span style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 0;font-size:13px;font-weight:700;color:#4A5275')}><span>${t}</span>${n != null && html`<span style=${S('font-weight:600')}>${n}</span>`}</span>`;
+const gpSearch = (k, extra) => html`<label style=${S(`height:46px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(16,24,63,.1);display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;box-sizing:border-box;${extra || ''}`)}>${Ico('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4', 18, '#4A5275', 2.4)}
+    <input value=${k.q} onInput=${k.onQ} placeholder="Search Any Place by Name" aria-label="Search Any Place by Name" enterkeyhint="search" autocomplete="off" style=${S('flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:500;color:#10183F;outline:none')}/>
+    ${k.q && html`<button onClick=${k.clearQ} aria-label="Clear Search" style=${S('width:32px;height:32px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0')}>${Ico(X_D, 14, 'currentColor', 2.6)}</button>`}</label>`;
+const gpChips = k => html`<div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -12px;padding:0 12px')}>
+    <button onClick=${k.openFilt} aria-label="Filters" style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:7px;cursor:pointer`)}>${Ico('M4 7h16M7 12h10M10 17h4', 15, 'currentColor', 2.4)}${k.filtN ? k.filtN : 'Filters'}</button>
+    ${gpChip({ key: 'all', label: 'All', n: k.allN, on: k.allCats, go: k.clearCats })}${k.cats.map(gpChip)}</div>`;
+const gpNews = (k, go) => html`${k.news.length > 0 && html`${gpLabel('More Places')}${k.news.map(r => gpRow(r, go && !r.on ? r.show : null))}`}
+    ${k.finding && !k.news.length && html`<span role="status" style=${S('text-align:center;font-size:13px;font-weight:600;color:#4A5275;padding:10px 0')}>Looking for More Places…</span>`}`;
+const gpDone = (e, k) => html`<button onClick=${k.back} style=${S('width:100%;height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;box-shadow:0 10px 24px rgba(27,61,184,.32);cursor:pointer')}>${k.n ? k.n + (k.n === 1 ? ' Spot' : ' Spots') + ' · Done' : 'Done'}</button>`;
+const gpFilters = k => gdSheet(k.closeFilt, 'Filters', html`<div style=${S('display:flex;align-items:center;justify-content:space-between')}><span style=${S('font-size:20px;font-weight:700;letter-spacing:-.02em')}>Filter Your Spots</span>${k.filtN > 0 && html`<button onClick=${k.clearAll} style=${S('border:0;background:none;padding:6px 0;font-family:inherit;font-size:14px;font-weight:650;color:#1B3DB8;cursor:pointer')}>Clear All</button>`}</div>
+    ${[['City', k.cities], ['Category', k.cats], ['Been Here', [{ key: 'been', label: 'Only Places I’ve Been', on: k.been, go: k.setBeen }]], ['Neighborhoods', k.areas]].map(([t, l]) => l.length > 0 && html`<div key=${t} style=${S('display:flex;flex-direction:column;gap:7px')}>${gpLabel(t)}<div style=${S('display:flex;flex-wrap:wrap;gap:6px')}>${l.map(gpChip)}</div></div>`)}
+    <button onClick=${k.closeFilt} style=${S('position:sticky;bottom:0;flex:none;height:48px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;margin-top:4px')}>${k.total ? 'Show ' + k.total + (k.total === 1 ? ' Spot' : ' Spots') : 'No Matches Yet'}</button>`);
+function GuidePicker(e) {
+  const k = e.pk, seg = (label, on, go) => html`<button onClick=${go} aria-pressed=${on} style=${S(`height:34px;border:0;border-radius:999px;background:${on ? '#10183F' : 'transparent'};color:${on ? '#FFC425' : '#10183F'};font-family:inherit;font-weight:700;font-size:14px;cursor:pointer`)}>${label}</button>`;
+  const none = !k.rows.length && !k.news.length && !k.finding;
+  return html`
+  <div role="dialog" aria-label="Add Spots" style=${S(`position:absolute;inset:0;z-index:20;background:#F7F7F8;${GRID};color:#10183F;display:flex;flex-direction:column`)}>
+    <div ref=${k.mapRef} style=${S(`position:absolute;inset:0;z-index:0;isolation:isolate;visibility:${k.map ? 'visible' : 'hidden'}`)}></div>
+    <div style=${S(`position:relative;z-index:2;flex:none;padding:${T(52)} 16px 0`)}>
+      <div class="lg" style=${S(`max-width:560px;margin:0 auto;box-sizing:border-box;${GL};border-radius:28px;padding:12px;display:flex;flex-direction:column;gap:10px`)}>
+        <div style=${S('display:flex;align-items:center;gap:10px')}>
+          <button onClick=${k.back} aria-label="Back" style=${S('width:38px;height:38px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer')}>${Ico('M15 6l-6 6 6 6', 18, 'currentColor', 2.4)}</button>
+          <span style=${S('flex:1;min-width:0;font-size:20px;font-weight:700;letter-spacing:-.02em')}>Add Spots</span>
+          <div style=${S('width:138px;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:rgba(16,24,63,.07);border-radius:999px')}>${seg('List', !k.map, () => k.setMap(false))}${seg('Map', k.map, () => k.setMap(true))}</div></div>
+        ${gpSearch(k)}${k.any && gpChips(k)}</div>
+      ${k.map && (k.news.length > 0 || k.finding) && !k.sel && html`<div class="lg noscroll" style=${S(`max-width:560px;margin:8px auto 0;box-sizing:border-box;max-height:232px;overflow-y:auto;${GL};border-radius:26px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px`)}>${gpNews(k, true)}</div>`}
+    </div>
+    ${!k.map && html`<div class="noscroll" style=${S('position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}><div style=${S(`max-width:560px;margin:0 auto;padding:8px 16px ${B(92)};display:flex;flex-direction:column;gap:8px`)}>
+      ${k.rows.length > 0 && html`${gpLabel('Your Spots', k.total)}${k.rows.map(r => gpRow(r))}`}
+      ${k.more && html`<button onClick=${k.more} style=${S('align-self:center;height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;font-family:inherit;font-size:14px;font-weight:650;color:#10183F;cursor:pointer')}>Show More</button>`}
+      ${gpNews(k)}
+      ${none && html`<div style=${S('text-align:center;padding:40px 20px;display:flex;flex-direction:column;gap:8px')}><span style=${S('font-size:20px;font-weight:700')}>${k.any || k.q ? 'No Matches Yet' : 'No Saved Spots Yet'}</span><span style=${S('font-size:14px;font-weight:500;color:#4A5275;line-height:1.45')}>${k.filtN ? 'Try fewer filters.' : 'Type a name to find any place.'}</span></div>`}
+    </div></div>`}
+    <div style=${S(`position:absolute;left:16px;right:16px;bottom:${B(16)};max-width:528px;margin:0 auto;z-index:3;display:flex;flex-direction:column;gap:10px`)}>
+      ${k.sel && html`<div class="lg" style=${S(`${GL};border-radius:26px;padding:10px;display:flex;align-items:center;gap:12px`)}>${gpThumb(k.sel, 64)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:16.5px;font-weight:700;line-height:1.2')}>${RAW(k.sel.name)}</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275')}>${k.sel.sub}</span></span>
+        <button onClick=${k.sel.toggle} style=${S(`flex:none;height:42px;padding:0 18px;border-radius:999px;border:0;background:${k.sel.on ? 'rgba(16,24,63,.08)' : '#FFC425'};color:#10183F;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer`)}>${k.sel.on ? 'Remove' : 'Add'}</button></div>`}
+      ${gpDone(e, k)}</div>
+    ${k.filt && gpFilters(k)}
+  </div>`;
+}
+
 // Make A Guide (Guide B): cover, title, a line about it, spots from your map with a tip each, days, price.
 // Make A Guide (G2): three steps (Cover, Spots, Price with the G1 price card), then "Your guide is live!".
 function GuideEditor(v) {
@@ -2347,7 +2395,7 @@ function GuideEditor(v) {
       <label style=${S(`border-radius:22px;padding:12px 14px;${GLC};display:flex;flex-direction:column;gap:4px`)}><span style=${S('font-size:12px;font-weight:700;color:#4A5275')}>About It</span><textarea value=${e.intro} onInput=${e.onIntro} rows="3" placeholder="My Go-To Route, What to Order at Each Stop, and When to Go." style=${S(field + ';font-size:14px;font-weight:500;line-height:1.45;resize:none;color:#2E3657')}></textarea><span style=${S('align-self:flex-end;font-size:11.5px;font-weight:600;color:#8A90AA')}>${e.intro.length} / 400</span></label>`
     : step === 1 ? html`
       ${h1('Pick Your Spots', html`Tips Are Optional.<br/>You Can Add or Change Them Anytime.`)}
-      <div style=${S('display:flex;gap:8px')}><button onClick=${e.openPick} style=${S('flex:1;height:42px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>+ From My Map</button>
+      <div style=${S('display:flex;gap:8px')}><button onClick=${e.openPick} style=${S('flex:1;height:42px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer')}>+ Add Spots</button>
         <button onClick=${() => e.setDays(e.days > 1 ? 1 : 2)} aria-pressed=${e.days > 1} style=${S(`display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:999px;${GLC};font-family:inherit;font-size:13px;font-weight:700;color:#10183F;cursor:pointer`)}>Split into Days${sw(e.days > 1)}</button></div>
       ${e.days > 1 && html`<div style=${S(`display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:18px;${GLC}`)}><span style=${S('flex:1;font-size:13.5px;font-weight:600')}>Days</span>${small('Fewer Days', e.days > 2 ? () => e.setDays(e.days - 1) : null, 'M6 12h12')}<b style=${S('min-width:24px;text-align:center')}>${e.days}</b>${small('More Days', e.days < 14 ? () => e.setDays(e.days + 1) : null, 'M12 6v12M6 12h12')}</div>`}
       ${e.spots.map(p => html`<div key=${p.key} style=${S(`padding:9px 10px;border-radius:18px;${GLC};`)}>
@@ -2388,10 +2436,7 @@ function GuideEditor(v) {
     <div style=${S(`position:absolute;left:16px;right:16px;bottom:${B(16)};max-width:528px;margin:0 auto;display:flex;gap:10px;z-index:3`)}>
       ${step > 0 && html`<button onClick=${e.back} style=${S(`height:52px;padding:0 24px;border-radius:999px;${GLC};font-family:inherit;font-size:16px;font-weight:700;color:#10183F;cursor:pointer`)}>Back</button>`}
       <button onClick=${step < 2 ? e.next : e.publish} disabled=${e.busy} style=${S(`flex:1;height:52px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:700;box-shadow:0 10px 24px rgba(27,61,184,.32);cursor:pointer;opacity:${e.busy ? .6 : 1}`)}>${label}</button></div>
-    ${e.pick && gdSheet(e.closePick, 'Add Spots', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Add from Your Map</div>
-      <input value=${e.q} onInput=${e.onQ} placeholder="Search Your Spots" style=${S('height:44px;border-radius:14px;border:1.5px solid rgba(16,24,63,.14);background:#FFFFFF;padding:0 12px;font-family:inherit;font-size:15px;font-weight:600;color:#10183F;box-sizing:border-box;width:100%')}/>
-      ${e.picks.length ? e.picks.map(p => gdRow(p.key, gdThumb(p.photo), p.name, p.sub, p.add)) : html`<span style=${S('font-size:13px;color:#5A6285;text-align:center;padding:12px 0')}>No More Spots to Add.</span>`}
-      ${gdBtn('Done', e.closePick)}`)}
+    ${e.pk && GuidePicker(e)}
   </section>`;
 }
 
@@ -2460,6 +2505,32 @@ function GuideDone(v) {
       </div></div>
     <canvas ref=${gdConfetti} aria-hidden="true" style=${S('position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2')}></canvas>
   </section>`;
+}
+
+// Share Your Guide (src/guide-share.js): the story or post picture, then share it, save it or copy the guide's link.
+function GuideShare(v) {
+  const o = v.guideShr, wide = 'box-sizing:border-box;width:100%;height:52px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px';
+  const story = o.kind === 'story', off = o.src ? '' : ';opacity:.5';
+  const seg = (k, l) => html`<button key=${k} role="tab" aria-selected=${o.kind === k} onClick=${() => o.setKind(k)} style=${S(`flex:1;height:44px;border:0;border-radius:999px;background:${o.kind === k ? '#FFFFFF' : 'transparent'};color:${o.kind === k ? '#10183F' : '#4A5275'};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer`)}>${l}</button>`;
+  const second = (d, l, go, dis) => html`<button onClick=${go} disabled=${!!dis} style=${S(wide + ';flex:1;min-width:0;border:1px solid rgba(16,24,63,.14);background:#FFFFFF;color:#10183F' + (dis ? off : ''))}>${Ico(d, 18, 'currentColor', 2.2)}${l}</button>`;
+  const DOWN = 'M12 4v11M7 11l5 5 5-5M5 20h14', LINK = 'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1';
+  return html`<div style=${S('position:absolute;inset:0;z-index:1040;--tt:0px')}>
+    <div onClick=${o.close} style=${S('position:absolute;inset:0;background:rgba(16,24,63,.45)')}></div>
+    <div ref=${dragDown(o.close)} role="dialog" aria-label=${o.mine ? 'Share Your Guide' : 'Share This Guide'} style=${S(`position:absolute;left:0;right:0;bottom:0;top:${T(52)};box-sizing:border-box;border-radius:30px 30px 0 0;background-color:#F7F7F8;${GRID};padding:10px 20px ${B(20)};display:flex;flex-direction:column;align-items:center;gap:14px;color:#10183F`)}>
+      <span aria-hidden="true" style=${S('flex:none;width:38px;height:5px;border-radius:3px;background:#C9CDDB')}></span>
+      <button onClick=${o.close} aria-label="Close" style=${S('position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:0;padding:0;background:#FFFFFF;color:#10183F;display:flex;align-items:center;justify-content:center;cursor:pointer')}>${Ico(X_D, 18, 'currentColor', 2.3)}</button>
+      <h2 style=${S('flex:none;margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em')}>${o.mine ? 'Share Your Guide' : 'Share This Guide'}</h2>
+      <div role="tablist" style=${S('flex:none;display:flex;width:220px;padding:3px;border-radius:999px;background:#E6E8F0')}>${seg('story', 'Story')}${seg('post', 'Post')}</div>
+      <div style=${S('flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center')}>
+        ${o.src ? html`<img key=${o.kind} src=${o.src} alt=${story ? 'Story Picture' : 'Post Picture'} style=${S(`display:block;max-width:100%;max-height:min(100%,${story ? 420 : 390}px);border-radius:22px;box-shadow:0 12px 30px rgba(16,24,63,.25)`)}/>`
+        : o.fail ? html`<div style=${S('display:flex;flex-direction:column;align-items:center;gap:12px;font-size:14px;font-weight:600;color:#4A5275;text-align:center')}><span>Couldn’t Make the Picture.<br/>Check Your Connection?</span>${gdBtn('Try Again', o.retry, 'line')}</div>`
+        : html`<span role="status" style=${S('font-size:14px;font-weight:600;color:#4A5275')}>Making Your Picture…</span>`}</div>
+      <span style=${S('flex:none;font-size:13.5px;line-height:1.45;font-weight:500;color:#4A5275;text-align:center')}>${o.can ? html`Your guide link is copied when you share.<br/>` : html`Copy your guide link too.<br/>`}${story ? 'Paste it into a Link sticker on your story.' : 'Add it to your bio so people can open it.'}</span>
+      ${o.can || o.linkOnly ? html`<button onClick=${o.share} disabled=${o.can && !o.src} style=${S('flex:none;' + wide + ';border:0;background:#1B3DB8;color:#FFFFFF' + (o.can ? off : ''))}>${o.linkOnly ? 'Share Link' : story ? 'Share Story' : 'Share Post'}</button>
+        <div style=${S('flex:none;width:100%;display:flex;gap:10px')}>${o.canSave && second(DOWN, 'Save Picture', o.save, !o.src)}${second(LINK, 'Copy Link', o.copy)}</div>`
+      : html`<button onClick=${o.save} disabled=${!o.src} style=${S('flex:none;' + wide + ';border:0;background:#1B3DB8;color:#FFFFFF' + off)}>${Ico(DOWN, 18, 'currentColor', 2.2)}Save Picture</button>
+        <div style=${S('flex:none;width:100%;display:flex')}>${second(LINK, 'Copy Link', o.copy)}</div>`}
+    </div></div>`;
 }
 
 // Asking to become a creator.
@@ -3635,7 +3706,7 @@ function DeskApp(v) {
       ${v.myProf && MyProfile(v)}
       ${(v.frOpen || v.frDock) && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
       ${(v.frOpen || v.frDock) && v.frSee && FriendSeeSheet(v)}
-      ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+      ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.guideShr && GuideShare(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
       ${v.frNeedUser && UsernameGate(v)}
       ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
       ${v.tripShare && TripShareSheet(v)}${v.sell && SellSheet(v)}${v.boughtSheet && BoughtSheet(v)}
@@ -3685,7 +3756,7 @@ function App(v) {
         ${v.myProf && MyProfile(v)}
         ${v.frOpen && v.frAdd && FriendAddSheet(v)}${v.frCircle && CircleSheet(v)}${v.frCircDraft && CircleDraftSheet(v)}
         ${v.frOpen && v.frSee && FriendSeeSheet(v)}
-        ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
+        ${v.guideEd && GuideEditor(v)}${v.guideDone && GuideDone(v)}${v.guideShr && GuideShare(v)}${v.creatorOpen && CreatorPage(v)}${v.guideOpen && GuidePage(v)}${v.guideApply && GuideApply(v)}${v.storyCam && StoryCamera(v)}${v.storyNew && StoryComposer(v)}${v.storyView && StoryViewer(v)}${v.badgeNew && BadgeEarned(v)}
         ${v.frNeedUser && UsernameGate(v)}
         ${v.acctOpen && AccountSheet(v)}${v.plusSheet && PlusSheet(v)}
         ${v.tripShare && TripShareSheet(v)}${v.sell && SellSheet(v)}${v.boughtSheet && BoughtSheet(v)}

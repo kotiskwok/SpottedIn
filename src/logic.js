@@ -383,7 +383,7 @@ class Component extends DCLogic {
       tab:(this.props?.startTab==='Explore')?'explore':(this.props?.startTab==='Plan')?'plan':'map',mapCats:[],selId:null,confirmDel:false,desk:isDesk(),deskWide:isDeskWide(),
       exCats:[],exAreas:[],exPrices:[],exQuery:'',exFilters:false,deck:{key:'',pos:0},deckSeed:1,feedMenu:'',deckDx:0,deckFly:'',passId:(()=>{try{return localStorage.getItem('nycList.pass')||'';}catch(e){return '';}})(),planSheet:'half',planStartOpen:false,planEdit:false,exStage:'pick',exView:'list',hideVisited:false,openNow:false,hoursBusy:false,vibe:null,vibeBusy:false,vibeMsg:'',orderBusy:null,nudge:null,nudgesOn:nudgesOn(),evOnly:false,friendRev:null,frOpen:false,frState:{},frData:{},frMe:null,frSetup:'',frTab:'feed',frProfile:null,frProfTab:'lists',frSpotBack:false,frHours:{},frListOpen:null,frAddOpen:false,frSeeOpen:false,frConfirm:null,frAt:0,frQ:'',frRes:null,frSearching:false,frUDraft:null,frUMsg:'',frUBusy:false,frUEdit:false,pubMap:null,pubState:'',bookBusy:null,stopNoteDraft:null,reviews:{},reviewSheet:null,reviewMenu:null,listsTab:null,themeV:0,tourOpen:false,tourStep:0,tourFirst:false,addOpen:false,placing:false,placingReturn:null,form:blank(),saving:false,toast:null,coach:null,emptyHide:false,emptyReady:false,
       showSubway:LAYERS.sub2===true,showBus:!!LAYERS.bus,showBike:!!LAYERS.bike,showTram:!!LAYERS.tram,showFerry:!!LAYERS.ferry,layersOpen:false,busState:'',bikeState:'',tramState:'',ferryState:'',avatarBusy:false,avatarMsg:'',avatarV:0,spotPhotoBusy:false,gphoto:false,obNeed:false,obStep:0,obName:'',obAddr:'',obRes:[],obBusy:false,obMsg:'',obHome:null,showPass:false,here:null,locating:false,hereFailed:false,routeFor:null,routeMode:'home',routeSpot:null,routeOther:null,routeOtherQ:'',routeOtherRes:[],routeOtherBusy:false,routeOtherMsg:'',routePick:0,pickerOpen:false,
-      auth:window.NYCSync&&NYCSync.enabled?'loading':'local',syncState:'',syncEmail:'',acctOpen:false,meOpen:false,stories:[],likes:[],storySetup:'',storyNew:null,storyCam:null,guideAll:null,guidePay:null,guidePayBusy:false,guideAdmin:null,guideAdminBusy:false,guideAdminAsk:false,guideBuying:'',guideMine:[],guideGot:[],guideGotIds:{},guideMe:null,guideWho:{},guideSetup:'',guideOpen:null,guideMenu:'',guideEd:null,guideDone:null,guideApply:null,creatorOpen:null,creatorTab:'all',storyView:null,storyMenu:'',badgeNew:null,badgeBusy:false,acctEdit:'',nameDraft:'',nameBusy:false,nameMsg:'',pwCur:'',pwNew:'',pwShow:false,pwBusy:false,pwMsg:'',pwRecover:false,pwSent:false,authMode:'in',authEmail:'',authPass:'',authMsg:'',authBusy:false,authResetSent:false,aiBusy:false,aiStage:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,sharePicks:[],addMode:'link',aiFor:'',aiAdding:false,sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:'',
+      auth:window.NYCSync&&NYCSync.enabled?'loading':'local',syncState:'',syncEmail:'',acctOpen:false,meOpen:false,stories:[],likes:[],storySetup:'',storyNew:null,storyCam:null,guideAll:null,guidePay:null,guidePayBusy:false,guideAdmin:null,guideAdminBusy:false,guideAdminAsk:false,guideBuying:'',guideMine:[],guideGot:[],guideGotIds:{},guideMe:null,guideWho:{},guideSetup:'',guideOpen:null,guideMenu:'',guideEd:null,guideDone:null,guideShr:null,guideApply:null,creatorOpen:null,creatorTab:'all',storyView:null,storyMenu:'',badgeNew:null,badgeBusy:false,acctEdit:'',nameDraft:'',nameBusy:false,nameMsg:'',pwCur:'',pwNew:'',pwShow:false,pwBusy:false,pwMsg:'',pwRecover:false,pwSent:false,authMode:'in',authEmail:'',authPass:'',authMsg:'',authBusy:false,authResetSent:false,aiBusy:false,aiStage:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,sharePicks:[],addMode:'link',aiFor:'',aiAdding:false,sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:'',
       imp:null,trips:[],tripsState:'',tripsSync:'',tripHere:[],tripStopMap:false,stopDrag:null,mapsPick:null,tripId:null,tripView:'list',tripSel:null,sharedMaps:{},tripShareOpen:false,tripFriendQ:'',sellFor:null,sellDraft:null,sellRow:null,sellCreator:null,sellBusy:false,sellMsg:'',bought:[],boughtOpen:null,tripPickOpen:false,tripPickQ:'',listChoose:null,
       newTripOpen:false,newTripName:'',newTripDays:0,newTripStart:'',newTripMe:'',newTripAddPid:null,newTripBusy:false,confirmTripDel:false,confirmStopDel:false,confirmNewLink:false,tripEditOpen:false,tripEditName:'',tripEditDays:0,tripEditStart:'',joinInfo:null,addTarget:null,addTargetDay:0,tripPickDay:0,authName:'',acctDel:0,cityVotes:(()=>{try{return JSON.parse(localStorage.getItem('nycList.cityVotes'))||{};}catch(e){return {};}})(),cityCounts:{},shareTipDone:!OB_SHARE||shareTipSeen()};})();
 
@@ -409,7 +409,7 @@ class Component extends DCLogic {
       selId:null,routeFor:null,mapCats:[],exCats:[],exAreas:[],exPrices:[],exQuery:'',vibe:null,vibeMsg:'',exStage:'pick',placing:false,layersOpen:false,obRes:[],obHome:null,obMsg:'',busState:'',tramState:'',ferryState:'',bikeState:''},()=>this.cityMoved());
     this.toast('Welcome to '+CUR.name+' '+CUR.emoji);}
   cityMoved(){window.NYCNative&&NYCNative.setCity(CUR.short);if(!this.maps)return;const fit=CUR.id==='else'&&this.state.places.filter(p=>isFinite(p.lat)).map(p=>[p.lat,p.lng]);
-    this.allMaps().forEach(m=>{try{if(m.kind!=='trip'){m.map.setMinZoom(CUR.minZ||10);m.map.setMaxBounds(CUR.bounds);}if(fit&&fit.length)m.map.fitBounds(fit,{maxZoom:12,padding:[60,60],animate:false});else m.map.setView(CUR.center,CUR.z||12,{animate:false});}catch(e){}
+    this.allMaps().forEach(m=>{try{if(m.kind!=='trip'&&m.kind!=='gpick'){m.map.setMinZoom(CUR.minZ||10);m.map.setMaxBounds(CUR.bounds);}if(fit&&fit.length)m.map.fitBounds(fit,{maxZoom:12,padding:[60,60],animate:false});else m.map.setView(CUR.center,CUR.z||12,{animate:false});}catch(e){}
       if(m.subway){const on=m.map.hasLayer(m.subway);m.subway.remove();this.buildSubway(m);if(on)m.subway.addTo(m.map);}
       if(!m.apple)this.drawBase(m);if(m.streets)try{m.streets.redraw();}catch(e){}m.sig='';m.ids='';m.psig=null;});
     this.allMaps().forEach(m=>this.fillLayers(m));this.syncMaps();setTimeout(()=>this.refreshVisible(),60);}
@@ -433,20 +433,8 @@ class Component extends DCLogic {
     Object.keys(s.cityMeta||{}).forEach(k=>{const m=s.cityMeta[k];cm[k]=m?{...m,plan:fix(m.plan)}:m;});
     this.setState({places:a?a.list:s.places,otherPlaces:b?b.list:s.otherPlaces,plan:fix(s.plan),cityMeta:cm,selId:map[s.selId]||s.selId,routeFor:map[s.routeFor]||s.routeFor});
     return Object.keys(map).length;}
-  // On a phone, swipe right from the left edge of the screen to open Friends (same as tapping your photo).
-  edgeSwipe(){let x0=null,y0=0,done=false;const ok=()=>{const s=this.state;return !s.desk&&s.auth==='signedIn'&&!s.frOpen&&!s.addOpen&&!s.acctOpen&&!s.obNeed&&!s.tourOpen&&!s.cityOpen&&!s.pickerOpen&&!s.placing&&!s.routeFor;};
-    document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(e.touches.length===1&&t.clientX<=24&&ok())?t.clientX:null;y0=t.clientY;done=false;},{capture:true,passive:true});
-    document.addEventListener('touchmove',e=>{if(x0==null||done)return;const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;
-      if(Math.abs(dy)>24&&Math.abs(dy)>dx){x0=null;return;}if(dx>14&&e.cancelable)e.preventDefault();
-      if(dx>40&&dx>Math.abs(dy)*1.3){done=true;x0=null;this.setState({frOpen:true,frProfile:null,acctOpen:false});if(Date.now()-(this.state.frAt||0)>30000)this.frRefresh();}},{capture:true,passive:false});
-    document.addEventListener('touchend',()=>{x0=null;},{capture:true,passive:true});}
-  // Android's back button (src/native.js): close the top sheet, or go back to the map. False = nothing left, so leave the app.
-  backPressed(){const s=this.state;
-    const sheets=[['mapsPick',null],['imp',null],['plusOpen',false],['sellFor',null],['boughtOpen',null],['tripShareOpen',false],['tripEditOpen',false],['tripPickOpen',false],['newTripOpen',false],['addOpen',false],['acctOpen',false],['frProfile',null],['frOpen',false],['cityOpen',false],['pickerOpen',false],['routeFor',null],['tripId',null],['selId',null]];
-    const open=sheets.find(([k])=>s[k]);if(open){const v=(open[0]==='addOpen'||open[0]==='routeFor')&&this.renderVals(),fn=v&&(open[0]==='addOpen'?v.closeAdd:v.closeRoute);
-      if(open[0]==='imp')this.impClose();else if(fn)fn();else this.setState({[open[0]]:open[1]});return true;}
-    if(s.tab&&s.tab!=='map'){this.setState({tab:'map'});return true;}return false;}
-  componentDidUpdate(){const s=this.state;if(I18N.zh&&s.auth==='signedIn'&&s.places!==this._zhPl){this._zhPl=s.places;clearTimeout(this._zhT);this._zhT=setTimeout(()=>this.zhNotes(),1500);}
+  // Going back (the left-edge swipe and Android's back button) is in src/back.js.
+  componentDidUpdate(){this.backTrack();const s=this.state;if(I18N.zh&&s.auth==='signedIn'&&s.places!==this._zhPl){this._zhPl=s.places;clearTimeout(this._zhT);this._zhT=setTimeout(()=>this.zhNotes(),1500);}
     // spottedinapp.com/creators "Apply" opens /app?creator=apply: once you're signed in, open Guides and the Become A Creator form.
     if(!this._crApply&&s.auth==='signedIn'&&/[?&]creator=apply\b/.test(location.search)){this._crApply=true;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
       this.setState({tab:'guides',selId:null});this.guidesLoad&&this.guidesLoad();setTimeout(()=>this.guideApplyStart&&this.guideApplyStart(),1500);}
@@ -467,7 +455,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.syncMaps();
     const vk=s.tab+s.exView+s.exStage+s.placing+(s.routeFor||'')+(s.tripId||'')+this.tripViewEff(this.tripCur());
     if(this.maps&&vk!==this._vk){this._vk=vk;setTimeout(()=>this.refreshVisible(),60);setTimeout(()=>this.refreshVisible(),300);}}
-  allMaps(){return this.maps?[this.maps.main,this.maps.ex,this.maps.plan,this.maps.trip].filter(Boolean):[];}
+  allMaps(){return this.maps?[this.maps.main,this.maps.ex,this.maps.plan,this.maps.trip,this.maps.gpick].filter(Boolean):[];}
   refreshVisible(){if(!this.maps)return;const s=this.state;
     const kick=m=>{const sz=m.map.getSize();m.map.invalidateSize({pan:false});const n=m.map.getSize();if(sz.x!==n.x||sz.y!==n.y||!m._drawn){m._drawn=true;m.map.fire('moveend');}};
     if(s.tab==='map'){kick(this.maps.main);this.maps.main.rsig=null;this.syncRoute();}
@@ -477,7 +465,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(s.tab==='plan'){if(!this.maps.plan){this.maps.plan=this.makeMap(this.planMapRef.current,'plan');}else kick(this.maps.plan);this.maps.plan.psig=null;this.syncPlan(true);}
     if(s.tab==='lists'&&s.tripId&&this.tripMapRef.current){if(!this.maps.trip){this.maps.trip=this.makeMap(this.tripMapRef.current,'trip');}else kick(this.maps.trip);this.syncTrip(true);}}
   makeMap(el,kind){const L=window.L;
-    const map=L.map(el,{zoomControl:false,attributionControl:false,minZoom:kind==='trip'?3:(CUR.minZ||10),maxZoom:18,zoomSnap:.5,...(kind==='trip'?{}:{maxBounds:CUR.bounds,maxBoundsViscosity:.8}),preferCanvas:true}).setView(CUR.center,CUR.z||12);
+    const map=L.map(el,{zoomControl:false,attributionControl:false,minZoom:kind==='trip'||kind==='gpick'?3:(CUR.minZ||10),maxZoom:18,zoomSnap:.5,...(kind==='trip'||kind==='gpick'?{}:{maxBounds:CUR.bounds,maxBoundsViscosity:.8}),preferCanvas:true}).setView(CUR.center,CUR.z||12);
     [['streets',410],['boroLab',450],['hoodBig',450],['hoodSmall',450],['bus',452],['subway',455],['stBul',456],['stLab',457],['bike',458],['route',470]].forEach(([n,z])=>{const p=map.createPane(n);p.style.zIndex=z;if(n!=='subway'&&n!=='route'&&n!=='bus'&&n!=='bike')p.style.pointerEvents='none';p.style.transition='opacity .35s';});
     const m={map,el,kind,base:L.layerGroup().addTo(map),labels:L.layerGroup().addTo(map),sig:'',ids:'',route:L.layerGroup().addTo(map),me:L.layerGroup().addTo(map)};
     this.drawBase(m);this.addStreets(m);this.buildSubway(m);if(this.state.showSubway)m.subway.addTo(map);m.bus=L.layerGroup();m.tram=L.layerGroup();m.ferry=L.layerGroup();m.bike=L.layerGroup();this.fillLayers(m);
@@ -661,7 +649,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(s.placing==='spot'&&f.lat!=null)main=[...main,{id:'_draft',cat:f.cat,lat:f.lat,lng:f.lng,draft:true}];
     if(s.routeFor){const d=s.places.find(p=>p.id===s.routeFor);main=d?[d]:main;}
     this.syncOne(this.maps.main,main,false);if(this.maps.ex)this.syncOne(this.maps.ex,l.ex,true);
-    this.syncMe();this.syncRoute();if(this.maps.plan)this.syncPlan(false);if(this.maps.trip)this.syncTrip(false);}
+    this.gPickSync&&this.gPickSync();this.syncMe();this.syncRoute();if(this.maps.plan)this.syncPlan(false);if(this.maps.trip)this.syncTrip(false);}
   // Glass pin (mockup): a frosted ring around a colored core with the category's line icon or the stop number,
   // centered on the spot. Selected pins grow and get a yellow halo.
   // num: a stop's place in a plan or day, shown as a small badge so the pin can still show the category icon.
@@ -852,18 +840,22 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(g&&Array.isArray(g.suggestions)){if(this.state.form.name.trim()!==q)return;
       const out=g.suggestions.map(x=>({name:x.name,street:x.sub,hood:'',cat:this.gCat(x.types),gid:x.id}));
       this.setState({suggBusy:false,sugg:out,suggNone:out.length?'':q,suggGoogle:true});return;}
+    const out=await this.photonFind(q,c,CUR);if(this.state.form.name.trim()!==q)return;
+    if(!out){this.setState({suggBusy:false,sugg:[],suggNone:q});return;}
+    this.setState({suggBusy:false,sugg:out,suggNone:out.length?'':q,suggGoogle:false});}
+  // Places by name from OpenStreetMap (Photon) inside a city's box; null when it can't be reached.
+  async photonFind(q,c,city){
     let feats=null;try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),6000);
-      const r=await fetch('https://photon.komoot.io/api/?limit=10&lang=en&bbox='+[CUR.box[1],CUR.box[0],CUR.box[3],CUR.box[2]].join()+'&lat='+c[0]+'&lon='+c[1]+'&q='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(t);
+      const r=await fetch('https://photon.komoot.io/api/?limit=10&lang=en&bbox='+[city.box[1],city.box[0],city.box[3],city.box[2]].join()+'&lat='+c[0]+'&lon='+c[1]+'&q='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(t);
       if(r.ok)feats=((await r.json()).features)||[];}catch(e){}
-    if(this.state.form.name.trim()!==q)return;
-    if(!feats){this.setState({suggBusy:false,sugg:[],suggNone:q});return;}
+    if(!feats)return null;
     const POI=/^(amenity|shop|tourism|leisure|craft|office|club|historic)$/;
     const seen=new Set(),out=[];
     feats.filter(f=>f.properties&&f.properties.name&&f.geometry&&f.properties.osm_key!=='highway').sort((a,b)=>(POI.test(b.properties.osm_key)?1:0)-(POI.test(a.properties.osm_key)?1:0)).forEach(f=>{
       const p=f.properties,ll=[r5(f.geometry.coordinates[1]),r5(f.geometry.coordinates[0])],k=p.name+'|'+Math.round(ll[0]*1e3)+'|'+Math.round(ll[1]*1e3);
       if(seen.has(k)||out.length>=5)return;seen.add(k);
-      out.push({name:p.name,ll,street:[p.housenumber,p.street].filter(Boolean).join(' '),hood:hoodAt(ll)||p.district||p.locality||p.city||'',cat:this.osmCat(p)});});
-    this.setState({suggBusy:false,sugg:out,suggNone:out.length?'':q,suggGoogle:false});}
+      out.push({name:p.name,ll,street:[p.housenumber,p.street].filter(Boolean).join(' '),hood:(city.id===CUR.id?hoodAt(ll):hoodFor(city.id,ll,''))||p.district||p.locality||p.city||'',cat:this.osmCat(p)});});
+    return out;}
   async webFind(){const s=this.state,q=s.form.name.trim();if(s.webBusy||q.length<2)return;
     const token=window.NYCSync&&NYCSync.getToken?await NYCSync.getToken():null;
     if(!token){this.setState({webMsg:'Sign In to Search the Web.'});return;}

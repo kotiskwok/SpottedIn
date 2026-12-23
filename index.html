@@ -71,6 +71,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fp-live{animation:fpLive 2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.fp-row,.fp-live{animation:none}}
 @media (prefers-reduced-motion:reduce){.fr-anim{animation:none!important}}
+/* The arrow that follows your finger when you swipe back from the left edge (src/back.js). */
+.backdot{position:fixed;left:0;z-index:2000;width:48px;height:48px;border-radius:50%;background:#1B3DB8;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(16,24,63,.3);pointer-events:none;will-change:transform}
+.backdot.out{transition:transform .2s ease,opacity .2s ease}
 .hov:hover{background:rgba(16,24,63,.05)!important}
 #root{height:100%}
 /* Computer layout (D3): the middle window passes clicks through except where a sheet is. */
@@ -200,10 +203,12 @@ button.lg:active{transform:scale(.95)}
 <script src="/src/friends.js"></script>
 <script src="/src/stories.js"></script>
 <script src="/src/guides.js"></script>
+<script src="/src/guide-share.js"></script>
 <script src="/src/plus.js"></script>
 <script src="/src/account.js"></script>
 <script src="/src/sell.js"></script>
 <script src="/src/import.js"></script>
+<script src="/src/back.js"></script>
 <script src="/src/view.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

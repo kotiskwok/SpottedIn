@@ -5,7 +5,7 @@ The Android app is the same website wrapped with Capacitor 8, exactly like the i
 - **Package name:** `com.kotiskwok.nyclist` (same as the iPhone bundle ID; it can never change once the app is on Google Play)
 - **Share → Spotted In:** Android's share sheet sends the link to the app (`MainActivity` → `AppGroupPlugin.java` → `takeLinks`), and the app opens Add A Spot with it. Unlike the iPhone there is no separate share extension, so the app opens when you share.
 - **Links:** `nyclist://add?url=<link>` and `nyclist://join?code=<code>` open the app, like on iPhone.
-- **Back button:** closes the open sheet, then returns to the map, then leaves the app (`backPressed()` in `src/logic.js`).
+- **Back button:** goes back one step, then to the map, then leaves the app (`backPressed()` in `src/back.js`).
 - **Spotted In Plus:** Google Play Billing through RevenueCat. Public key `revenueCatAndroid` in `config.js`.
 - **List notifications:** Firebase Cloud Messaging. Needs `android/app/google-services.json` in the build and `FCM_SERVICE_ACCOUNT` in Vercel. Without them the app works and simply sends no Android notifications.
 - Portrait only, Android 7.0 (API 24) and newer, targets API 36.

@@ -43,6 +43,8 @@
 	<string>Your location shows where you are on the map and estimates how long it takes to get to your saved spots. It stays on your phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Records sound with a video so Spotted In can hear the names of places in it.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the pictures you make in Spotted In, like a guide’s story or post.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick a photo for your story, or a saved video so Spotted In can find the places mentioned in it.</string>
 	<key>UIApplicationSceneManifest</key>

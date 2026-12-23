@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import Capacitor
 import UserNotifications
+import Photos
 import Security
 
 /// Hands links saved by the Share extension ("Share → Spotted In") to the web app.
@@ -21,7 +22,8 @@ public class AppGroupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "recall", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clipCheck", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clipRead", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clipRead", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "savePicture", returnType: CAPPluginReturnPromise)
     ]
 
     static let suite = "group.com.kotiskwok.nyclist"
@@ -104,6 +106,20 @@ public class AppGroupPlugin: CAPPlugin, CAPBridgedPlugin {
             let board = UIPasteboard.general
             let text = board.url?.absoluteString ?? board.string ?? ""
             call.resolve(["text": text])
+        }
+    }
+
+    // ---- Save Picture (Share Your Guide) ----
+    /// Adds a picture to Photos. Asks only to add, never to see the library. Resolves { ok } or { ok: false, denied }.
+    @objc func savePicture(_ call: CAPPluginCall) {
+        guard let text = call.getString("data"), let data = Data(base64Encoded: text) else { call.reject("data needed"); return }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else { call.resolve(["ok": false, "denied": true]); return }
+            PHPhotoLibrary.shared().performChanges({
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
+            }) { ok, _ in
+                call.resolve(["ok": ok])
+            }
         }
     }
 

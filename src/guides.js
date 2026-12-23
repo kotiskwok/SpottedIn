@@ -11,6 +11,7 @@ const GUIDE_LINK = 'nycList.guideLink';
 const GUIDE_COLS = 'id,owner,title,intro,city,cover,days,price_cents,status,created_at,updated_at,spot_count';
 // The store prices a creator can pick (each is a store product "guide_<cents>"; keep in step with guides.sql).
 const GUIDE_PRICES = Array.from({ length: 50 }, (_, i) => i * 100 + 99); // $0.99 … $49.99, one store product each (guide_100 … guide_5000)
+const GUIDE_PICK_N = 60; // spots drawn at a time in Add Spots
 const GUIDE_CLAIMS = 'nycList.guideClaims';
 const GUIDE_NOPE = 'nycList.guideNope', GUIDE_SEEN = 'nycList.guideSeen';
 const guideNope = () => { try { return JSON.parse(localStorage.getItem(GUIDE_NOPE) || '{}') || {}; } catch (e) { return {}; } };
@@ -139,53 +140,6 @@ Object.assign(Component.prototype, {
       const c = s.cats.find(x => x.name === p.catName) || null; if (!c && p.cat) cats[p.cat] = { id: p.cat, name: p.catName || 'Spot', color: p.catColor || '#8A8FA8', emoji: p.emoji || '📍' };
       this.saveToMyMap({ ...p, cat: c ? c.id : p.cat, note: p.tip || '', source: 'guide' }, cats); n++; });
     this.toast(n ? 'Added ' + n + ' Spot' + (n > 1 ? 's' : '') + ' to Your Map.' : 'You Already Have Every Spot in This Guide.'); },
-  // Share a guide: a story-size picture (the cover, title, creator, the first spots and the price) plus the link,
-  // so it posts well to Instagram or TikTok stories; the plain link when a picture can't be shared.
-  async guideShare(g) { const url = SITE() + '/?guide=' + g.id, text = g.title + ' · A Spotted In Guide ' + url;
-    try { const blob = await this.guideImage(g), file = blob && new File([blob], 'spotted-in-guide.png', { type: 'image/png' });
-      const ws = navigator.__webShare || (!NATIVE && navigator.share && navigator.share.bind(navigator));
-      if (file && ws && navigator.canShare && navigator.canShare({ files: [file] })) { try { await ws({ files: [file], text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    } catch (e) {}
-    if (navigator.share) navigator.share({ title: g.title, text: g.title + ' · a Spotted In guide', url }).catch(() => {});
-    else { try { navigator.clipboard.writeText(url); this.toast('Link Copied.'); } catch (e) {} } },
-  guideImage(g) { const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-    const s = this.state, who = g.owner && (s.guideWho || {})[g.owner] || (s.guideOpen && s.guideOpen.g && s.guideOpen.g.id === g.id && s.guideOpen.who) || s.guideMe || {};
-    const sp = Array.isArray(g.spots) ? g.spots : [], n = g.spot_count || sp.length, F = (w, px) => `${w} ${px}px Inter, system-ui, sans-serif`;
-    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
-    const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-    const wrap = (t, max, px, w) => { x.font = F(w, px); const out = []; let line = ''; String(t).split(/\s+/).forEach(word => { const tryL = line ? line + ' ' + word : word; if (x.measureText(tryL).width > max && line) { out.push(line); line = word; } else line = tryL; }); if (line) out.push(line); return out; };
-    return Promise.all([load(g.cover || (sp[0] && sp[0].photo)), load('/icons/icon-192.png'), load(who.avatar)]).then(([cov, ic, av]) => {
-      x.fillStyle = '#10183F'; x.fillRect(0, 0, W, H);
-      if (cov) { const ch = 1180, k = Math.max(W / cov.naturalWidth, ch / cov.naturalHeight), w = cov.naturalWidth * k, h = cov.naturalHeight * k; x.drawImage(cov, (W - w) / 2, (ch - h) / 2, w, h); }
-      // Margins keep everything inside the safe area of Instagram, Threads and other story viewers
-      // (their name bar on top, the reply bar on the bottom, and a little room at the sides).
-      const M = 128, CW = W - M * 2, TOP = 236, BOT = H - 300;
-      const fade = x.createLinearGradient(0, 360, 0, 1100); fade.addColorStop(0, 'rgba(16,24,63,0)'); fade.addColorStop(.7, 'rgba(16,24,63,.88)'); fade.addColorStop(1, 'rgba(16,24,63,1)'); x.fillStyle = fade; x.fillRect(0, 0, W, 1182);
-      const top = x.createLinearGradient(0, 0, 0, 420); top.addColorStop(0, 'rgba(16,24,63,.8)'); top.addColorStop(1, 'rgba(16,24,63,0)'); x.fillStyle = top; x.fillRect(0, 0, W, 420);
-      // App mark, top left.
-      if (ic) { x.save(); rr(M, TOP, 64, 64, 16); x.clip(); x.drawImage(ic, M, TOP, 64, 64); x.restore(); }
-      x.font = F(800, 36); x.fillStyle = '#FFFFFF'; x.textAlign = 'left'; x.fillText('Spotted In', M + 82, TOP + 45);
-      // Tag, title, creator.
-      let y = 620; const tag = 'GUIDE · ' + n + ' SPOT' + (n === 1 ? '' : 'S') + (g.days > 1 ? ' · ' + g.days + ' DAYS' : '');
-      x.font = F(800, 26); if ('letterSpacing' in x) x.letterSpacing = '3px'; const tw = x.measureText(tag).width + 46;
-      x.fillStyle = '#FFC425'; rr(M, y, tw, 52, 26); x.fill(); x.fillStyle = '#10183F'; x.fillText(tag, M + 23, y + 36); if ('letterSpacing' in x) x.letterSpacing = '0px';
-      y += 168; const tl = wrap(g.title || 'A Spotted In Guide', CW, 70, 800).slice(0, 3); x.fillStyle = '#FFFFFF'; tl.forEach(l => { x.fillText(l, M, y); y += 82; });
-      if (who.handle) { y += 14; const ac = y - 10, R = 30;   // round creator photo, or their initial on yellow
-        x.save(); x.beginPath(); x.arc(M + R, ac, R, 0, Math.PI * 2); x.closePath(); x.clip();
-        if (av) { const k = Math.max(2 * R / av.naturalWidth, 2 * R / av.naturalHeight), w = av.naturalWidth * k, h = av.naturalHeight * k; x.drawImage(av, M + R - w / 2, ac - h / 2, w, h); }
-        else { x.fillStyle = '#FFC425'; x.fillRect(M, ac - R, 2 * R, 2 * R); x.fillStyle = '#10183F'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(((who.name || who.handle || 'S').trim()[0] || 'S').toUpperCase(), M + R, ac + 11); x.textAlign = 'left'; }
-        x.restore(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3; x.beginPath(); x.arc(M + R, ac, R, 0, Math.PI * 2); x.stroke();
-        x.font = F(600, 30); x.fillStyle = '#C9CDE3'; x.fillText('By @' + who.handle, M + 2 * R + 18, y); y += 42; }
-      // The first three spots, as a numbered list of glass rows.
-      y += 50; sp.slice(0, 3).forEach((p, i) => { const bh = 104; x.save(); rr(M, y, CW, bh, 30); x.clip(); if ('filter' in x) { x.filter = 'blur(18px)'; x.drawImage(c, 0, 0); x.filter = 'none'; } let gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,.07)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); gr = x.createRadialGradient(M + CW * .2, y, 0, M + CW * .2, y, CW * .6); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(M, y, CW, bh); x.restore(); gr = x.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.28)'); x.strokeStyle = gr; x.lineWidth = 2.5; rr(M + 1, y + 1, CW - 2, bh - 2, 29); x.stroke();
-        x.fillStyle = '#FFC425'; x.beginPath(); x.arc(M + 56, y + 52, 27, 0, Math.PI * 2); x.fill(); x.fillStyle = '#10183F'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(String(i + 1), M + 56, y + 63); x.textAlign = 'left';
-        x.fillStyle = '#FFFFFF'; x.font = F(700, 36); x.fillText(p.name || '', M + 106, y + 49, CW - 130); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(p.area || '', M + 106, y + 84, CW - 130); y += 118; });
-      if (n > 3) { x.fillStyle = '#C9CDE3'; x.font = F(600, 30); x.fillText('+ ' + (n - 3) + ' More on Spotted In', M, y + 32); }
-      // Price and where to get it, above the reply bar.
-      const pr = guidePrice(g); x.font = F(800, 40); const pw = x.measureText(pr).width + 64, py = BOT - 88;
-      x.fillStyle = g.price_cents ? '#FFC425' : '#1E9E5A'; rr(M, py, pw, 88, 44); x.fill(); x.fillStyle = g.price_cents ? '#10183F' : '#FFFFFF'; x.fillText(pr, M + 32, py + 58);
-      x.fillStyle = '#FFFFFF'; x.font = F(700, 34); x.textAlign = 'right'; x.fillText('Get It on Spotted In', W - M, py + 40); x.fillStyle = '#A3A9C6'; x.font = F(600, 27); x.fillText(SITE().replace(/^https?:\/\//, ''), W - M, py + 76); x.textAlign = 'left';
-      return new Promise(res => { try { c.toBlob(res, 'image/png'); } catch (e) { res(null); } }); }); },
   async guideReport(g, reason) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In to Report a Guide.'); return; }
     await k.c.from('nyc_guide_reports').insert({ guide_id: g.id, reason: reason || '' });
     this.setState(st => ({ guideOpen: null, guideMenu: '', guideAll: (st.guideAll || []).filter(x => x.id !== g.id) }));
@@ -234,6 +188,67 @@ Object.assign(Component.prototype, {
   guideSpotFrom(p) { const c = this.state.cats.find(x => x.id === p.cat) || { name: 'Spot', color: '#8A8FA8' };
     return { id: p.id, name: p.name, lat: +p.lat, lng: +p.lng, area: p.area || '', address: p.address || '', cat: p.cat || '', catName: c.name, catColor: c.color, emoji: emo(c),
       tip: (p.note || '').slice(0, 280), day: 1, ...(p.gid ? { gid: p.gid } : {}), ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}) }; },
+  // Add Spots (from Make A Guide): search by name, filter your own spots, or tap pins on a map. Typing 3 letters or more
+  // also looks up places you haven't saved; those go in the guide only, not on your map.
+  gPickOpen() { clearTimeout(this._gpt); this.gEd({ pick: true, q: '', pView: 'list', pFilt: false, pCats: [], pAreas: [], pCity: '', pBeen: false, pSel: null, pNew: [], pNewFor: '', pBusy: false, pMax: GUIDE_PICK_N }); },
+  gPickClose() { clearTimeout(this._gpt); this.gEd({ pick: false, pFilt: false, pSel: null, pNew: [], pBusy: false }); },
+  gPickMine() { return [...this.state.places, ...(this.state.otherPlaces || [])].filter(p => !p.draft && isFinite(p.lat) && isFinite(p.lng)); },
+  // Your spots that match the search and filters.
+  gPickList(e) { const words = (e.q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return this.gPickMine().filter(p => (!e.pCity || cityOf(p) === e.pCity) && (!(e.pCats || []).length || e.pCats.includes(p.cat)) && (!(e.pAreas || []).length || e.pAreas.includes(p.area)) && (!e.pBeen || p.visited)
+      && (!words.length || (t => words.every(w => t.includes(w)))((p.name + ' ' + (p.area || '') + ' ' + (p.address || '')).toLowerCase()))); },
+  // Whether a place is already in the guide (where it is in the list, or -1).
+  gPickAt(e, p) { return e.spots.findIndex(x => x.id === p.id || (p.gid && x.gid === p.gid) || (x.name === p.name && Math.abs(x.lat - p.lat) < .002 && Math.abs(x.lng - p.lng) < .002)); },
+  // Adds a spot, or takes it back out. A spot taken out keeps its tip and day in case you add it again.
+  gPickToggle(p, spot) { this.gEd(e => { const i = this.gPickAt(e, p), gone = { ...(e.pGone || {}) }; let spots;
+      if (i >= 0) { gone[e.spots[i].id] = e.spots[i]; spots = e.spots.filter((_, j) => j !== i); }
+      else { const n = spot || this.guideSpotFrom(p); spots = [...e.spots, gone[n.id] ? { ...gone[n.id], day: Math.min(e.days, gone[n.id].day || 1) } : n]; }
+      return { spots, pGone: gone, tipFor: null }; }); try { window.NYCNative && NYCNative.tap && NYCNative.tap(); } catch (er) {} },
+  // The city new places are looked up in: the one you filtered to, the guide's, or the open map.
+  gPickCity(e) { const f = e.spots[0]; return e.pCity || (f && cityAt([+f.lat, +f.lng])) || CUR.id; },
+  gPickQ(q) { this.gEd({ q, pMax: GUIDE_PICK_N, pSel: null }); this.gPickFind(); },
+  gPickFind() { clearTimeout(this._gpt); const e = this.state.guideEd; if (!e) return; const q = (e.q || '').trim();
+    if (q.length < 3) { this.gEd({ pNew: [], pNewFor: '', pBusy: false }); return; }
+    const city = this.gPickCity(e), key = city + '|' + q.toLowerCase(), memo = this._gpMemo || (this._gpMemo = new Map());
+    if (memo.has(key)) { this.gEd({ pNew: memo.get(key), pNewFor: q, pBusy: false }); return; }
+    this.gEd({ pBusy: true, pNew: [] });
+    this._gpt = setTimeout(async () => { const c = CITIES[city] || CUR, near = city === CUR.id && this.state.here && inBox(this.state.here) ? this.state.here : c.center;
+      const g = await this.googleCall({ action: 'auto', q, near, city }); let out = null;
+      if (g && Array.isArray(g.suggestions)) out = g.suggestions.map(x => ({ id: 'g' + x.id, gid: x.id, name: x.name, sub: x.sub || '', cat: this.gCat(x.types) || '' }));
+      else { const o = await this.photonFind(q, near, c); if (o) out = o.map(x => ({ id: 'o' + x.ll.join(), name: x.name, sub: [x.street, x.hood].filter(Boolean).join(' · '), cat: x.cat || '', lat: x.ll[0], lng: x.ll[1], address: x.street, area: x.hood })); }
+      if (out) { if (memo.size > 200) memo.clear(); memo.set(key, out); }
+      this.gEd(st => st.pick && (st.q || '').trim() === q ? { pNew: out || [], pNewFor: q, pBusy: false } : {}); }, 450); },
+  // A place you haven't saved: get where it is (the cheapest Google lookup, asked once per place), then add it, or on the map show it first.
+  async gPickNew(x, show) { if (this._gpBusy) return; let p = x;
+    if (x.lat == null) { const got = this._gpPins || (this._gpPins = {}); this._gpBusy = true; this.gEd({ pWait: x.id });
+      try { if (!got[x.gid]) { const d = await this.googleCall({ action: 'pin', ids: [x.gid] }), r = d && d.places && d.places[x.gid]; if (r && r.lat != null) got[x.gid] = r; } }
+      finally { this._gpBusy = false; this.gEd({ pWait: '' }); }
+      const r = got[x.gid]; if (!r) { this.toast('Couldn’t Get Its Location. Try Again?'); return; }
+      const ll = [r5(r.lat), r5(r.lng)], city = cityAt(ll); p = { ...x, lat: ll[0], lng: ll[1], address: r.address || '', cat: this.gCat(r.types) || x.cat, area: (city === CUR.id ? hoodAt(ll) : hoodFor(city, ll, r.full)) || r.hood || r.town || '' }; }
+    if (!this.state.guideEd || !this.state.guideEd.pick) return;
+    // It turned out to be one you've saved: use yours, with its photo and note.
+    const mine = this.gPickMine().find(m => this.gPickAt({ spots: [m] }, p) >= 0); if (mine) p = mine;
+    if (show) { this.gEd({ pSel: p }); return; }
+    if (this.gPickAt(this.state.guideEd, p) >= 0) { this.toast('It’s Already in This Guide.'); return; }
+    this.gPickToggle(p); },
+  // The map in Add Spots: made when the page's map is first shown, taken down with it.
+  gPickMapRef() { return this._gpRef || (this._gpRef = el => { if (el) { this._gpEl = el; return; } this._gpEl = null; const m = this.maps && this.maps.gpick; if (!m) return; this.maps.gpick = null;
+      try { m.apple && m.apple.destroy && m.apple.destroy(); } catch (e) {} try { m.map.remove(); } catch (e) {} }); },
+  gPickSync() { const e = this.state.guideEd; if (!this.maps || !this._gpEl || !e || !e.pick || e.pView !== 'map') return; const L = window.L;
+    let m = this.maps.gpick; if (!m) { m = this.maps.gpick = this.makeMap(this._gpEl, 'gpick'); m.gl = L.layerGroup().addTo(m.map); m.map.on('click', () => this.gEd({ pSel: null })); }
+    const cats = Object.fromEntries(this.state.cats.map(c => [c.id, c])), sel = e.pSel, list = this.gPickList(e), ids = new Set(list.map(p => p.id));
+    const extra = e.spots.filter(x => !(e.q || '').trim() && !(e.pCats || []).length && !(e.pAreas || []).length && !e.pBeen && (!e.pCity || cityAt([+x.lat, +x.lng]) === e.pCity) && !list.some(p => this.gPickAt({ spots: [x] }, p) >= 0));
+    const pins = [...list, ...extra, ...(sel && !ids.has(sel.id) && !extra.some(x => x.id === sel.id) ? [sel] : [])];
+    const sig = JSON.stringify([pins.map(p => [p.id, p.lat, p.lng, p.cat]), e.spots.map(x => x.id), sel && sel.id]);
+    if (sig !== m.gsig) { m.gsig = sig; m.gl.clearLayers();
+      pins.forEach(p => { const c = cats[p.cat], at = this.gPickAt(e, p), on = !!sel && sel.id === p.id, z = on ? 52 : 34;
+        L.marker([p.lat, p.lng], { zIndexOffset: on ? 1000 : at >= 0 ? 500 : 0, icon: L.divIcon({ className: '', html: this.pinHtml((c || {}).color || p.catColor || C.orange, z, on, false, null, c ? emo(c) : p.emoji || '📍', at >= 0 ? String(at + 1) : ''), iconSize: [z, z], iconAnchor: [z / 2, z / 2] }) })
+          .on('click', ev => { L.DomEvent.stopPropagation(ev); this.gEd({ pSel: p }); }).addTo(m.gl); }); }
+    if (sel) { if (m.gsel !== sel.id) { m.gsel = sel.id; if (!ids.has(sel.id)) m.map.setView([sel.lat, sel.lng], Math.max(15, m.map.getZoom()), { animate: false }); } } else m.gsel = '';
+    // Show every match when the search or filters change; pins in other cities don't zoom the map out to the whole world.
+    const fk = [...list, ...extra].map(p => p.id).filter(id => !e.spots.some(x => x.id === id && !ids.has(id))).join() + '|' + (e.pCity || '');
+    if (!sel && fk !== m.gfit) { m.gfit = fk; const home = this.gPickCity(e), near = list.filter(p => cityOf(p) === home), fit = near.length ? near : list;
+      setTimeout(() => { if (this.maps.gpick !== m) return; m.map.invalidateSize({ pan: false }); if (fit.length) this.fit(m, fit, { paddingTopLeft: [40, 250], paddingBottomRight: [40, 130], maxZoom: 15 }); else if (home !== CUR.id) m.map.setView(CITIES[home].center, 12); }, 40); } },
   guideCover(file) { const e = this.state.guideEd; if (!file || !e) return; const slot = 'guide-' + Date.now().toString(36);
     this.gEd({ coverBusy: true });
     shrinkImage(file, 1400, 1000).then(b => NYCSync.uploadImage(slot, b)).then(r => { if (r.error) { this.gEd({ coverBusy: false }); this.toast(photoErr(r.error)); return; } this.gEd({ coverBusy: false, cover: r.url }); })
@@ -252,6 +267,26 @@ Object.assign(Component.prototype, {
     if (e.id) { this.toast('Guide Updated.'); this.guideShow(r.data.id); return; }
     this.setState({ guideDone: { id: r.data.id, title: r.data.title, cover: r.data.cover || '' } }); },
 
+  // What Add Spots shows.
+  gPickVals(e) { const s = this.state, all = this.gPickMine(), list = this.gPickList(e), q = (e.q || '').trim(), cats = Object.fromEntries(s.cats.map(c => [c.id, c])), has = (k, x) => (e[k] || []).includes(x);
+    const flip = (k, x) => () => this.gEd(st => ({ [k]: (st[k] || []).includes(x) ? st[k].filter(y => y !== x) : [...(st[k] || []), x], pMax: GUIDE_PICK_N, pSel: null }));
+    const row = (p, extra) => { const c = cats[p.cat] || {}, at = this.gPickAt(e, p); return { key: p.id, name: p.name, area: p.area || '', catName: c.name || '', col: c.color || C.orange, fg: fgFor(c.color || C.orange), emoji: emo(c), n: at + 1, on: at >= 0,
+      sub: p.sub != null ? p.sub : [c.name, p.area].filter(Boolean).join(' · '), photo: p.lat == null ? '' : placeImg(p), been: !!p.visited, wait: e.pWait === p.id, toggle: () => this.gPickToggle(p), ...extra }; };
+    const inCity = e.pCity ? all.filter(p => cityOf(p) === e.pCity) : all, count = (l, k) => l.reduce((o, p) => { if (p[k]) o[p[k]] = (o[p[k]] || 0) + 1; return o; }, {});
+    const cn = count(inCity, 'cat'), an = count(inCity.filter(p => !(e.pCats || []).length || e.pCats.includes(p.cat)), 'area'), cities = [...new Set(all.map(cityOf))].filter(id => CITIES[id]);
+    // Places you already have, or that are in the guide, don't show twice.
+    const low = t => String(t || '').trim().toLowerCase();
+    const fresh = (e.pNew || []).filter(x => !all.some(p => (x.gid && p.gid === x.gid) || (low(p.name) === low(x.name) && (x.lat != null ? Math.abs(p.lat - x.lat) < .002 && Math.abs(p.lng - x.lng) < .002 : !!p.address && low(x.sub).startsWith(low(p.address).split(',')[0])))));
+    const sel = e.pSel, map = e.pView === 'map';
+    return { q: e.q || '', onQ: ev => this.gPickQ(ev.target.value), clearQ: () => this.gPickQ(''), n: e.spots.length, total: list.length, any: all.length > 0, map,
+      setMap: on => this.gEd({ pView: on ? 'map' : 'list', pSel: null }), mapRef: this.gPickMapRef(), rows: list.slice(0, e.pMax || GUIDE_PICK_N).map(p => row(p)), more: list.length > (e.pMax || GUIDE_PICK_N) ? () => this.gEd(st => ({ pMax: (st.pMax || GUIDE_PICK_N) + GUIDE_PICK_N })) : null,
+      news: fresh.map(x => { const r = row(x); return { ...r, toggle: r.on ? () => this.gPickToggle(x) : () => this.gPickNew(x, false), show: () => this.gPickNew(x, true) }; }), finding: !!e.pBusy, looked: !!q && e.pNewFor === q, where: (CITIES[this.gPickCity(e)] || CUR).name,
+      cats: s.cats.filter(c => cn[c.id]).map(c => ({ key: c.id, label: c.name, col: c.color, n: cn[c.id], on: has('pCats', c.id), go: flip('pCats', c.id) })), allCats: !(e.pCats || []).length, clearCats: () => this.gEd({ pCats: [], pMax: GUIDE_PICK_N, pSel: null }), allN: inCity.length,
+      cities: cities.length < 2 ? [] : [{ key: '', label: 'Every City', on: !e.pCity }, ...cities.map(id => ({ key: id, label: CITIES[id].name, on: e.pCity === id }))].map(c => ({ ...c, go: () => { this.gEd({ pCity: c.key, pAreas: [], pMax: GUIDE_PICK_N, pSel: null }); setTimeout(() => this.gPickFind(), 0); } })),
+      areas: Object.keys(an).sort((x, y) => an[y] - an[x] || x.localeCompare(y)).map(a => ({ key: a, label: a, n: an[a], on: has('pAreas', a), go: flip('pAreas', a) })),
+      been: !!e.pBeen, setBeen: () => this.gEd({ pBeen: !e.pBeen, pMax: GUIDE_PICK_N, pSel: null }), filt: !!e.pFilt, openFilt: () => this.gEd({ pFilt: true }), closeFilt: () => this.gEd({ pFilt: false }),
+      filtN: (e.pCats || []).length + (e.pAreas || []).length + (e.pCity ? 1 : 0) + (e.pBeen ? 1 : 0), clearAll: () => this.gEd({ pCats: [], pAreas: [], pCity: '', pBeen: false, pMax: GUIDE_PICK_N }),
+      sel: sel && map ? row(sel, { sub: [(cats[sel.cat] || {}).name || sel.catName, sel.area].filter(Boolean).join(' · ') }) : null, back: () => this.gPickClose() }; },
   guideVals() { const s = this.state, k = this.gClient(), me = k && k.u ? k.u.id : null, who = s.guideWho || {};
     const card = g => { const w = who[g.owner] || {}; return { key: g.id, id: g.id, title: g.title, cover: g.cover || (guideSpots(g)[0] || {}).photo || '', price: guidePrice(g), free: !g.price_cents,
       n: gNum(g), by: w.handle ? '@' + w.handle : '', status: g.status === 'published' ? 'Published' : g.status === 'draft' ? 'Draft' : 'Hidden',
@@ -326,8 +361,7 @@ Object.assign(Component.prototype, {
         block: () => this.guideBlock(c.uid), close: () => this.setState({ creatorOpen: null }) }; })();
     // Make A Guide.
     const e = s.guideEd;
-    if (e) { const mine = [...s.places, ...(s.otherPlaces || [])].filter(p => !p.draft && isFinite(p.lat)), q = (e.q || '').trim().toLowerCase(), inIds = new Set(e.spots.map(x => x.id));
-      const pickList = mine.filter(p => !inIds.has(p.id) && (!q || (p.name + ' ' + (p.area || '')).toLowerCase().includes(q))).slice(0, 60);
+    if (e) {
       const payOn = !!(pay && pay.paid), ready = !!(pay && pay.stripe && pay.stripe.ready), cut = (pay && pay.share || .75) * (1 - (pay && pay.fee != null ? pay.fee : .15));
       out.guideEd = { ...e, editing: !!e.id, n: e.spots.length,
         payOn, payReady: ready, paid: e.price > 0, priceLabel: gMoney(e.price), youGet: e.price ? 'You Get About ' + gMoney(Math.round(e.price * cut)) + ' A Sale' : '',
@@ -341,11 +375,12 @@ Object.assign(Component.prototype, {
           editTip: () => this.gEd(st => ({ tipFor: st.tipFor === i ? null : i })),
           onTip: ev => { const v = ev.target.value.slice(0, 280); this.gEd(st => ({ spots: st.spots.map((x, j) => j === i ? { ...x, tip: v } : x) })); },
           setDay: d => this.gEd(st => ({ spots: st.spots.map((x, j) => j === i ? { ...x, day: d } : x) })) })),
-        picks: pickList.map(p => { const cc = s.cats.find(x => x.id === p.cat) || {}; return { key: p.id, name: p.name, sub: [p.area, cc.name].filter(Boolean).join(' · '), photo: placeImg(p),
-          add: () => this.gEd(st => ({ spots: [...st.spots, this.guideSpotFrom(p)] })) }; }),
-        onTitle: ev => this.gEd({ title: ev.target.value.slice(0, 80) }), onIntro: ev => this.gEd({ intro: ev.target.value.slice(0, 400) }), onQ: ev => this.gEd({ q: ev.target.value }),
+        pk: e.pick ? this.gPickVals(e) : null,
+        onTitle: ev => this.gEd({ title: ev.target.value.slice(0, 80) }), onIntro: ev => this.gEd({ intro: ev.target.value.slice(0, 400) }),
         setDays: d => this.gEd(st => ({ days: d, spots: st.spots.map(x => ({ ...x, day: Math.min(d, x.day || 1) })) })),
-        openPick: () => this.gEd({ pick: true, q: '' }), closePick: () => this.gEd({ pick: false }), onCover: ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; this.guideCover(f); },
+        openPick: () => this.gPickOpen(),
+        // Back goes one step: the filters, then the picked pin, then the page itself.
+        closePick: () => e.pFilt ? this.gEd({ pFilt: false }) : e.pSel ? this.gEd({ pSel: null }) : this.gPickClose(), onCover: ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; this.guideCover(f); },
         publish: () => this.guidePublish(), close: () => this.setState({ guideEd: null }),
         // Make A Guide G2: Cover → Spots → Price. Each step checks what it needs before moving on.
         step: e.step || 0, me: s.guideMe ? '@' + s.guideMe.handle : '', coverShown: e.cover || (e.spots[0] && (e.spots[0].photo || placeImg(e.spots[0]))) || '',
@@ -362,6 +397,6 @@ Object.assign(Component.prototype, {
     const a = s.guideApply;
     out.guideApply = !a ? null : { ...a, onHandle: ev => this.setState({ guideApply: { ...a, handle: ev.target.value.slice(0, 31), err: '' } }), onName: ev => this.setState({ guideApply: { ...a, name: ev.target.value.slice(0, 80) } }),
       onBio: ev => this.setState({ guideApply: { ...a, bio: ev.target.value.slice(0, 160) } }), send: () => this.guideApplySend(), close: () => this.setState({ guideApply: null }), pending: !!(s.guideMe && !s.guideMe.approved) };
-    return out; },
+    return Object.assign(out, this.guideShareVals()); },
 });
 function ids2set(list) { const o = {}; (list || []).forEach(g => { o[g.id] = 1; }); return o; }
