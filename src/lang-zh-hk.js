@@ -423,6 +423,18 @@ I18N.pattern('zh-HK', /^They May Have Closed\.$/i, () => '可能已經執咗。'
 I18N.pattern('zh-HK', /^Show (\d+) More$/i, m => `睇多 ${m[1]} 個`);
 I18N.pattern('zh-HK', /^(\d+) More to Go\.$/i, m => `仲有 ${m[1]} 個。`);
 I18N.pattern('zh-HK', /^Added (\d+) spots? from Google Maps!!(?: (\d+) (?:is|are) on your (?:other city maps|(.+) map)\.)?$/i, m => `由 Google Maps 加咗 ${m[1]} 個地方!!${m[2] ? `有 ${m[2]} 個喺你${m[3] ? ' ' + m[3] + ' ' : '其他城市'}嘅地圖度。` : ''}`);
+// Share Your Guide (src/guide-share.js): the sheet, and the words drawn in the pictures
+I18N.add('zh-HK', {
+  'Share Your Guide': '分享你嘅攻略', 'Share This Guide': '分享呢個攻略', 'Story': '限時動態', 'Post': '帖文', 'Share Story': '分享限時動態', 'Share Post': '分享帖文', 'Share Link': '分享條link', 'Save Picture': '儲存張相',
+  'Story Picture': '限時動態圖片', 'Post Picture': '帖文圖片', 'Making Your Picture…': '整緊你張圖…', 'Couldn’t Make the Picture.': '整唔到張圖。',
+  'Your guide link is copied when you share.': '分享嗰陣會幫你copy埋條攻略link。', 'Copy your guide link too.': '記得copy埋條攻略link。',
+  'Paste it into a Link sticker on your story.': '喺限時動態加個「連結」貼圖，再貼上去。', 'Add it to your bio so people can open it.': '放喺你個 bio，等大家開到。',
+  'Saved to Your Photos.': 'save咗入你啲相。', 'Allow Photos for Spotted In in Your Phone’s Settings.': '去手機設定俾 Spotted In 用你啲相。', 'Couldn’t Save the Picture. Try Share Instead.': 'save唔到張圖。試下用分享。',
+  'Couldn’t Open the Share Sheet. Try Again?': '開唔到分享。再試下？', 'Couldn’t Copy the Link.': 'copy唔到條link。', 'In the Guide': '攻略入面有'
+});
+I18N.pattern('zh-HK', /^(\d+) Stops? in One Day$/i, m => `一日 ${m[1]} 個站`);
+I18N.pattern('zh-HK', /^(\d+) Stops? in (\d+) Days$/i, m => `${m[2]} 日 ${m[1]} 個站`);
+I18N.pattern('zh-HK', /^(\d+) More in the Guide$/i, m => `攻略入面仲有 ${m[1]} 個`);
 // Add Spots in Make A Guide (GuidePicker in src/view.js)
 I18N.add('zh-HK', {
   '+ Add Spots': '+ 加地方', 'Add Spots': '加地方', 'Search Any Place by Name': '打個名搵地方', 'Clear Search': 'del走搜尋', 'Filters': '篩選', 'All': '全部', 'List': '列表', 'Map': '地圖',

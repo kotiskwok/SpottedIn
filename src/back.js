@@ -38,6 +38,7 @@ Object.assign(Component.prototype, {
     if (sheet) return to(sheet.close);
     if (v.acctOpen) return to(v.closeAcct);
     if (v.pickerOpen) return to(v.closePicker);
+    if (v.guideShr) return to(v.guideShr.close);
     // Full pages.
     if (v.myProf) return to(v.myProf.close);
     if (s.frOpen && v.frProf) return to(v.frProf.sheet ? v.frProf.sheet.close : v.frProf.back);
