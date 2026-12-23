@@ -62,6 +62,7 @@ Object.assign(Component.prototype, {
     if (s.tab === 'explore' && v.feedMenu) return to(v.closeFeedMenu);
     if (s.tab === 'explore' && s.exStage === 'results') return to(v.backToPick);
     if (s.tab === 'lists' && v.trip) return to(v.trip.stopMap ? v.trip.closeStopMap : v.trip.back);
+    if (s.tab === 'guides' && s.guideQ) return to(v.guideSearch.clearQ);
     return null;
   },
   // Tabs you came from (Friends counts as one), so back returns to the last one. Called after every update.
