@@ -443,3 +443,8 @@ I18N.add('zh-HK', {
   'It’s Already in This Guide.': '呢個攻略入面已經有佢。', 'Couldn’t Get Its Location. Try Again?': '搵唔到佢個位置。再試下？'
 });
 I18N.pattern('zh-HK', /^Show (\d+) Spots?$/i, m => `睇 ${m[1]} 個地方`);
+// Search on Plans → Guides (guideQ in src/guides.js)
+I18N.add('zh-HK', {
+  'Search Guides or Creators': '搜尋攻略或者創作者', 'Creators': '創作者', 'Searching All Guides…': '搵緊所有攻略…', 'Couldn’t Search All Guides. Check Your Connection?': '搜尋唔到所有攻略。check下網絡?',
+  'Try another guide name or creator.': '試下另一個攻略名或者創作者。'
+});

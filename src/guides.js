@@ -19,6 +19,8 @@ const gMoney = c => '$' + ((c || 0) / 100).toFixed(2);
 const gNum = g => g && g.spot_count != null ? g.spot_count : guideSpots(g).length;
 const guidePrice = g => !g || !g.price_cents ? 'Free' : '$' + (g.price_cents / 100).toFixed(2);
 const guideSpots = g => (g && Array.isArray(g.spots) ? g.spots : []);
+// Search text without accents, curly quotes or capitals, so "cafe" finds "Café" and "moms" typed with either apostrophe matches.
+const gFold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").toLowerCase();
 const guideMonth = t => { try { return new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
 const guideCount = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(n || 0);
 
@@ -32,6 +34,40 @@ Object.assign(Component.prototype, {
       const d = await r.json().catch(() => ({})); return r.ok ? d : { error: d.error || 'Couldn’t Reach Spotted In. Check Your Connection?', status: r.status, ...d };
     } catch (e) { return { error: 'Couldn’t Reach Spotted In. Check Your Connection?' }; } },
   gMissing(e) { return !!e && (/nyc_guides|nyc_creators|nyc_guide_|nyc_creator_/.test(e.message || '') || e.code === '42P01' || e.code === 'PGRST205'); },
+  // The search on Plans → Guides: guide titles, and creators by name or @handle. The guides already loaded match as you
+  // type; from 2 letters on (1 in Chinese) every published guide is searched too, since only the newest 60 are loaded.
+  gsWords(q) { return gFold(q).split(/\s+/).map(w => w.replace(/^@+/, '')).filter(Boolean); },
+  guideQ(q) { clearTimeout(this._gsT); const words = this.gsWords(q), key = words.join(' '), k = this.gClient(), memo = this._gsMemo || (this._gsMemo = new Map());
+    if (!k || (key.length < 2 && !/[^\x00-\x7f]/.test(key))) { this.setState({ guideQ: q, guideHits: null, guideFinding: false, guideFindErr: false }); return; }
+    const mk = (k.u ? k.u.id : '') + '|' + key;
+    if (memo.has(mk)) { this.setState({ guideQ: q, guideHits: memo.get(mk), guideFinding: false, guideFindErr: false }); return; }
+    this.setState({ guideQ: q, guideFinding: true, guideFindErr: false });
+    this._gsT = setTimeout(async () => { let hits = null; try { hits = await this.guideFind(k, words); } catch (e) {}
+      if (this.gsWords(this.state.guideQ).join(' ') !== key) return; // typed on since
+      if (hits) { if (memo.size > 100) memo.clear(); memo.set(mk, hits); }
+      this.setState({ guideHits: hits, guideFinding: false, guideFindErr: !hits }); }, 300); },
+  async guideFind(k, words) { const ok = r => { if (r.error) throw r.error; return r.data || []; };
+    // % and _ are wildcards in the database's search, so typed ones are escaped; an apostrophe matches straight or curly.
+    const like = w => '%' + w.replace(/\*/g, '').replace(/[\\%_]/g, '\\$&').replace(/'/g, '_') + '%', all = (r, col) => words.reduce((x, w) => x.ilike(col, like(w)), r);
+    const people = () => k.c.from('nyc_creators').select('user_id,handle,name,avatar').eq('approved', true), guides = () => k.c.from('nyc_guides').select(GUIDE_COLS).eq('status', 'published');
+    const [t, n, h] = (await Promise.all([all(guides(), 'title').order('updated_at', { ascending: false }).limit(40), all(people(), 'name').limit(20), all(people(), 'handle').limit(20)])).map(ok);
+    const who = {}; [...n, ...h].forEach(c => { who[c.user_id] = c; });
+    const rest = [...new Set(t.map(g => g.owner))].filter(id => !who[id]), ids = Object.keys(who);
+    const [by, more] = (await Promise.all([ids.length ? guides().in('owner', ids).order('updated_at', { ascending: false }).limit(100) : { data: [] },
+      rest.length ? k.c.from('nyc_creators').select('user_id,handle,name,avatar').in('user_id', rest) : { data: [] }])).map(ok);
+    more.forEach(c => { who[c.user_id] = c; });
+    return { guides: [...t, ...by], who }; },
+  // What matches now. Creators show only with a guide you can see, which leaves out anyone you blocked.
+  guideFound() { const s = this.state, words = this.gsWords(s.guideQ); if (!words.length) return null;
+    const hits = s.guideHits || { guides: [], who: {} }, who = { ...hits.who, ...(s.guideWho || {}) }, seen = {}, has = (t, l) => l.every(w => t.includes(w));
+    const pool = [...(s.guideAll || []), ...hits.guides].filter(g => !seen[g.id] && (seen[g.id] = 1)), name = c => gFold(c ? c.name + ' ' + c.handle : '');
+    const rank = t => t.startsWith(words[0]) ? 0 : t.includes(' ' + words[0]) ? 1 : 2, by = (l, f) => l.map(x => [f(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    // Titles first, then the other guides by a creator who matches.
+    const guides = by(pool.filter(g => has(gFold(g.title) + ' ' + name(who[g.owner]), words)), g => has(gFold(g.title), words) ? rank(gFold(g.title)) : 3);
+    const creators = by([...new Set(pool.map(g => g.owner))].map(id => who[id]).filter(c => c && has(name(c), words)), c => Math.min(rank(gFold(c.name)), rank(gFold(c.handle))));
+    return { guides, creators, who }; },
+  // A guide or creator that's gone (deleted, reported, blocked) leaves the search too.
+  guideForget(out) { this._gsMemo = null; this.setState(st => st.guideHits ? { guideHits: { ...st.guideHits, guides: st.guideHits.guides.filter(g => !out(g)) } } : null); },
   // Plans → Guides: new guides from everyone, the ones you got, the ones you made, and your creator status.
   async guidesLoad() { const k = this.gClient(); if (!k) return;
     try { const r = await k.c.from('nyc_guides').select(GUIDE_COLS).eq('status', 'published').order('updated_at', { ascending: false }).limit(60);
@@ -143,14 +179,17 @@ Object.assign(Component.prototype, {
   async guideReport(g, reason) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In to Report a Guide.'); return; }
     await k.c.from('nyc_guide_reports').insert({ guide_id: g.id, reason: reason || '' });
     this.setState(st => ({ guideOpen: null, guideMenu: '', guideAll: (st.guideAll || []).filter(x => x.id !== g.id) }));
+    this.guideForget(x => x.id === g.id);
     this.toast('Thanks for Telling Us. We’ll Look at It Within 24 Hours, and You Won’t See It Again.'); },
   async guideBlock(owner) { const k = this.gClient(); if (!k || !k.u) return;
     await k.c.from('nyc_blocks').insert({ blocked: owner });
     this.setState(st => ({ guideOpen: null, creatorOpen: null, guideMenu: '', guideAll: (st.guideAll || []).filter(x => x.owner !== owner) }));
+    this.guideForget(x => x.owner === owner);
     this.toast('Blocked. You Won’t See Their Guides or Stories.'); },
   async guideDelete(g) { const k = this.gClient(); if (!k || !k.u) return;
     const r = await k.c.from('nyc_guides').delete().eq('id', g.id); if (r.error) { this.toast('Couldn’t Delete It. Check Your Connection?'); return; }
     this.setState(st => ({ guideOpen: null, guideMenu: '', guideMine: (st.guideMine || []).filter(x => x.id !== g.id), guideAll: (st.guideAll || []).filter(x => x.id !== g.id) }));
+    this.guideForget(x => x.id === g.id);
     this.toast('Guide Deleted.'); },
   // A creator's page (Guide C).
   async creatorShow(uid) { const k = this.gClient(); if (!k) return; this.setState({ creatorOpen: { uid, loading: true }, creatorTab: 'all' });
@@ -261,6 +300,7 @@ Object.assign(Component.prototype, {
     const first = spots[0], city = cityAt([first.lat, first.lng]) || CUR.id;
     const row = { title, intro: e.intro.trim().slice(0, 400), city, cover: e.cover || first.photo || '', days: e.days, spots, price_cents: e.price || 0, status: 'published' };
     this.gEd({ busy: true });
+    this._gsMemo = null; // a new or renamed guide should show in the search
     const r = e.id ? await k.c.from('nyc_guides').update(row).eq('id', e.id).select(GUIDE_COLS).maybeSingle() : await k.c.from('nyc_guides').insert(row).select(GUIDE_COLS).maybeSingle();
     if (r.error || !r.data) { this.gEd({ busy: false }); this.toast(r.error && /payouts/i.test(r.error.message || '') ? 'Set Up Payouts Before Selling a Guide.' : r.error && /row-level|policy/i.test(r.error.message || '') ? 'Only Approved Creators Can Publish Guides.' : 'Couldn’t Publish It. Check Your Connection?'); return; }
     this.setState(st => ({ guideEd: null, guideMine: [r.data, ...(st.guideMine || []).filter(x => x.id !== r.data.id)], guideAll: [r.data, ...(st.guideAll || []).filter(x => x.id !== r.data.id)] }));
@@ -278,7 +318,7 @@ Object.assign(Component.prototype, {
     const low = t => String(t || '').trim().toLowerCase();
     const fresh = (e.pNew || []).filter(x => !all.some(p => (x.gid && p.gid === x.gid) || (low(p.name) === low(x.name) && (x.lat != null ? Math.abs(p.lat - x.lat) < .002 && Math.abs(p.lng - x.lng) < .002 : !!p.address && low(x.sub).startsWith(low(p.address).split(',')[0])))));
     const sel = e.pSel, map = e.pView === 'map';
-    return { q: e.q || '', onQ: ev => this.gPickQ(ev.target.value), clearQ: () => this.gPickQ(''), n: e.spots.length, total: list.length, any: all.length > 0, map,
+    return { q: e.q || '', ph: 'Search Any Place by Name', onQ: ev => this.gPickQ(ev.target.value), clearQ: () => this.gPickQ(''), n: e.spots.length, total: list.length, any: all.length > 0, map,
       setMap: on => this.gEd({ pView: on ? 'map' : 'list', pSel: null }), mapRef: this.gPickMapRef(), rows: list.slice(0, e.pMax || GUIDE_PICK_N).map(p => row(p)), more: list.length > (e.pMax || GUIDE_PICK_N) ? () => this.gEd(st => ({ pMax: (st.pMax || GUIDE_PICK_N) + GUIDE_PICK_N })) : null,
       news: fresh.map(x => { const r = row(x); return { ...r, toggle: r.on ? () => this.gPickToggle(x) : () => this.gPickNew(x, false), show: () => this.gPickNew(x, true) }; }), finding: !!e.pBusy, looked: !!q && e.pNewFor === q, where: (CITIES[this.gPickCity(e)] || CUR).name,
       cats: s.cats.filter(c => cn[c.id]).map(c => ({ key: c.id, label: c.name, col: c.color, n: cn[c.id], on: has('pCats', c.id), go: flip('pCats', c.id) })), allCats: !(e.pCats || []).length, clearCats: () => this.gEd({ pCats: [], pMax: GUIDE_PICK_N, pSel: null }), allN: inCity.length,
@@ -287,18 +327,21 @@ Object.assign(Component.prototype, {
       been: !!e.pBeen, setBeen: () => this.gEd({ pBeen: !e.pBeen, pMax: GUIDE_PICK_N, pSel: null }), filt: !!e.pFilt, openFilt: () => this.gEd({ pFilt: true }), closeFilt: () => this.gEd({ pFilt: false }),
       filtN: (e.pCats || []).length + (e.pAreas || []).length + (e.pCity ? 1 : 0) + (e.pBeen ? 1 : 0), clearAll: () => this.gEd({ pCats: [], pAreas: [], pCity: '', pBeen: false, pMax: GUIDE_PICK_N }),
       sel: sel && map ? row(sel, { sub: [(cats[sel.cat] || {}).name || sel.catName, sel.area].filter(Boolean).join(' · ') }) : null, back: () => this.gPickClose() }; },
-  guideVals() { const s = this.state, k = this.gClient(), me = k && k.u ? k.u.id : null, who = s.guideWho || {};
+  guideVals() { const s = this.state, k = this.gClient(), me = k && k.u ? k.u.id : null, found = this.guideFound(), who = found ? found.who : s.guideWho || {};
     const card = g => { const w = who[g.owner] || {}; return { key: g.id, id: g.id, title: g.title, cover: g.cover || (guideSpots(g)[0] || {}).photo || '', price: guidePrice(g), free: !g.price_cents,
       n: gNum(g), by: w.handle ? '@' + w.handle : '', status: g.status === 'published' ? 'Published' : g.status === 'draft' ? 'Draft' : 'Hidden',
       open: () => this.guideShow(g.id) }; };
     let seen = 0; try { seen = +(localStorage.getItem(GUIDE_SEEN) || 0); } catch (e) {}
     const recs = this.guideRecs(), newest = Math.max(0, ...(s.guideAll || []).filter(g => g.owner !== me).map(g => new Date(g.created_at).getTime() || 0));
-    const goGuides = () => { try { localStorage.setItem(GUIDE_SEEN, String(Date.now())); } catch (e) {} this.setState({ tab: 'guides', selId: null, placing: false, routeFor: null, tripSel: null }); this.guidesLoad(); };
+    const goGuides = () => { try { localStorage.setItem(GUIDE_SEEN, String(Date.now())); } catch (e) {} this.guideQ(''); this.setState({ tab: 'guides', selId: null, placing: false, routeFor: null, tripSel: null }); this.guidesLoad(); };
     const out = { guidesDisplay: s.tab === 'guides' ? 'block' : 'none', goGuides,
       // A dot on the Guides tab when a creator published something since you last looked (not the first time: then every guide is new).
       guideDot: s.tab !== 'guides' && seen > 0 && newest > seen,
       guideRecs: recs.slice(0, 8).map(r => ({ ...card(r.g), why: r.why, city: (CITIES[r.g.city] || {}).name || '', notFor: () => this.guideNotFor(r.g) })),
-      guideMore: recs.slice(8).map(card), guideRecN: recs.length,
+      guideSearch: { q: s.guideQ || '', ph: 'Search Guides or Creators', onQ: ev => this.guideQ(ev.target.value), clearQ: () => this.guideQ(''), on: !!found, finding: !!s.guideFinding, failed: !!s.guideFindErr,
+        guides: found ? found.guides.map(card) : [], creators: found ? found.creators.map(w => ({ key: w.user_id, name: w.name || '@' + w.handle, handle: w.name ? '@' + w.handle : '', avatar: w.avatar || '',
+          initial: ((w.name || w.handle || 'S').trim()[0] || 'S').toUpperCase(), open: () => this.creatorShow(w.user_id) })) : [] },
+      guideMore: recs.slice(8).map(r => card(r.g)), guideRecN: recs.length,
       tabGuideFg: s.tab === 'guides' ? C.blue : '#3A4470', guideSetup: s.guideSetup, guideSignedIn: !!me,
       guideAll: recs.map(r => card(r.g)), guideMine: (s.guideMine || []).map(card), guideGot: (s.guideGot || []).map(card),
       guideCreator: s.guideMe ? { ...s.guideMe, pending: !s.guideMe.approved } : null, guideNew: () => this.guideNew(), guideApplyStart: () => this.guideApplyStart(),

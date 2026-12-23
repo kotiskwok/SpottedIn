@@ -2182,6 +2182,14 @@ const gdGlowY = html`<div aria-hidden="true" style=${S('position:absolute;top:-5
 const gdGlassRow = (key, cover, title, line, right, onClick) => html`<button key=${key} onClick=${onClick} style=${S(`display:flex;align-items:center;gap:12px;padding:9px;border-radius:18px;${GLC};width:100%;text-align:left;font-family:inherit;color:#10183F;cursor:pointer`)}>
   ${gdThumbG(cover, '', 48)}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:1px')}><span style=${S('font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${title}</span><span style=${S('font-size:12px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${line}</span></span>
   ${right ? html`<span style=${S('flex:none;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums')}>${right}</span>` : null}</button>`;
+// Guides search results: creators first, then guides.
+const gdFound = k => html`${k.creators.length > 0 && html`<span style=${S('font-size:16px;font-weight:700;margin-top:6px')}>Creators</span>
+    ${k.creators.map(c => html`<button key=${c.key} onClick=${c.open} style=${S(`display:flex;align-items:center;gap:12px;padding:9px 14px 9px 9px;border-radius:18px;${GLC};width:100%;text-align:left;font-family:inherit;color:#10183F;cursor:pointer`)}>
+      ${Avatar(c.avatar, c.initial, 48, '#1B3DB8', 'flex:none;font-size:19px;font-weight:700')}<span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${RAW(c.name)}</span>${c.handle && html`<span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>${RAW(c.handle)}</span>`}</span>${Ico('M9 6l6 6-6 6', 16, '#5A6285', 2.4)}</button>`)}`}
+  ${k.guides.length > 0 && html`<span style=${S('font-size:16px;font-weight:700;margin-top:6px')}>Guides</span><div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${k.guides.map(gdCard)}</div>`}
+  <div role="status" style=${S('text-align:center;font-size:13px;font-weight:600;color:#4A5275')}>${k.finding ? html`<span style=${S('display:block;padding:10px 0')}>Searching All Guides…</span>`
+    : k.failed ? html`<span style=${S('display:block;padding:10px 0')}>Couldn’t Search All Guides. Check Your Connection?</span>`
+    : !k.guides.length && !k.creators.length ? html`<span style=${S('display:flex;flex-direction:column;gap:8px;padding:36px 20px')}><span style=${S('font-size:20px;font-weight:700;color:#10183F')}>No Matches Yet</span><span style=${S('font-size:14px;font-weight:500;line-height:1.45')}>Try another guide name or creator.</span></span>` : null}</div>`;
 function GuidesScreen(v) {
   const c = v.guideCreator, e = v.guideEarn, p = v.guidePay, creator = c && !c.pending, seg = v.guideSeg;
   const stat = (n, l) => html`<span key=${l} style=${S('display:flex;flex-direction:column;align-items:center;text-align:center')}><b style=${S('font-size:17px;font-variant-numeric:tabular-nums')}>${n}</b><span style=${S('font-size:11.5px;font-weight:600;opacity:.8')}>${l}</span></span>`;
@@ -2196,6 +2204,8 @@ function GuidesScreen(v) {
     <div class="noscroll" style=${S('position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch')}>
       <div style=${S(`max-width:560px;margin:0 auto;padding:${T(166)} 16px ${B(40)};display:flex;flex-direction:column;gap:10px`)}>
         ${v.guideSetup === 'missing' ? html`<div style=${S(GD_ROW + ';flex-direction:column;align-items:flex-start;gap:4px;padding:14px')}><b>Guides Need One Setup Step</b><span style=${S('font-size:13px;color:#5A6285')}>Run supabase/guides.sql in Supabase → SQL Editor.</span></div>` : null}
+        ${v.guideSetup !== 'missing' && gpSearch(v.guideSearch, 'flex:none')}
+        ${v.guideSearch.on ? gdFound(v.guideSearch) : html`
         ${v.guideRecs.length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline')}><span style=${S('font-size:20px;font-weight:800;letter-spacing:-.02em')}>Guides Picked for You</span></div>
         <div class="noscroll" style=${S('display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:2px 16px 6px')}>${v.guideRecs.map(gdRec)}</div>`}
         ${creator ? html`<div style=${S(GD_BLUE + ';display:flex;flex-direction:column;gap:12px')}>${gdGlowY}
@@ -2218,7 +2228,7 @@ function GuidesScreen(v) {
         ${v.guideMore.length > 0 && html`<div style=${S('display:flex;justify-content:space-between;align-items:baseline;margin-top:8px')}><span style=${S('font-size:16px;font-weight:700')}>More Guides to Try</span></div>
         <div style=${S('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px')}>${v.guideMore.map(gdCard)}</div>`}
         ${v.guideAdmin && GuideAdmin(v.guideAdmin)}
-        ${!v.guideSetup && !v.guideRecN && !v.guideGot.length && !creator && !I18N.zh && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New Guides from Creators Will Show Up Here.</span>`}
+        ${!v.guideSetup && !v.guideRecN && !v.guideGot.length && !creator && !I18N.zh && html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center;margin-top:8px')}>New Guides from Creators Will Show Up Here.</span>`}`}
       </div>
     </div>
   </div>`;
@@ -2336,7 +2346,7 @@ const gpRow = (r, go) => html`<button key=${r.key} onClick=${go || r.toggle} dis
 const gpChip = c => html`<button key=${c.key} onClick=${c.go} aria-pressed=${!!c.on} style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid ${c.on ? 'transparent' : 'rgba(16,24,63,.12)'};background:${c.on ? '#10183F' : 'rgba(255,255,255,.7)'};color:${c.on ? '#FFFFFF' : '#10183F'}`)}>${c.col ? html`<span style=${S(`width:9px;height:9px;flex:none;border-radius:50%;background:${c.col}`)}></span>` : ''}${c.label}${c.n != null && html`<span style=${S('font-size:11.5px;font-weight:600;opacity:.65')}>${c.n}</span>`}</button>`;
 const gpLabel = (t, n) => html`<span style=${S('display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 0;font-size:13px;font-weight:700;color:#4A5275')}><span>${t}</span>${n != null && html`<span style=${S('font-weight:600')}>${n}</span>`}</span>`;
 const gpSearch = (k, extra) => html`<label style=${S(`height:46px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(16,24,63,.1);display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;box-sizing:border-box;${extra || ''}`)}>${Ico('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4', 18, '#4A5275', 2.4)}
-    <input value=${k.q} onInput=${k.onQ} placeholder="Search Any Place by Name" aria-label="Search Any Place by Name" enterkeyhint="search" autocomplete="off" style=${S('flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:500;color:#10183F;outline:none')}/>
+    <input value=${k.q} onInput=${k.onQ} placeholder=${k.ph} aria-label=${k.ph} enterkeyhint="search" onKeyDown=${e => { if (e.key === 'Enter') e.currentTarget.blur(); }} autocomplete="off" style=${S('flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:16px;font-weight:500;color:#10183F;outline:none')}/>
     ${k.q && html`<button onClick=${k.clearQ} aria-label="Clear Search" style=${S('width:32px;height:32px;flex:none;border-radius:50%;border:0;background:rgba(16,24,63,.07);color:#10183F;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0')}>${Ico(X_D, 14, 'currentColor', 2.6)}</button>`}</label>`;
 const gpChips = k => html`<div class="noscroll" style=${S('display:flex;gap:6px;overflow-x:auto;margin:0 -12px;padding:0 12px')}>
     <button onClick=${k.openFilt} aria-label="Filters" style=${S(`flex:none;height:36px;padding:0 13px;border-radius:999px;border:0;background:#1B3DB8;color:#FFFFFF;font-family:inherit;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:7px;cursor:pointer`)}>${Ico('M4 7h16M7 12h10M10 17h4', 15, 'currentColor', 2.4)}${k.filtN ? k.filtN : 'Filters'}</button>

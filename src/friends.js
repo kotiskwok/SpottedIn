@@ -248,7 +248,7 @@ Object.assign(Component.prototype, {
       openAcct: () => this.setState({ meOpen: false, acctOpen: true }),
       openFriends: () => { this.setState({ meOpen: false, frOpen: true, frProfile: null }); if (Date.now() - (s.frAt || 0) > 30000) this.frRefresh(); },
       openSee: () => this.setState({ meOpen: false, frOpen: true, frSeeOpen: true }),
-      openGuides: () => { this.setState({ meOpen: false, frOpen: false, tab: 'guides', selId: null }); this.guidesLoad && this.guidesLoad(); } }; },
+      openGuides: () => { this.setState({ meOpen: false, frOpen: false, tab: 'guides', selId: null }); this.guideQ(''); this.guidesLoad && this.guidesLoad(); } }; },
   friendVals() { const s = this.state, k = s.auth === 'signedIn', st = s.frState || {}, me = window.NYCLists && NYCLists.uid();
     const photo = id => window.NYCSync && NYCSync.avatarUrl ? NYCSync.avatarUrl(id, 0) : null;
     const person = f => ({ id: f.id, name: f.name ? frFirst(f.name) : f.username ? '@' + f.username : 'Someone', handle: f.username ? '@' + f.username : '', initial: ((f.name || f.username || '?').trim()[0] || '?').toUpperCase(), bg: frCol(f.id), src: photo(f.id) });
