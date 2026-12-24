@@ -12,6 +12,7 @@
 // { kind: 'order', … } instead asks what to order at a spot (see _order.js).
 // Only signed-in users of this app can call it. Costs a few cents, so the app calls it on a tap and saves the answer.
 
+const { placesKey } = require('./_places');
 const { cors, send, requireUser, readJson, cityFor } = require('./_shared');
 const { aiGate } = require('./_plus');
 const { crawlBooking, venueLink, PLATFORM, host, root } = require('./_bookfind');
@@ -33,7 +34,7 @@ const TOOL = {
 };
 
 async function googleInfo(body, city) {
-  const key = process.env.GOOGLE_MAPS_API_KEY; if (!key) return null;
+  const key = placesKey(); if (!key) return null;
   const q = [body.name, body.address || body.area, city.name].filter(Boolean).join(', ');
   const req = { textQuery: q, pageSize: 1, languageCode: 'en' };
   if (body.ll) req.locationBias = { circle: { center: { latitude: body.ll[0], longitude: body.ll[1] }, radius: 500 } };

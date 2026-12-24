@@ -220,7 +220,7 @@ Object.assign(Component.prototype, {
   async frSpotHours(key, r) { if (this._hOff || !r || !r.name || !isFinite(r.lat)) return; this._frH = this._frH || {}; if (this._frH[key]) return; this._frH[key] = 1;
     const token = window.NYCSync && NYCSync.getToken ? await NYCSync.getToken() : null; if (!token) return;
     try { const r2 = await fetch(API('/api/hours'), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-        body: JSON.stringify({ spots: [{ id: 'f', q: placeQ(r), n: r.name, ll: [+r.lat, +r.lng] }] }) });
+        body: JSON.stringify({ spots: [{ id: 'f', q: placeQ(r), n: r.name, ll: [+r.lat, +r.lng], ...(r.gid ? { gid: r.gid } : {}) }] }) });
       if (r2.status === 503) { this._hOff = true; return; } if (!r2.ok) { this._frH[key] = 0; return; }
       const h = ((await r2.json()).hours || {}).f; this.setState(st => ({ frHours: { ...(st.frHours || {}), [key]: h || { none: 1 } } })); } catch (e) { this._frH[key] = 0; } },
   // Undo a save from a friend: take that spot back off your map (the copy saved from them if there are two).
