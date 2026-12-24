@@ -3,7 +3,8 @@
 //   { action: 'detail', id, session }                  → { place: { name, address, lat, lng, types, price } }
 //   { action: 'pin', ids: [up to 20 place ids] }        → { places: { id: { gid, lat, lng, address, full, hood, town, types } }, later: [ids to ask again] }
 //                                                         (Import from Google Maps; only fields in Google's cheapest location tier, so no name or price)
-//   { action: 'find', q, city, near? }                 → { place: {…same…, gid} | null }  (best match for "name, address"; pins AI-filled spots, and gives reviews their place id)
+//   { action: 'find', q, city, near? }                 → { place: {…same…, gid} | null }  (best match for "name, address"; pins AI-filled spots.
+//                                                         With `near` it only gives a saved spot its place id for reviews: { gid, lat, lng }, a free search plus the cheapest lookup)
 // Uses Places API (New). The key stays on the server; only signed-in users of this app can call it.
 // Pass the same `session` (a random id) to every 'auto' call and the final 'detail' call for one place:
 // Google then bills the typing as one session.
@@ -12,6 +13,7 @@
 //   GOOGLE_MAPS_API_KEY  (optional) — without it this returns 503 and the app falls back to OpenStreetMap search.
 
 const { cors, send, requireUser, readJson, cityFor } = require('./_shared');
+const { placesKey, findIds, details } = require('./_places');
 
 // The five boroughs (a little generous).
 const NYC = { low: { latitude: 40.49, longitude: -74.27 }, high: { latitude: 40.93, longitude: -73.68 } };
@@ -31,7 +33,7 @@ async function google(path, opts) {
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 8000);
   try {
     const r = await fetch('https://places.googleapis.com/v1/' + path, { ...opts, signal: ac.signal,
-      headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': process.env.GOOGLE_MAPS_API_KEY, ...(opts.headers || {}) } });
+      headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': placesKey(), ...(opts.headers || {}) } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error((j.error && j.error.message) || ('Google error ' + r.status)); e.status = r.status; throw e; }
     return j;
@@ -45,7 +47,7 @@ module.exports = async (req, res) => {
   if (req.method === 'GET') return require('./_geocode')(req, res);
   if (cors(req, res)) return;
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
-  if (!process.env.GOOGLE_MAPS_API_KEY) return send(res, 503, { error: 'Google place search isn’t set up (add GOOGLE_MAPS_API_KEY in Vercel).' });
+  if (!placesKey()) return send(res, 503, { error: 'Google place search isn’t set up (add GOOGLE_MAPS_API_KEY in Vercel).' });
   if (!(await signedIn(req, res))) return;
   let body; try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Bad request.' }); }
   const session = String(body.session || '').replace(/[^\w-]/g, '').slice(0, 64) || undefined;
@@ -96,9 +98,14 @@ module.exports = async (req, res) => {
     if (body.action === 'find') {
       const q = String(body.q || '').trim().slice(0, 200);
       if (q.length < 2) return send(res, 200, { place: null });
+      const at = Array.isArray(body.near) && body.near.length === 2 && body.near.every(Number.isFinite) ? body.near : null;
+      if (at) {
+        const [id] = await findIds(q, { locationBias: { circle: { center: { latitude: at[0], longitude: at[1] }, radius: 400 } } }, 1, placesKey());
+        const p = id ? await details(id, 'id,location', placesKey()) : null;
+        return send(res, 200, { place: p && p.location ? { gid: p.id || id, lat: p.location.latitude, lng: p.location.longitude } : null });
+      }
       const j = await google('places:searchText', { method: 'POST', headers: { 'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.location,places.types,places.primaryType,places.priceLevel,places.addressComponents' },
-        body: JSON.stringify({ textQuery: q, pageSize: 1, languageCode: 'en', ...(Array.isArray(body.near) && body.near.length === 2 && body.near.every(Number.isFinite)
-          ? { locationBias: { circle: { center: { latitude: body.near[0], longitude: body.near[1] }, radius: 400 } } } : anywhere ? {} : { locationRestriction: { rectangle: box } }) }) });
+        body: JSON.stringify({ textQuery: q, pageSize: 1, languageCode: 'en', ...(anywhere ? {} : { locationRestriction: { rectangle: box } }) }) });
       const p = (j.places || [])[0];
       if (!p || !p.location) return send(res, 200, { place: null });
       const comp = type => ((p.addressComponents || []).find(c => (c.types || []).includes(type)) || {}).shortText || '';

@@ -15,6 +15,8 @@
 const { cors, send, requireUser, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj } = require('./_shared');
 const { aiGate } = require('./_plus');
 const G = require('./_gmaps');
+const { sameName } = require('./_match');
+const { placesKey, findIds, details, hoursOf, HOURS } = require('./_places');
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const UA_BOT = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 const UA_DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -227,28 +229,29 @@ async function readPost(url) {
   return out;
 }
 
-// Pin a found place with Google's place search (when GOOGLE_MAPS_API_KEY is set), so the app doesn't have to
-// geocode it: Google knows businesses by name (stalls in food halls too), where an address search often doesn't.
+// Pin a found place with Google (when its key is set), so the app doesn't have to geocode it: Google knows businesses
+// by name (stalls in food halls too), where an address search often doesn't. The same paid call brings its hours and
+// place id (_places.js), so opening the new spot's card doesn't look it up again.
 async function pinPlace(p, city) {
-  const key = process.env.GOOGLE_MAPS_API_KEY; if (!key || !p || !p.name) return;
+  const key = placesKey(); if (!key || !p || !p.name) return;
   const c = city.box ? city : CITIES.nyc, b = c.box;
-  const search = async q => {
+  const where = c.any ? {} : { locationRestriction: { rectangle: { low: { latitude: b[0], longitude: b[1] }, high: { latitude: b[2], longitude: b[3] } } } };
+  const search = async (parts, mask) => {
     try {
-      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
-      const r = await fetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', signal: ac.signal,
-        headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'places.displayName,places.location,places.formattedAddress' },
-        body: JSON.stringify({ textQuery: q, pageSize: 1, languageCode: 'en', ...(c.any ? {} : { locationRestriction: { rectangle: { low: { latitude: b[0], longitude: b[1] }, high: { latitude: b[2], longitude: b[3] } } } }) }) });
-      clearTimeout(t);
-      const g = r.ok ? ((await r.json()).places || [])[0] : null;
+      const [id] = await findIds([...parts, p.neighborhood, c.pin || c.name].filter(Boolean).join(', '), where, 1, key);
+      const g = id ? await details(id, mask, key) : null;
       return g && g.location && inCityBox(g.location.latitude, g.location.longitude, c) ? g : null;
     } catch (e) { return null; }
   };
   // Chains have several branches: when the post gives a street address, the match must be at that street number,
-  // otherwise pin the address itself.
+  // otherwise pin the address itself (location only, Google's cheapest tier).
   const num = (String(p.address || '').match(/^\s*(\d+[A-Za-z]?)\b/) || [])[1];
-  let g = await search([p.name, p.address, p.neighborhood, c.pin || c.name].filter(Boolean).join(', '));
-  if (g && num && !new RegExp('(^|[\\s,])' + num + '\\b').test(g.formattedAddress || '')) g = await search([p.address, p.neighborhood, c.pin || c.name].filter(Boolean).join(', '));
-  if (g) { p.lat = +g.location.latitude.toFixed(6); p.lng = +g.location.longitude.toFixed(6); }
+  let g = await search([p.name, p.address], HOURS), same = true;
+  if (g && num && !new RegExp('(^|[\\s,])' + num + '\\b').test(g.formattedAddress || '')) { same = false; g = await search([p.address], 'location'); }
+  if (!g) return;
+  p.lat = +g.location.latitude.toFixed(6); p.lng = +g.location.longitude.toFixed(6);
+  // Only a place with this name: a wrong match would give the spot someone else's hours, photo and reviews.
+  if (same && g.id && sameName(p.name, g.displayName && g.displayName.text)) { p.gid = g.id; p.hours = hoursOf(g) || { none: 1, v: 2 }; }
 }
 
 const TOOL = {
@@ -514,5 +517,5 @@ async function extractCore(body) {
     return [502, { error: 'AI couldn’t read it right now. ' + (e.message || 'Try Again') }];
   }
 }
-module.exports.extractCore = extractCore;
+module.exports.extractCore = extractCore; module.exports.pinPlace = pinPlace;
 module.exports.readPost = readPost; module.exports.watchVideo = watchVideo;
