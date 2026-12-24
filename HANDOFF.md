@@ -305,7 +305,7 @@ still with reduced motion. The 中文 / English switch is in the nav and footer.
 
 ### Duplicates and photos
 - Duplicate spots (same `gid`, or the same name within ~150 m on the same map) fold into one automatically (`dedupeSpots` / `foldDupes`): the most complete copy stays and fills gaps from the other; plans are repointed.
-- Spot photos: `/api/photo` finds the place on Google (by `gid`, else Text Search near the pin, name must match), then uses the place's own website share image (og:image, `api/_siteimg.js`; Claude checks it's a real photo, not a logo or menu), else Google's first photo at 1200 px (one paid download; the old six-photo AI compare was dropped Dec 18 2026 after a $553 Places bill). Every answer is saved in the private Supabase Storage bucket `gphotos` (photos 30 days, "no photo" 14 days), so repeat views skip Google; `x-photo` says saved / site / google / none, and `GET /api/photo?probe=store&app=ios` checks the store. CDN cache a month on top. Your own spot photos save at 1600×1200, list photos at 1000×1000.
+- Spot photos: `/api/photo` finds the place on Google (by `gid`, else a free id search near the pin, name must match), then uses Google's first photo at 1200 px, or when Google has none the place's own website share image (og:image, `api/_siteimg.js`; Claude checks it's a real photo, not a logo or menu). One paid download ($7 per 1,000; the website came first until Dec 24 2026, but asking Google for it costs $20; the old six-photo AI compare was dropped Dec 18 2026 after a $553 Places bill). Every answer is saved in the private Supabase Storage bucket `gphotos` (photos 30 days, "no photo" 14 days), so repeat views skip Google; `x-photo` says saved / site / google / none, and `GET /api/photo?probe=store&app=ios` checks the store. CDN cache a month on top. Your own spot photos save at 1600×1200, list photos at 1000×1000.
 
 ### Spotted In Plus (paid tier)
 - **Free:** 10 AI reads a month and 3 lists you own. **Plus** ($3.99 a month or $29.99 a year, 7-day free trial on yearly): unlimited AI reads (a hidden fair-use ceiling of 500 a month) and unlimited lists. Joining friends' lists, saving by name, maps, Explore, Route, friends and reviews are free for everyone.
@@ -384,7 +384,7 @@ Design: **Island Line** (round 3, Dec 2026). The map fills the screen; tabs are 
 | **OpenStreetMap** | Address search (Nominatim; the iPhone app goes through `/api/geocode`), Photon fallback suggestions, station/neighborhood data and non-NYC transit lines (Overpass) | No key |
 | **Transit feeds** | NYC buses (data.ny.gov); live bike docks for Citi Bike, Bike Share Toronto, Bluebikes (GBFS) | No key |
 
-**Secret keys live only in Vercel** → project nyc → Settings → Environment Variables. Never in code or chat. After adding one, redeploy. Keys are switched on for both **Production** and **Preview**, so branch previews get Google photos, AI and Apple Maps too.
+**Secret keys live only in Vercel** → project nyc → Settings → Environment Variables. Never in code or chat. After adding one, redeploy. Keys are switched on for both **Production** and **Preview**, so branch previews get AI and Apple Maps too. Google is the exception: previews make no paid Google calls (they were 37% of all Google calls Dec 14-24, 2026), so they show only photos already saved, search with OpenStreetMap and have no new hours. To test Google on a branch, add `GOOGLE_IN_PREVIEW=1` for that branch in Vercel, and take it off after.
 
 | Variable | Status | Turns on |
 |---|---|---|
@@ -424,7 +424,8 @@ Checked against Vercel on Dec 21, 2026 (names only). Optional, with defaults in 
 - **Quick checks:** `GET /api/extract?probe=1` → `{"ffmpeg":true,"speech":true}`. `GET /api/photo?probe=1` → 204 when Google photos work.
 - **Photos saved?** `GET /api/photo?probe=store&app=ios` → `{"store":"ok","guides":"ok"}` when the photo store works and the server can read the guide sales table (same key). "Invalid Compact JWS" in the logs means `SUPABASE_SERVICE_ROLE_KEY` is wrong (Dec 2026: the saved value was about 400 characters of ordinary text, not a key).
 - **Photos all failing at once** (403 "Permission denied" or a 429 with little use) has twice been Google account trouble, not code: 2-step verification not turned on (Dec 15) and billing past due (Dec 18). Check Google Cloud → Billing first.
-- **Missing spot photos** otherwise mean Google's daily Text Search quota ran out (`/api/photo` gets 429 "SearchTextRequest per day"). Check Vercel runtime logs first. The fix is Google Cloud console → Places API (New) → Quotas. Text Search is also used by `hours`, `extract` (pinning), `booking` and `places`, so a used-up quota breaks those too. `api/photo.js` reads by place id (`&id=gid`) when a spot has one, which avoids Text Search.
+- **Missing spot photos** otherwise mean Google's daily Text Search quota ran out (`/api/photo` gets 429 "SearchTextRequest per day"). Check Vercel runtime logs first. The fix is Google Cloud console → Places API (New) → Quotas. Text Search is also used by `hours`, `extract` (pinning), `booking` and `places`, so a used-up quota breaks those too. Spots with a place id (`gid`) skip Text Search.
+- **One Google lookup per spot** (`api/_places.js`, Dec 24 2026): a Text Search asking only for `places.id` is free, then one Place Details call ($20 per 1,000) brings the pin, hours, phone and id. `extract` returns `gid` and `hours` with each place and the app keeps them, so its card, photo and reviews don't search again. A request is billed at its dearest field, so check a field's price before adding it. `node scripts/test-places.js` checks what each feature costs.
 - **Vercel Hobby keeps runtime logs for 1 hour**, so check soon after a failure.
 
 ---
@@ -471,7 +472,7 @@ Endpoints check the caller's Supabase token, except `photo`, `geocode`, `bus` an
 | `POST /api/hours` | Opening hours for up to 25 spots (Google Places). Powers Open Now and the hours line. |
 | `POST /api/vibe` | Vibe search: Claude ranks the user's own saved spots against a plain-language request. |
 | `POST /api/booking` | A restaurant's one verified booking page (Google Places, then its own website / Instagram bio / Linktree via `api/_bookfind.js`, then Claude web search + fetch). With `kind: 'order'` it answers what to order instead (`api/_order.js`; folded in because Vercel's plan allows 12 functions, and there are 12). |
-| `GET /api/photo?q=&ll=` | A spot's photo: saved copy, else its website's share image, else one Google photo (see Duplicates and photos). |
+| `GET /api/photo?q=&ll=` | A spot's photo: saved copy, else else one Google photo, else its website's share image (see Duplicates and photos). |
 | `GET /api/geocode` | OpenStreetMap address search for the iPhone app (`_geocode.js`, served by `places.js` through a rewrite; `middleware.ts` counts as the 12th function). |
 | `/api/guides`, `/api/pay` | Creator Guides (claims, payouts, refunds; `_guides.js`) and paid lists (`_pay.js`), both rewritten to `account.js`. |
 | `POST /api/transcribe` | OpenAI speech-to-text for phone videos. |
@@ -648,6 +649,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `approvals.html` | Creator approvals (`/approvals`), only for accounts in `GUIDES_ADMIN`. English, Cantonese, light and dark in one file |
 | `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
 | `sbKey()`, `sbHeaders()` in `api/_shared.js` | The one way server code reads the Supabase key; use these instead of the variable itself |
+| `api/_places.js` | Google lookups at the lowest price, shared by extract, hours, photo and places |
 | `api/_match.js`, `api/_siteimg.js` | Checks that a Google result is really the place; the website-photo picker |
 | `src/plus.js`, `src/account.js`, `src/i18n.js`, `src/lang-zh-hk.js` | Plus paywall and limits; Your Account; Cantonese string swap and copy |
 | `home.html`, `home-zh.html`, `scripts/home/` | The website (built from one template by `scripts/home/build.py`) |

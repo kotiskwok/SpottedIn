@@ -9,7 +9,9 @@ const { sameName, metres } = require('./_match');
 
 const idOk = id => /^[A-Za-z0-9_-]{10,300}$/.test(String(id || ''));
 
-const placesKey = () => process.env.GOOGLE_MAPS_API_KEY || '';
+// The Google key, or '' where paid lookups are off. Test versions (Vercel previews) don't use Google unless
+// GOOGLE_IN_PREVIEW=1 is set there: they made over a third of December 2026's Google calls.
+const placesKey = () => process.env.VERCEL_ENV === 'preview' && process.env.GOOGLE_IN_PREVIEW !== '1' ? '' : process.env.GOOGLE_MAPS_API_KEY || '';
 
 async function google(path, opts, key, ms) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 7000);
