@@ -351,6 +351,10 @@ const cityNow=id=>{try{const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ[id]|
 const clock=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(h<12?' AM':' PM');};
 const HOURS_TTL=30*864e5;
 // v:2 answers carry the phone number and come from a name-checked match, so older ones are asked for again once.
+// Hours from the server as they're kept on a spot (the place id that comes with them goes on the spot itself).
+const aiHours=(h,t)=>{const {gid,...k}=h||{none:1,v:2};return {hours:{...k,t:t||Date.now()}};};
+// The place id and hours the server found while pinning an AI-read spot, so its card doesn't look it up again.
+const aiFound=(p,ll)=>p&&p.gid&&km([+p.lat,+p.lng],ll)<.1?{gid:p.gid,...(p.hours?aiHours(p.hours):{})}:{};
 const needHours=p=>!p.hours||!p.hours.t||!p.hours.v||Date.now()-p.hours.t>HOURS_TTL;
 // {open, label, soon} for a spot right now, or null when its hours aren't known.
 const openInfo=(p,now)=>{const h=p.hours;if(!h||h.none)return null;
@@ -614,19 +618,21 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(!ok){this.setState({vibeBusy:false,vibeMsg:(j&&j.error)||'Couldn’t Reach Vibe Search. Check Your Connection?'});return;}
     const m=(j&&j.matches)||[];
     this.setState({vibeBusy:false,vibe:{q,ids:m.map(x=>x.id),why:Object.fromEntries(m.map(x=>[x.id,x.why]))},vibeMsg:m.length?'':'Nothing You Saved Fits That Vibe. Try Different Words?'});}
-  // Fetch opening hours for spots that don't have them yet (or haven't been checked in a month).
-  async fetchHours(ids){if(this._hOff)return;this._hq=this._hq||new Set();
+  // Fetch opening hours for spots that don't have them yet (or haven't been checked in a month). Google's place id
+  // comes back with them and stays on the spot, so its photo and reviews don't need a search of their own.
+  fetchHours(ids){const run=this.readHours(ids);this._hw=this._hw||{};ids.forEach(id=>{const was=this._hw[id];this._hw[id]=was?Promise.all([was,run]):run;});return run;}
+  async readHours(ids){if(this._hOff)return;this._hq=this._hq||new Set();
     const s=this.state,want=s.places.filter(p=>ids.includes(p.id)&&needHours(p)&&!this._hq.has(p.id));if(!want.length)return;
     const token=window.NYCSync&&NYCSync.getToken?await NYCSync.getToken():null;if(!token)return;
     want.forEach(p=>this._hq.add(p.id));const many=want.length>1;if(many)this.setState({hoursBusy:true});
     for(let i=0;i<want.length;i+=25){const part=want.slice(i,i+25);let got=null;
       try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),30000);
         const r=await fetch(API('/api/hours'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
-          body:JSON.stringify({spots:part.map(p=>({id:p.id,q:placeQ(p),n:p.name,ll:[p.lat,p.lng]}))})});clearTimeout(t);
+          body:JSON.stringify({spots:part.map(p=>({id:p.id,q:placeQ(p),n:p.name,ll:[p.lat,p.lng],...(p.gid?{gid:p.gid}:{})}))})});clearTimeout(t);
         if(r.status===503){this._hOff=true;break;}if(r.ok)got=(await r.json()).hours||{};}catch(e){}
       if(!got){part.forEach(p=>this._hq.delete(p.id));continue;}
       const t0=Date.now();
-      this.setState(st=>({places:st.places.map(p=>p.id in got?{...p,hours:got[p.id]?{...got[p.id],t:t0}:{none:1,t:t0,v:2}}:p)}));}
+      this.setState(st=>({places:st.places.map(p=>p.id in got?{...p,...aiHours(got[p.id],t0),...(!p.gid&&got[p.id]&&got[p.id].gid?{gid:got[p.id].gid}:{})}:p)}));}
     if(many)this.setState({hoursBusy:false});}
   toggleOpenNow(){const on=!this.state.openNow;this.setState({openNow:on});if(on)this.fetchHours(this.state.places.map(p=>p.id));}
   // Explore search: every word typed must appear in the spot's name, area, address or note.
@@ -788,7 +794,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     // The spot goes on the map its coordinates are on (a Jersey City spot saved from the NYC map is filed under Jersey City).
     const city=cityAt(ll)||CUR.id,away=city!==CUR.id,town=townOf(f.address);
     const area=away?(hoodFor(city,ll,f.address)||CITIES[city].q||''):f.area==='auto'?(hoodAt(ll)||(isSoon(CUR)?(town.split(',')[0]||CUR.q):'Midtown')):f.area;
-    const p={id:f.id||('p'+Date.now()),city,name:f.name.trim(),cat:f.cat,area,lat:ll[0],lng:ll[1],url:f.url.trim(),source:detect(f.url.trim())||'manual',address:f.address.trim(),note:f.note.trim(),pub:!!f.pub,fpriv:!!f.fpriv,...(()=>{const n=(f.evN||'').trim();return n&&okDay(f.evD1)?{ev:{n,d1:f.evD1,...(okDay(f.evD2)&&f.evD2>f.evD1?{d2:f.evD2}:{}),...((f.evTm||'').trim()?{tm:f.evTm.trim()}:{})}}:{ev:null};})(),order:orderList(f.order),orderChk:orderList(f.order).length?null:(orig&&orig.orderChk)||null,...(f.gid?{gid:f.gid}:{}),reserve:/^https?:\/\//i.test((f.reserve||"").trim())?f.reserve.trim():'',reserveChk:/^https?:\/\//i.test((f.reserve||"").trim())?null:(orig&&orig.reserveChk)||null,price:this.priced(f.cat)?(f.price||0):0,visited:orig?orig.visited:false,...(orig?{}:{via:this.viaOf(f.url)})};
+    const p={id:f.id||('p'+Date.now()),city,name:f.name.trim(),cat:f.cat,area,lat:ll[0],lng:ll[1],url:f.url.trim(),source:detect(f.url.trim())||'manual',address:f.address.trim(),note:f.note.trim(),pub:!!f.pub,fpriv:!!f.fpriv,...(()=>{const n=(f.evN||'').trim();return n&&okDay(f.evD1)?{ev:{n,d1:f.evD1,...(okDay(f.evD2)&&f.evD2>f.evD1?{d2:f.evD2}:{}),...((f.evTm||'').trim()?{tm:f.evTm.trim()}:{})}}:{ev:null};})(),order:orderList(f.order),orderChk:orderList(f.order).length?null:(orig&&orig.orderChk)||null,...(f.gid?{gid:f.gid}:{}),...(()=>{const g=f.found;return g&&g.gid&&g.name===f.name.trim()&&km(g.ll,ll)<.1?{gid:g.gid,...(g.hours?{hours:g.hours}:{})}:{};})(),reserve:/^https?:\/\//i.test((f.reserve||"").trim())?f.reserve.trim():'',reserveChk:/^https?:\/\//i.test((f.reserve||"").trim())?null:(orig&&orig.reserveChk)||null,price:this.priced(f.cat)?(f.price||0):0,visited:orig?orig.visited:false,...(orig?{}:{via:this.viaOf(f.url)})};
     if(s.addTarget&&!orig){const tid=s.addTarget;this.addStopsTo(tid,[p],false,s.addTargetDay);this.setState({addOpen:false,addTarget:null,addTargetDay:0,tab:'lists',tripId:tid,tripView:'list',tripSel:null});this.toast('Added to the List.');return;}
     if(!orig)this.coachAfter(p.via);
     if(!orig||orig.city!==city)this.cityDemand(city,p,'save');
@@ -970,11 +976,12 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(res&&res[0]){const ll=[r5(+res[0].lat),r5(+res[0].lon)];if(!ao||km(ll,ao.c)<=3)return ll;}return null;}
   async aiApply(p,multi){const s=this.state,catOk=p.category_id&&s.cats.some(c=>c.id===p.category_id),area=this.aiArea(p.neighborhood);
     this.setForm({name:p.name||s.form.name,cat:catOk?p.category_id:s.form.cat,area:area||'auto',address:p.address||'',
-      note:s.form.note.trim()&&s.form.note.trim()!==(this._aiNote||'')?s.form.note:aiNote(p),reserve:p.booking_url||s.form.reserve||'',order:(s.form.order||'').trim()?s.form.order:orderList(aiOrder(p)).join(', '),...(p.event&&p.event.name&&okDay(p.event.start_date)?{evN:p.event.name,evD1:p.event.start_date,evD2:okDay(p.event.end_date)?p.event.end_date:'',evTm:p.event.time||''}:{}),price:p.price&&p.price>=1&&p.price<=4?p.price:0,lat:null,lng:null});
+      note:s.form.note.trim()&&s.form.note.trim()!==(this._aiNote||'')?s.form.note:aiNote(p),reserve:p.booking_url||s.form.reserve||'',order:(s.form.order||'').trim()?s.form.order:orderList(aiOrder(p)).join(', '),...(p.event&&p.event.name&&okDay(p.event.start_date)?{evN:p.event.name,evD1:p.event.start_date,evD2:okDay(p.event.end_date)?p.event.end_date:'',evTm:p.event.time||''}:{}),price:p.price&&p.price>=1&&p.price<=4?p.price:0,lat:null,lng:null,gid:'',found:null});
     this._aiNote=aiNote(p);
     const ll=await this.aiLocate(p,area);
     if(this.state.form.name!==p.name)return;
     const exact=p.lat!=null&&!!ll;
+    if(exact&&p.gid)this.setForm({found:{...aiFound(p,ll),name:p.name,ll}});
     if(ll)this.setForm({lat:ll[0],lng:ll[1],area:(exact&&hoodAt(ll))||area||hoodAt(ll)||'auto'});
     if(!multi&&exact&&detect(this.state.form.url.trim())==='gmaps'){this.setState({aiMsg:'Filled In and Pinned from Google Maps. Check It Looks Right.'});return;}
     const from=detect(this.state.form.url.trim())==='gmaps'?'Google Maps':'the post';
@@ -985,7 +992,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       if(!ll&&area){const ao=areas().find(a=>a.name===area);ll=[r5(ao.c[0]+(Math.random()-.5)*.004),r5(ao.c[1]+(Math.random()-.5)*.004)];}
       if(!ll){skipped++;continue;}
       const cat=p.category_id&&this.state.cats.some(c=>c.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
-      made.push({id:'p'+Date.now()+made.length,name:p.name,cat,area:area||hoodAt(ll)||'Midtown',lat:ll[0],lng:ll[1],url,source:detect(url)||'manual',address:p.address||'',note:aiNote(p),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:this.viaOf(url)});}
+      made.push({id:'p'+Date.now()+made.length,name:p.name,cat,area:area||hoodAt(ll)||'Midtown',lat:ll[0],lng:ll[1],url,source:detect(url)||'manual',address:p.address||'',note:aiNote(p),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:this.viaOf(url),...aiFound(p,ll)});}
     if(s.addTarget&&made.length){const tid=s.addTarget;this.addStopsTo(tid,made,false,s.addTargetDay);this.setState({aiAdding:false,addOpen:false,addTarget:null,addTargetDay:0,tab:'lists',tripId:tid,tripView:'list',tripSel:null});
       this.toast(`Added ${made.length} ${made.length===1?'Spot':'Spots'} to the List`+(skipped?` · ${skipped} Couldn’t Be Found`:''));return;}
     const {here,there}=this.fileSpots(made);if(made.length)this.coachAfter(made[0].via);
@@ -1055,7 +1062,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
   shareSpot(j,p,city,n){const cat=p.category_id&&this.state.cats.some(x=>x.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
     return {id:'p'+Date.now()+n,job:j.id,name:p.name,cat,area:(city===CUR.id&&(this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
       address:p.address||'',note:aiNote(p),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
-      reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:'share',city};}
+      reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:'share',city,...aiFound(p,[+p.lat,+p.lng])};}
   // Shared posts the server has read wait on the server as Pick Your Spots cards (sharePicks). Links the share sheet sent
   // wait in _shareWait until the server is done: read ones become cards, and ones it couldn't read (or never got) open Add A Spot.
   takeShareJobs(){if(this._sjBusy)return this._sjBusy;this._sjBusy=this.readShareJobs().finally(()=>{this._sjBusy=null;});return this._sjBusy;}
@@ -1161,7 +1168,9 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.toast(j.url?'Found It on '+(j.platform==='Website'?'their website':j.platform)+'. Tap to Book.':j.reason==='walkin'?'Walk-In Only. Just Show Up!':'No Online Booking. Maybe Call Them?');}
   // ---- Reviews (supabase/reviews.sql): stars, a comment and a photo, shared with everyone who saved the same place ----
   // A place is matched across people by its Google place id, looked up once and kept on the spot (p.gid).
-  async placeKey(p){if(p.gid)return 'g:'+p.gid;if(this._gidTry&&this._gidTry[p.id])return null;(this._gidTry=this._gidTry||{})[p.id]=1;
+  // Its hours lookup brings the id too, so wait for that one before searching.
+  async placeKey(p){if(p.gid)return 'g:'+p.gid;if(needHours(p))await this.fetchHours([p.id]);await ((this._hw||{})[p.id]);
+    p=this.state.places.find(x=>x.id===p.id)||p;if(p.gid)return 'g:'+p.gid;if(this._gidTry&&this._gidTry[p.id])return null;(this._gidTry=this._gidTry||{})[p.id]=1;
     const g=await this.googleCall({action:'find',q:[p.name,p.address||p.area].filter(Boolean).join(', '),city:cityOf(p),near:[p.lat,p.lng]});
     const gp=g&&g.place;if(!gp||!gp.gid||!isFinite(gp.lat)||km([gp.lat,gp.lng],[p.lat,p.lng])>0.4)return null;
     this.setState(st=>({places:st.places.map(x=>x.id===p.id?{...x,gid:gp.gid}:x)}));return 'g:'+gp.gid;}

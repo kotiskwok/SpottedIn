@@ -1,12 +1,13 @@
 // GET /api/photo?q=<name, address>&ll=<lat,lng>[&n=<name>][&c=<category>][&id=<Google place id>]  → the spot's photo (JPEG/PNG/WebP), or 404 if it has none.
-// GET /api/photo?probe=1                          → 204 when photos are switched on, 503 when not.
+// GET /api/photo?probe=1                          → 204 when photos (new or saved) are switched on, 503 when not.
 //
 // Used as the <img> source for saved spots that have no photo of their own (a photo you add always comes first,
-// in the app). On a lookup it finds the place on Google (Place Details by id when the spot has its gid, else Text
-// Search near the pin, and only a result with the same name close to the pin, _match.js), then uses, in order:
-//   1. the share image of the place's own website (og:image, _siteimg.js), when it's a real photo of the place
-//      (big enough, the right shape, and Claude says it's not a logo, menu or graphic): free;
-//   2. Google's first photo for the place, up to 1200 px: one paid photo download (Place Details Photos SKU).
+// in the app). On a lookup it finds the place on Google (by id when the spot has its gid, else a free search for the
+// id near the pin and only a place with the same name close to the pin, _places.js), then uses, in order:
+//   1. Google's first photo for the place, up to 1200 px: one paid photo download ($7 per 1,000; the list is free by id);
+//   2. the share image of the place's own website (og:image, _siteimg.js), when Google has no photo and it's a real
+//      photo of the place. It used to come first, but asking Google for the website costs more ($20) than the photo.
+// Test versions show only photos already saved (placesKey in _places.js).
 // It used to download six Google photos per spot for an AI pick; that was most of December 2026's $553 Places bill.
 //
 // Each answer is saved in a private Supabase Storage bucket (`gphotos`, made on first use, via
@@ -19,7 +20,7 @@
 // Images can't send a sign-in token, so requests are only answered for the app's own pages (by Referer/Origin).
 
 const { cors, send, sbKey, sbHeaders: sbH } = require('./_shared');
-const { pickPlace } = require('./_match');
+const { idOk, placesKey, findSpot, details } = require('./_places');
 const { siteImage } = require('./_siteimg');
 
 const BIG = 1200;
@@ -100,7 +101,7 @@ async function g(path, opts, key) {
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
-  const key = process.env.GOOGLE_MAPS_API_KEY;
+  const key = placesKey();
   const url = new URL(req.url, 'http://x'), q = (url.searchParams.get('q') || '').trim().slice(0, 200);
   if (url.searchParams.get('probe') === 'store') {
     // Checks the saved-photo store: writes and reads back a tiny "no photo" answer under a fixed name.
@@ -112,37 +113,28 @@ module.exports = async (req, res) => {
     const ok = !!(back && back.none);
     return send(res, ok && db ? 200 : 502, { store: ok ? 'ok' : 'fail', guides: db ? 'ok' : 'fail', saveMs: t1 - t0, loadMs: t2 - t1 });
   }
-  if (url.searchParams.get('probe')) { res.statusCode = key ? 204 : 503; res.setHeader('cache-control', 'no-store'); return res.end(); }
-  if (!key) return send(res, 503, { error: 'Google photos aren’t set up (add GOOGLE_MAPS_API_KEY in Vercel).' });
+  if (url.searchParams.get('probe')) { res.statusCode = key || sbKey() ? 204 : 503; res.setHeader('cache-control', 'no-store'); return res.end(); }
   if (!fromApp(req)) return send(res, 403, { error: 'Not Allowed.' });
   if (!q) return send(res, 400, { error: 'Missing q.' });
   const [lat, lng] = (url.searchParams.get('ll') || '').split(',').map(Number);
-  const id = (url.searchParams.get('id') || '').trim(), idOk = /^[A-Za-z0-9_-]{10,300}$/.test(id);
-  const k = storeKey(idOk ? id : '', (url.searchParams.get('n') || '').trim().slice(0, 120) || q.split(',')[0], lat, lng);
-  const saved = url.searchParams.get('fresh') ? null : await loadSaved(k);
+  const id = (url.searchParams.get('id') || '').trim(), name = (url.searchParams.get('n') || '').trim().slice(0, 120) || q.split(',')[0];
+  const byName = storeKey('', name, lat, lng), k = idOk(id) ? storeKey(id, name, lat, lng) : byName;
+  let saved = await loadSaved(k);
+  // A spot gets its place id a little after it's saved: use the photo already saved under its name and pin.
+  if (!saved && k !== byName) { const s = await loadSaved(byName); if (s && !s.none) saved = s; }
   if (saved) return saved.none ? sendNone(res, 'saved') : sendImg(res, saved, 'saved');
+  // No paid lookups here (a test version, or no key): not saved or cached, so it isn't mistaken for "no photo".
+  if (!key) return send(res, 503, { error: 'Google photos are off here.' });
   try {
-    const name = (url.searchParams.get('n') || '').trim().slice(0, 120) || q.split(',')[0];
-    let place = null;
-    if (idOk) {
-      const r = await g('places/' + id, { method: 'GET', headers: { 'X-Goog-FieldMask': 'photos,displayName,websiteUri' } }, key);
-      if (r.ok) place = await r.json().catch(() => null);
-      else { const e = await r.json().catch(() => ({})); console.error('photo details', r.status, (e.error && e.error.message) || ''); }
-    }
-    if (!place) {
-      // A few results, then only one whose name matches the spot and that sits near its pin (_match.js): a wrong
-      // place's photo is worse than none (the card then shows the category icon and Use My Photo).
-      const body = { textQuery: q, maxResultCount: 5 };
-      if (isFinite(lat) && isFinite(lng) && lat && lng) body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 400 } };
-      const r = await g('places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-FieldMask': 'places.photos,places.displayName,places.location,places.websiteUri' }, body: JSON.stringify(body) }, key);
-      // Google failing (daily quota used up, key or billing problem) is not "this spot has no photo":
-      // answer 502 without saving, so photos come back as soon as Google works again.
-      if (!r.ok) { const e = await r.json().catch(() => ({})); console.error('photo search', r.status, (e.error && e.error.message) || ''); return send(res, 502, { error: 'Photo unavailable.' }); }
-      const d = await r.json();
-      place = pickPlace(d && d.places, name, isFinite(lat) && isFinite(lng) && lat && lng ? [lat, lng] : null, 600);
-    }
-    if (place && place.websiteUri) {
-      const site = await siteImage(place.websiteUri, (place.displayName && place.displayName.text) || name).catch(() => null);
+    // With the place id, the list of photos is free. Without one, the place is found first, and only one whose name
+    // matches the spot near its pin (_match.js): a wrong place's photo is worse than none (the card then shows the
+    // category icon and Use My Photo).
+    let place = idOk(id) ? await details(id, 'id,photos', key) : null;
+    if (!place) place = await findSpot({ q, name, ll: isFinite(lat) && isFinite(lng) && lat && lng ? [lat, lng] : null, max: 600 }, 'id,displayName,location,photos', key);
+    // Nothing on Google: try the place's own website. Asking for its address is a dearer lookup, so only then.
+    if (place && !(place.photos || []).length) {
+      const w = await details(place.id, 'websiteUri,displayName', key);
+      const site = w && w.websiteUri ? await siteImage(w.websiteUri, (w.displayName && w.displayName.text) || name).catch(() => null) : null;
       if (site) { await save(k, site.type, site.buf); return sendImg(res, site, 'site'); }
     }
     const photo = ((place && place.photos) || [])[0];
@@ -153,6 +145,9 @@ module.exports = async (req, res) => {
     await save(k, img.type, img.buf);
     sendImg(res, img, 'google');
   } catch (e) {
+    // Google failing (daily quota used up, key or billing problem) is not "this spot has no photo": answer 502
+    // without saving, so photos come back as soon as Google works again.
+    console.error('photo', e.status || '', e.message);
     send(res, 502, { error: 'Photo unavailable.' });
   }
 };
