@@ -25,6 +25,7 @@ Object.assign(Component.prototype, {
     if (v.frNeedUser) return stay;
     // Sheets.
     if (v.imp) return to(v.imp.step === 'lists' ? v.imp.back : v.imp.close);
+    if (v.noteFixSheet) return to(v.noteFixSheet.close);
     if (v.reviewSheet) return to(v.reviewSheet.close);
     if (s.addOpen) return to(v.closeAdd);
     if (v.plusSheet) return to(v.plusSheet.close);

@@ -778,6 +778,7 @@ function PlaceCard(v) {
       <span style=${S('flex:none;color:#4A5275')}>${Ico('M9 6l6 6-6 6', 14, 'currentColor', 2.4)}</span>
     </button>` : null}
     ${sel.hasNote && Note(sel.note, 'padding:2px 2px 0;font-size:14px;line-height:1.45;font-weight:500;color:#3C4466')}
+    ${sel.noteTwice && html`<button onClick=${v.openNoteFix} style=${S('align-self:flex-start;border:0;background:none;padding:2px;color:#1B3DB8;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer')}>Fix Repeated Descriptions</button>`}
     ${sel.hasOrder ? html`
     <div style=${S('display:flex;flex-direction:column;gap:8px;padding:0 2px')}>
       <span style=${S('font-size:13px;font-weight:600;color:#4A5275')}>${'What to ' + sel.orderWord}</span>
@@ -1492,6 +1493,29 @@ function ShareReview(v) {
       </button>`)}
     <button onClick=${r.onSave} style=${S(`flex:none;margin-top:4px;height:52px;border-radius:999px;border:0;${r.none ? 'background:rgba(16,24,63,.08);color:#10183F' : 'background:#10183F;color:#FFC425'};font-weight:900;font-size:16px;cursor:pointer`)}>${r.saveLbl}</button>
     ${r.more > 0 && html`<div style=${S('text-align:center;font-size:12px;font-weight:700;color:#4A5275')}>${r.more === 1 ? '1 More Shared Post to Review' : r.more + ' More Shared Posts to Review'}</div>`}`, 'Later', 1060);
+}
+
+// Repeated Descriptions: spots saved more than once kept every copy's description. Tick the one to keep on each.
+function NoteFixSheet(v) {
+  const r = v.noteFixSheet;
+  return Sheet('Repeated Descriptions', r.close, html`
+    <div style=${S('font-size:13px;font-weight:600;color:#4A5275;line-height:1.35;margin-top:-4px')}>${Lines('The first one is ticked on every spot. Tap another to keep that instead.')}</div>
+    ${r.rows.map(x => html`
+      <div key=${x.id} role="radiogroup" aria-label=${x.name} style=${S(`flex:none;display:flex;flex-direction:column;gap:4px;border-radius:18px;padding:12px;${ROW};color:#10183F`)}>
+        <div style=${S('display:flex;align-items:center;gap:12px;padding-bottom:4px')}>
+          <span style=${S(`width:36px;height:36px;border-radius:12px;background:${x.bg};flex:none;display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, 18, x.bg === '#FFC425' ? '#10183F' : '#fff')}</span>
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
+            <span style=${S('font-weight:800;font-size:15px;line-height:1.2')}>${x.name}</span>
+            <span style=${S('font-family:var(--mono);font-size:10.5px;color:#3A4470;text-transform:uppercase')}>${x.sub}</span>
+          </span>
+        </div>
+        ${x.opts.map(o => html`
+          <button key=${o.key} onClick=${o.go} role="radio" aria-checked=${o.on} style=${S(`display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;border:0;background:none;text-align:left;font-family:inherit;cursor:pointer;color:${o.on ? '#10183F' : '#4A5275'}`)}>
+            <span aria-hidden="true" style=${S(`width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;${o.on ? 'background:#FF6B1A;color:#fff' : 'border:2px solid rgba(16,24,63,.3)'}`)}>${o.on && Ico('M5 12l5 5 9-10', 13, 'currentColor', 3)}</span>
+            <span style=${S(`flex:1;min-width:0;font-size:13.5px;line-height:1.35;font-weight:${o.on ? 700 : 500}`)}>${o.t}</span>
+          </button>`)}
+      </div>`)}
+    <button onClick=${r.save} style=${S('position:sticky;bottom:0;flex:none;margin-top:4px;height:52px;border-radius:999px;border:0;background:#10183F;color:#FFC425;font-weight:900;font-size:16px;cursor:pointer')}>${r.saveLbl}</button>`, 'Close', 1120, 24);
 }
 
 function ListChooser(v) {
@@ -3265,6 +3289,8 @@ function AccountSheet(v) {
         acHair(),
         v.canImport && acRow('Import from Google Maps', '', acChev(), v.openImport),
         v.canImport && acHair(),
+        v.noteFixN > 0 && acRow('Repeated Descriptions', v.noteFixN === 1 ? '1 Spot' : v.noteFixN + ' Spots', acChev(), v.openNoteFix),
+        v.noteFixN > 0 && acHair(),
         acRow('How to Use Spotted In', '', acChev(), v.openTour)
       )}
 
@@ -3676,7 +3702,7 @@ function DeskApp(v) {
     ['explore', 'Explore', leave(v.goExplore), on(v.tabExFg) && !frOn, false],
     ['plans', 'Plans', goPlans, plansOn && !frOn, (v.planCount > 0 || v.guideDot) && !plansOn]];
   if (!v.frDock) tabs.push(['friends', 'Friends', v.frAvail ? v.openFriends : v.openAcct, frOn, v.frBadge > 0]);
-  const sheetOpen = v.pickerOpen || v.acctOpen || v.plusSheet || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.imp || v.tourOpen || v.frNeedUser || v.myProf || v.storyNew || v.storyView || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
+  const sheetOpen = v.pickerOpen || v.acctOpen || v.plusSheet || v.tripShare || v.tripEdit || v.tripPick || v.listChoose || v.newTrip || v.addY === '0%' || v.authOpen || v.cityOpen || v.obOpen || v.reviewSheet || v.imp || v.noteFixSheet || v.tourOpen || v.frNeedUser || v.myProf || v.storyNew || v.storyView || ((v.frOpen || v.frDock) && (v.frProf || v.frAdd || v.frSee));
   return html`
   <div class="desk" style=${S('position:fixed;inset:0;overflow:hidden;background:var(--bgfx)')}>
     ${MapScreen(v)}
@@ -3729,7 +3755,7 @@ function DeskApp(v) {
       ${v.authOpen && AuthScreen(v)}
       ${v.cityOpen && CityPicker(v)}
       ${v.obOpen && Onboarding(v)}
-      ${v.reviewSheet && ReviewSheet(v)}${v.imp && ImportSheet(v)}
+      ${v.reviewSheet && ReviewSheet(v)}${v.imp && ImportSheet(v)}${v.noteFixSheet && NoteFixSheet(v)}
       ${v.tourOpen && !v.obOpen && Tour(v)}
     </div>
     ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
@@ -3779,7 +3805,7 @@ function App(v) {
         ${v.authOpen && AuthScreen(v)}
         ${v.cityOpen && CityPicker(v)}
         ${v.obOpen && Onboarding(v)}
-        ${v.reviewSheet && ReviewSheet(v)}${v.imp && ImportSheet(v)}
+        ${v.reviewSheet && ReviewSheet(v)}${v.imp && ImportSheet(v)}${v.noteFixSheet && NoteFixSheet(v)}
         ${v.tourOpen && !v.obOpen && Tour(v)}
         ${v.nudgeCard && !v.obOpen && !v.tourOpen && Nudge(v.nudgeCard)}
         ${v.shareCoach && !v.nudgeCard && ShareCoach(v.shareCoach, v)}

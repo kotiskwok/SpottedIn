@@ -305,6 +305,8 @@ still with reduced motion. The 中文 / English switch is in the nav and footer.
 
 ### Duplicates and photos
 - Duplicate spots (same `gid`, or the same name within ~150 m on the same map) fold into one automatically (`dedupeSpots` / `foldDupes`): the most complete copy stays and fills gaps from the other; plans are repointed.
+- One description per spot when copies fold (`mergeNote`): a note you typed beats the AI's, and two AI notes become one. `place.noteBy` says who wrote the note (`auto:` or `me:` plus a hash of the text). Notes saved before it existed count as unknown and are never dropped. `node scripts/test-notes.js` checks the rules.
+- **Repeated Descriptions** (Your Account, and a link on the spot card; both show only when there are some): lists every spot that kept several descriptions from before, first one ticked, and fixes them all with one button.
 - Spot photos: `/api/photo` finds the place on Google (by `gid`, else Text Search near the pin, name must match), then uses the place's own website share image (og:image, `api/_siteimg.js`; Claude checks it's a real photo, not a logo or menu), else Google's first photo at 1200 px (one paid download; the old six-photo AI compare was dropped Dec 18 2026 after a $553 Places bill). Every answer is saved in the private Supabase Storage bucket `gphotos` (photos 30 days, "no photo" 14 days), so repeat views skip Google; `x-photo` says saved / site / google / none, and `GET /api/photo?probe=store&app=ios` checks the store. CDN cache a month on top. Your own spot photos save at 1600×1200, list photos at 1000×1000.
 
 ### Spotted In Plus (paid tier)
@@ -440,7 +442,7 @@ Checked against Vercel on Dec 21, 2026 (names only). Optional, with defaults in 
 ### Data and sync
 - **Local copy:** `localStorage['nycList.v1']`; current map in `localStorage['nycList.city']`. **Cloud:** one JSON row per user in `nyc_list` (row-level security).
 - **Synced snapshot:** `{places (every map's spots, each tagged city), cats, home, plan (NYC's), cities:{sg,hk,to,bos,dc}:{home, plan}, city, listOrder}`. `src/sync.js` does a three-way merge against the last synced base about a second after any change, and on resume or reconnect.
-- **Place:** `{id, name, cat, area, lat, lng, url, source, address, note, price 0-4, visited, city?, photo?, hours?, reserve?, reserveChk?, gid?}` (no `city` means NYC).
+- **Place:** `{id, name, cat, area, lat, lng, url, source, address, note, price 0-4, visited, city?, photo?, hours?, reserve?, reserveChk?, gid?, noteBy?}` (no `city` means NYC).
   - `hours` = `{p:[[openDay, openMin, closeDay, closeMin]…], s: businessStatus, t: checkedAt}` or `{none:1, t}` (days 0 = Sunday, local minutes), refreshed monthly.
   - `reserve` = booking link; `reserveChk` = `{t, r:'walkin'|'notfound'}`; `gid` = Google place id (the key for reviews).
 - **Category** `{id, name, color, emoji}`. **Plan** `{ids, start, leave, stay}`. **Home** `{lat, lng, area}`.
