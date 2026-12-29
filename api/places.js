@@ -4,6 +4,8 @@
 //   { action: 'pin', ids: [up to 20 place ids] }        → { places: { id: { gid, lat, lng, address, full, hood, town, types } }, later: [ids to ask again] }
 //                                                         (Import from Google Maps; only fields in Google's cheapest location tier, so no name or price)
 //   { action: 'find', q, city, near?, name? }          → { place: {…as above…, gid, same (is it called `name`?)} | null }  (best match for "name, address"; pins AI-filled spots, and gives reviews their place id)
+//   { action: 'branches', name, city, ll, gid? }        → { locs: [{ gid, lat, lng, address, full }] }  (the place's other locations on that map)
+//                                                         (one cheap autocomplete call; only when it shows the name twice, a text search of up to 3 pages)
 // Uses Places API (New). The key stays on the server; only signed-in users of this app can call it.
 // Pass the same `session` (a random id) to every 'auto' call and the final 'detail' call for one place:
 // Google then bills the typing as one session.
@@ -12,7 +14,7 @@
 //   GOOGLE_MAPS_API_KEY  (optional) — without it this returns 503 and the app falls back to OpenStreetMap search.
 
 const { cors, send, requireUser, readJson, cityFor } = require('./_shared');
-const { likelyName } = require('./_match');
+const { likelyName, sameName, branchesOf } = require('./_match');
 
 // The five boroughs (a little generous).
 const NYC = { low: { latitude: 40.49, longitude: -74.27 }, high: { latitude: 40.93, longitude: -73.68 } };
@@ -94,6 +96,24 @@ module.exports = async (req, res) => {
     // Somewhere Else has no area, so its searches aren't limited to one.
     const anywhere = !!cityFor(body.city).any;
     const box = body.city && body.city !== 'nyc' ? (b => ({ low: { latitude: b[0], longitude: b[1] }, high: { latitude: b[2], longitude: b[3] } }))(cityFor(body.city).box) : NYC;
+    if (body.action === 'branches') {
+      const name = String(body.name || '').trim().slice(0, 120), ll = Array.isArray(body.ll) && body.ll.length === 2 && body.ll.every(Number.isFinite) ? body.ll : null;
+      if (name.length < 2 || !ll || anywhere) return send(res, 200, { locs: [] });
+      const a = await google('places:autocomplete', { method: 'POST', body: JSON.stringify({ input: name, languageCode: 'en', locationRestriction: { rectangle: box } }) });
+      const same = (a.suggestions || []).map(s => s.placePrediction).filter(p => p && sameName(name, p.structuredFormat && p.structuredFormat.mainText && p.structuredFormat.mainText.text));
+      if (same.length < 2) return send(res, 200, { locs: [] });
+      const all = []; let pageToken;
+      for (let page = 0; page < 3; page++) {
+        const j = await google('places:searchText', { method: 'POST',
+          headers: { 'X-Goog-FieldMask': 'nextPageToken,places.id,places.displayName,places.formattedAddress,places.location,places.businessStatus,places.websiteUri' },
+          body: JSON.stringify({ textQuery: name, pageSize: 20, languageCode: 'en', locationRestriction: { rectangle: box }, ...(pageToken ? { pageToken } : {}) }) });
+        const got = j.places || []; all.push(...got); pageToken = j.nextPageToken;
+        // Past the last branch Google fills the page with other places, so another page is only worth it when this one is mostly the chain.
+        if (!pageToken || got.filter(p => sameName(name, p.displayName && p.displayName.text)).length < 10) break;
+      }
+      return send(res, 200, { locs: branchesOf(all, name, ll, String(body.gid || '')).map(p => ({ gid: p.id, lat: p.location.latitude, lng: p.location.longitude,
+        address: tidy(p.formattedAddress).split(',')[0], full: p.formattedAddress || '' })) });
+    }
     if (body.action === 'find') {
       const q = String(body.q || '').trim().slice(0, 200);
       if (q.length < 2) return send(res, 200, { place: null });

@@ -770,6 +770,13 @@ function PlaceCard(v) {
         </span>
       </div>`}
     </div>
+    ${sel.locs && html`
+    <div style=${S('flex:none;display:flex;flex-direction:column;gap:8px')}>
+      <span style=${S('padding:0 2px;font-size:13px;font-weight:600;color:#4A5275;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}><b style=${S('font-weight:800;color:#10183F')}>${sel.locs.title}</b>${sel.locs.address ? ' · ' + sel.locs.address : ''}</span>
+      <div role="group" aria-label=${sel.locs.title} class="noscroll" style=${S('display:flex;gap:6px;margin:0 -18px;padding:0 18px;overflow-x:auto')}>
+        ${sel.locs.rows.map(r => html`<button key=${r.key} onClick=${r.go} aria-pressed=${r.on ? 'true' : 'false'} aria-label=${[r.label, r.address].filter((x, i, a) => x && a.indexOf(x) === i).join(', ')} style=${S(`flex:none;height:34px;padding:0 13px;border-radius:999px;border:0;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;${r.on ? 'background:#1B3DB8;color:#FFFFFF' : 'background:rgba(16,24,63,.06);color:#10183F'}`)}>${r.label}</button>`)}
+      </div>
+    </div>`}
     ${quickBar(sel, v)}
     ${sel.hasStation ? html`
     <button onClick=${v.openRoute} aria-label=${'Nearest Station: ' + sel.stName + ', ' + sel.stWalk} style=${S('align-self:flex-start;max-width:100%;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 7px;border-radius:999px;border:0;background:rgba(16,24,63,.06);color:#10183F;text-align:left;cursor:pointer;font-family:inherit')}>

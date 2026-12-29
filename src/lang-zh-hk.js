@@ -463,3 +463,5 @@ I18N.pattern('zh-HK', /^(Google found|The pin landed in) (.+)\. The post points 
 I18N.pattern('zh-HK', /^Google found (.+)\.$/i, m => `Google 搵到嘅係 ${m[1]}。`);
 I18N.pattern('zh-HK', /^The pin landed in (.+)\.$/i, m => `個 pin 落咗喺 ${I18N.t(m[1])}。`);
 I18N.pattern('zh-HK', /^The post points to (.+)\.$/i, m => `但個 post 講嘅係 ${I18N.t(m[1])}。`);
+// A place with several locations (locsOf in src/logic.js)
+I18N.pattern('zh-HK', /^(\d+) Locations$/i, m => `${m[1]} 間分店`);
