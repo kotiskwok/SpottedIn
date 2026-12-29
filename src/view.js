@@ -1479,8 +1479,8 @@ function ShareReview(v) {
     <div style=${S('font-size:13px;font-weight:600;color:#4A5275;line-height:1.35;margin-top:-4px')}>${r.sub}</div>
     ${r.where && html`<div style=${S('font-size:12.5px;font-weight:700;color:#1B3DB8')}>${r.where}</div>`}
     ${r.multi && html`<button onClick=${r.onAll} style=${S('align-self:flex-end;margin:-4px 0 -4px;height:30px;padding:0 4px;border:0;background:none;color:#1B3DB8;font-weight:800;font-size:13px;cursor:pointer')}>${r.allLbl}</button>`}
-    ${r.rows.map(x => html`
-      <button key=${x.key} onClick=${x.onClick} role="checkbox" aria-checked=${x.on} style=${S(`flex:none;display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid ${x.on ? '#FF6B1A' : 'transparent'};border-radius:18px;padding:10px 12px;cursor:pointer;color:#10183F;${x.on ? '' : 'opacity:.62'}`)}>
+    ${r.rows.map(x => html`<div key=${x.key} style=${S('flex:none;display:flex;flex-direction:column;gap:6px')}>
+      <button onClick=${x.onClick} role="checkbox" aria-checked=${x.on} style=${S(`flex:none;display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid ${x.on ? '#FF6B1A' : 'transparent'};border-radius:18px;padding:10px 12px;cursor:pointer;color:#10183F;${x.on ? '' : 'opacity:.62'}`)}>
         <span style=${S(`width:36px;height:36px;border-radius:12px;background:${x.bg};flex:none;display:flex;align-items:center;justify-content:center`)}>${CatIcon(x.emoji, 18, x.bg === '#FFC425' ? '#10183F' : '#fff')}</span>
         <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>
           <span style=${S('font-weight:800;font-size:15px;line-height:1.2')}>${x.name}</span>
@@ -1489,7 +1489,9 @@ function ShareReview(v) {
           ${x.order && html`<span style=${S('font-size:12px;font-weight:700;color:#E05A10;line-height:1.3')}>Get: ${x.order}</span>`}
         </span>
         <span aria-hidden="true" style=${S(`margin-top:4px;width:28px;height:28px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;${x.on ? 'background:#FF6B1A;color:#fff' : 'border:2px solid rgba(16,24,63,.3)'}`)}>${x.on && Ico('M5 12l5 5 9-10', 15, 'currentColor', 3)}</span>
-      </button>`)}
+      </button>
+      ${x.warn && html`<div style=${S('display:flex;align-items:center;gap:10px;padding:0 4px 4px 12px')}><span style=${S(`flex:1;min-width:0;font-size:12.5px;font-weight:700;color:${THEME.dark ? '#FFB27A' : '#B4570B'};line-height:1.35`)}>${Lines(x.warn)}</span><button onClick=${x.onFix} style=${S('flex:none;height:34px;padding:0 14px;border-radius:999px;border:0;background:#1B3DB8;color:#fff;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer')}>Fix the Pin</button></div>`}
+    </div>`)}
     <button onClick=${r.onSave} style=${S(`flex:none;margin-top:4px;height:52px;border-radius:999px;border:0;${r.none ? 'background:rgba(16,24,63,.08);color:#10183F' : 'background:#10183F;color:#FFC425'};font-weight:900;font-size:16px;cursor:pointer`)}>${r.saveLbl}</button>
     ${r.more > 0 && html`<div style=${S('text-align:center;font-size:12px;font-weight:700;color:#4A5275')}>${r.more === 1 ? '1 More Shared Post to Review' : r.more + ' More Shared Posts to Review'}</div>`}`, 'Later', 1060);
 }
@@ -2858,6 +2860,18 @@ function AddSheet(v) {
       </div>
       <div class="ai-bar" style=${S('height:6px;border-radius:3px;background:rgba(255,255,255,.15)')}></div>
     </div>`;
+  // Google's best guess has another name, or is outside the post's neighborhood: ask before using its pin.
+  const pinAsk = v.pinAsk && html`
+    <div role="alert" class="lg" style=${S(`${GL};border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px`)}>
+      <div style=${S('display:flex;align-items:center;gap:12px')}>
+        <span aria-hidden="true" style=${S('width:44px;height:44px;flex:none;border-radius:14px;background:#FFC425;color:#10183F;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 1px rgba(255,255,255,.6)')}>${Ico('M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', 22, 'currentColor', 2.2)}</span>
+        <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}><span style=${S('font-size:16px;font-weight:900;font-style:italic;line-height:1.15')}>Is This the Right Place?</span><span style=${S('font-size:12.5px;font-weight:600;color:#4A5275;line-height:1.35')}>${Lines(v.pinAsk.msg)}</span></span>
+      </div>
+      <div style=${S('display:grid;grid-template-columns:1fr 1.4fr;gap:8px')}>
+        <button onClick=${v.pinAsk.yes} style=${S('height:42px;border-radius:999px;border:1.5px solid rgba(16,24,63,.14);background:rgba(255,255,255,.6);color:#10183F;font-weight:800;font-size:13.5px;cursor:pointer')}>Yes, Use It</button>
+        <button onClick=${v.pinAsk.search} style=${S('height:42px;border-radius:999px;border:0;background:#10183F;color:#FFC425;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25)')}>No, Search by Name</button>
+      </div>
+    </div>`;
   const found = v.aiMulti && html`
     <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
       <h2 style=${S('margin:0;font-size:18px;font-weight:900;font-style:italic')}>Found ${v.aiCount} Places</h2>
@@ -2868,7 +2882,7 @@ function AddSheet(v) {
       <li key=${i} style=${S(`display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:18px;${ROW};${r.on ? 'box-shadow:0 0 0 2px #FF6B1A' : ''}`)}>
         <button onClick=${r.onPick} style=${S('flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:6px 8px;border:none;background:none;text-align:left;cursor:pointer;color:#10183F')}>
           <span style=${S(`width:36px;height:36px;flex:none;border-radius:12px;background:${r.bg};display:flex;align-items:center;justify-content:center`)}>${CatIcon(r.emoji, 18, r.bg === '#FFC425' ? '#10183F' : '#fff')}</span>
-          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15px;font-weight:800')}>${r.name}</span><span style=${S('font-family:var(--mono);font-size:10.5px;color:#3A4470;text-transform:uppercase')}>${r.sub}</span></span>
+          <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}><span style=${S('font-size:15px;font-weight:800')}>${r.name}</span><span style=${S('font-family:var(--mono);font-size:10.5px;color:#3A4470;text-transform:uppercase')}>${r.sub}</span>${r.warn && html`<span style=${S(`font-size:12px;font-weight:700;color:${THEME.dark ? '#FFB27A' : '#B4570B'};line-height:1.35`)}>${Lines(r.warn)}</span>`}</span>
         </button>
         <button onClick=${r.onCheck} role="checkbox" aria-checked=${r.checked} aria-label=${'Include ' + r.name} style=${S(`flex:none;width:26px;height:26px;border-radius:9px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;${r.checked ? 'border:none;background:#1B3DB8;color:#fff' : 'border:2px solid rgba(16,24,63,.3);background:transparent'}`)}>${r.checked && Ico('M5 12l5 5 9-10', 14, 'currentColor', 3)}</button>
       </li>`)}
@@ -2909,6 +2923,7 @@ function AddSheet(v) {
     </div>`}
     ${v.aiHasMsg && status(v.aiMsg)}
     ${found}
+    ${pinAsk}
     ${!f.url && !f.id && v.canImport && html`
     <button onClick=${v.openImport} style=${S(`display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;${ROW};text-align:left;cursor:pointer;color:#10183F;font-family:inherit`)}>
       <span aria-hidden="true" style=${S('width:36px;height:36px;flex:none;border-radius:12px;background:#1F9D6B;color:#fff;display:flex;align-items:center;justify-content:center')}>${Ico(IMP_ICON, 18, 'currentColor', 2.3)}</span>
@@ -2941,6 +2956,7 @@ function AddSheet(v) {
     </div>`}
     ${v.aiHasMsg && status(v.aiMsg)}
     ${found}
+    ${pinAsk}
     ${hint('The Video Stays on Your Phone. Only the Sound and Three Stills Are Sent So AI Can Find the Places.')}`;
 
   const nameField = html`

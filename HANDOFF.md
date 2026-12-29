@@ -716,6 +716,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 
 **Reading posts the app couldn't read**
 - Instagram blocks Claude's cloud workspace (proxy 403) and web fetch (robots). A **Vercel Sandbox** in team kotis1, project nyc (region iad1) can fetch instagram.com and run `api/extract.js`'s `readPost` from a clone of the repo; stop the sandbox afterwards. It has no Anthropic or Google keys, so the AI and pinning steps only run in production.
+- **Google always answers with its best guess**, so a new AI-read spot is checked before its pin is used. `pinPlace` (`api/extract.js`) sends `match` (what Google found, and whether the name fits: `likelyName` in `api/_match.js`), and `pinCheck` (`src/logic.js`) also checks the pin is within 1 km of the post's neighborhood in NYC (4 km in other cities, 20 km on state maps). A doubtful pin starts unticked, and Add a Spot asks "Is This the Right Place?". Google Maps links skip this. Test: `node scripts/test-pins.js`.
 - The share path (`api/_share.js`) drops places without coordinates; if none pin, the phone gets "Couldn't Spot A Place In That".
 - Public Instagram, TikTok and Threads pages give only comment counts, so reading comments isn't possible without unofficial APIs (not done).
 
