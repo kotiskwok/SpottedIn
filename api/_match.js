@@ -29,4 +29,14 @@ function pickPlace(places, name, ll, max) {
   return (places || []).find(p => sameName(name, p.displayName && p.displayName.text) && (!ll || !p.location || metres(p.location, ll) <= (max || 600))) || null;
 }
 
-module.exports = { sameName, metres, pickPlace };
+// Is this result the place the post named? Used when a new spot is pinned (extract.js, places.js), where a wrong guess puts
+// it on the wrong street ("Festina" came back as Watches of Switzerland). Also forgives spacing and a letter or two
+// ("Kettle" ~ "Kettl"). Names with nothing to compare (all in Chinese or Japanese on one side) pass.
+function likelyName(a, b) {
+  const x = words(a).join(''), y = words(b).join('');
+  if (!x || !y || sameName(a, b)) return true;
+  const [s, l] = x.length <= y.length ? [x, y] : [y, x];
+  return s.length >= 5 && s.length / l.length >= .7 && l.includes(s);
+}
+
+module.exports = { sameName, likelyName, metres, pickPlace };

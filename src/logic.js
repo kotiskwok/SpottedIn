@@ -303,6 +303,12 @@ const areas=()=>{if(_A)return _A;if(CUR.state){_A=(SD().towns||[]).map(t=>({name
 const inRing=(pt,r)=>{let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const yi=r[i][0],xi=r[i][1],yj=r[j][0],xj=r[j][1];if(((yi>pt[0])!==(yj>pt[0]))&&(pt[1]<(xj-xi)*(pt[0]-yi)/(yj-yi)+xi))ins=!ins;}return ins;};
 const hoodAt=ll=>{if(CUR.id!=='nyc'){const A=areas();if(!A.length)return null;const n=A.reduce((m,a)=>km(ll,a.c)<km(ll,m.c)?a:m);return km(ll,n.c)<(CUR.state?(CUR.hoodKm||40):6)?n.name:null;}const d=window.NYC_MAP;if(!d)return null;for(const h of d.hoods){if(h.t==='air')continue;for(const poly of h.p){if(inRing(ll,poly[0])&&!poly.slice(1).some(r=>inRing(ll,r)))return h.n;}}
  const A=areas();return A.length?A.reduce((m,a)=>km(ll,a.c)<km(ll,m.c)?a:m).name:null;};
+// How far (km) a pin is from a neighborhood: 0 inside it. NYC has outlines; the other maps only have centers.
+const areaKm=(ll,name)=>{const h=CUR.id==='nyc'&&window.NYC_MAP&&NYC_MAP.hoods.find(x=>x.n===name);
+  if(!h){const a=areas().find(x=>x.name===name);return a?km(ll,a.c):0;}
+  if(h.p.some(poly=>inRing(ll,poly[0])))return 0;const kx=111*Math.cos(ll[0]*Math.PI/180);let best=1e9;
+  h.p.forEach(poly=>poly[0].forEach((q,i,r)=>{const n=r[(i+1)%r.length],ax=(q[1]-ll[1])*kx,ay=(q[0]-ll[0])*111,dx=(n[1]-q[1])*kx,dy=(n[0]-q[0])*111,l=dx*dx+dy*dy;
+    const t=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;best=Math.min(best,Math.hypot(ax+t*dx,ay+t*dy));}));return best;};
 let _SI=null;
 const streetIndex=()=>{if(_SI)return _SI;const D=window.NYC_STREETS;if(!D||!D.lines)return null;const G=0.01,cells=new Map(),lines=[];
  D.lines.forEach(a=>{const pts=new Float64Array(a.length-2);let x=0,y=0,mnA=1e9,mxA=-1e9,mnB=1e9,mxB=-1e9;
@@ -816,7 +822,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
   // New spots go on the map their coordinates are on; spots in Coming Soon cities count toward opening them.
   fileSpots(list){const out=list.map(p=>{const c=cityAt([+p.lat,+p.lng])||p.city||CUR.id;return {...p,city:c,...(c!==CUR.id&&hoodFor(c,[+p.lat,+p.lng],p.address)?{area:hoodFor(c,[+p.lat,+p.lng],p.address)}:{})};});
     out.forEach(p=>this.cityDemand(p.city,p,'save'));return {here:out.filter(p=>p.city===CUR.id),there:out.filter(p=>p.city!==CUR.id)};}
-  async save(){const s=this.state,f=s.form;if(!f.name.trim()||!f.cat||s.saving)return;const orig=f.id?s.places.find(p=>p.id===f.id):null;
+  async save(){const s=this.state,f=s.form;if(!f.name.trim()||!f.cat||s.saving)return;if(f.check&&f.lat==null){this.toast('Check the Pin First.');return;}const orig=f.id?s.places.find(p=>p.id===f.id):null;
     let ll=f.lat!=null?[f.lat,f.lng]:null;
     if(!ll){this.setState({saving:true});const ao=areas().find(a=>a.name===f.area);
       const q=f.address.trim()?withCity(f.address):f.name+(ao?', '+ao.name:'')+', '+CUR.qc;const res=await this.lookup(q,1);
@@ -829,6 +835,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     const p={id:f.id||('p'+Date.now()),city,name:f.name.trim(),cat:f.cat,area,lat:ll[0],lng:ll[1],url:f.url.trim(),source:detect(f.url.trim())||'manual',address:f.address.trim(),note:f.note.trim(),noteBy:orig&&f.note.trim()===String(orig.note||'').trim()?noteTag(noteWho(orig),f.note):noteTag(f.note.trim()===String(this._aiNote||'').trim()?'auto':'me',f.note),pub:!!f.pub,fpriv:!!f.fpriv,...(()=>{const n=(f.evN||'').trim();return n&&okDay(f.evD1)?{ev:{n,d1:f.evD1,...(okDay(f.evD2)&&f.evD2>f.evD1?{d2:f.evD2}:{}),...((f.evTm||'').trim()?{tm:f.evTm.trim()}:{})}}:{ev:null};})(),order:orderList(f.order),orderChk:orderList(f.order).length?null:(orig&&orig.orderChk)||null,...(f.gid?{gid:f.gid}:{}),reserve:/^https?:\/\//i.test((f.reserve||"").trim())?f.reserve.trim():'',reserveChk:/^https?:\/\//i.test((f.reserve||"").trim())?null:(orig&&orig.reserveChk)||null,price:this.priced(f.cat)?(f.price||0):0,visited:orig?orig.visited:false,...(orig?{}:{via:this.viaOf(f.url)})};
     if(s.addTarget&&!orig){const tid=s.addTarget;this.addStopsTo(tid,[p],false,s.addTargetDay);this.setState({addOpen:false,addTarget:null,addTargetDay:0,tab:'lists',tripId:tid,tripView:'list',tripSel:null});this.toast('Added to the List.');return;}
     if(!orig)this.coachAfter(p.via);
+    if(f.fix)this.sharePickFixed(f.fix);
     if(!orig||orig.city!==city)this.cityDemand(city,p,'save');
     if(away){const c=CITIES[city];this.setState(st=>({addOpen:false,tab:'map',selId:null,places:st.places.filter(x=>x.id!==p.id),otherPlaces:[{...(orig||{}),...p},...(st.otherPlaces||[]).filter(x=>x.id!==p.id)]}));
       this.toast(c.status?'Saved to '+c.name+' '+c.emoji+'\n'+(city==='else'?'It’s Outside Our Cities for Now.':'That City Is Coming Soon.')+'\nFind It in Pick a City.':'Saved to Your '+c.name+' Map '+c.emoji);return;}
@@ -964,7 +971,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(this.state.form.url.trim()!==url&&url){this.setState({aiBusy:false});return;}
     if(!places.length){this.setState({aiBusy:false,aiMsg:(j&&j.message)||'No Places in This Post, Sadly.'});return;}
     if(this.aiOtherCity(j,places))return;
-    this.setState({aiBusy:false,aiPlaces:places,aiSkip:[],aiMsg:places.length>1?'':'Filled In from '+(detect(url)==='gmaps'?'Google Maps':'the post')+'. Check It Looks Right.'});
+    this.setState({aiBusy:false,aiPlaces:places,aiSkip:this.pinSkips(places,url),aiMsg:places.length>1?'':'Filled In from '+(detect(url)==='gmaps'?'Google Maps':'the post')+'. Check It Looks Right.'});
     await this.aiApply(places[0],places.length>1);}
   // ---- AI fill from a video saved to the phone: speech-to-text + on-screen text ----
   async aiVideo(file){if(!file||this.state.aiBusy)return;
@@ -996,41 +1003,56 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     const places=(j&&j.places)||[];
     if(!places.length){this.setState({aiBusy:false,aiStage:'',aiMsg:'No Specific Places in This Video, Sadly.'+(heardNote?' '+heardNote:'')});return;}
     if(this.aiOtherCity(j,places))return;
-    this.setState({aiBusy:false,aiStage:'',aiPlaces:places,aiSkip:[],aiMsg:places.length>1?(heardNote||''):'Filled In from the Video. Check It Looks Right.'+(heardNote?' '+heardNote:'')});
+    this.setState({aiBusy:false,aiStage:'',aiPlaces:places,aiSkip:this.pinSkips(places,url),aiMsg:places.length>1?(heardNote||''):'Filled In from the Video. Check It Looks Right.'+(heardNote?' '+heardNote:'')});
     await this.aiApply(places[0],true);}
   // The post's spots are in another of the app's cities than the map is set to: ask before switching.
   aiOtherCity(j,places){const c=j&&j.city;if(!c||!CITIES[c]||c===CUR.id)return false;
     this.setState({aiBusy:false,aiStage:'',aiMsg:'',aiCityAsk:{city:c,places}});return true;}
   async aiSwitchCity(){const a=this.state.aiCityAsk;if(!a)return;this.setCity(a.city);
-    const places=a.places;this.setState({aiCityAsk:null,aiPlaces:places,aiSkip:[],aiMsg:places.length>1?'':'Filled In from the Post. Check It Looks Right.'});
+    const places=a.places;this.setState({aiCityAsk:null,aiPlaces:places,aiSkip:this.pinSkips(places,this.state.form.url),aiMsg:places.length>1?'':'Filled In from the Post. Check It Looks Right.'});
     await this.aiApply(places[0],places.length>1);}
   aiArea(name){if(!name)return null;const n=name.toLowerCase().trim(),A=areas();return (A.find(a=>a.name.toLowerCase()===n)||A.find(a=>n.includes(a.name.toLowerCase())||a.name.toLowerCase().includes(n))||{}).name||null;}
+  // Is a new spot's pin probably wrong? Google answers with its best guess, so ask first when the place it found has another
+  // name (p.match, from the server) or the pin is well outside the post's neighborhood. null = looks right.
+  // Pins from a Google Maps link are the place itself. Names are never compared here: api/_match.js does that.
+  pinCheck(p,url,city,at){const ll=at||(p&&p.lat!=null?[+p.lat,+p.lng]:null);if(!ll||!isFinite(ll[0])||detect(url||'')==='gmaps')return null;
+    const m=p.match||{},here=(city||CUR.id)===CUR.id,want=here?this.aiArea(p.neighborhood):null,far=!!want&&areaKm(ll,want)>(CUR.id==='nyc'?1:CUR.state?20:4);
+    if(m.same!==false&&!far)return null;
+    const found=[m.name,m.address&&m.address!==m.name?m.address:''].filter(Boolean).join(', '),at0=here?hoodAt(ll):'';
+    return {ll:[r5(ll[0]),r5(ll[1])],area:at0||'',msg:(found?'Google found '+found+'.':'The pin landed in '+(at0||'another area')+'.')+(far?'\nThe post points to '+want+'.':'')};}
+  pinSkips(places,url,city){return places.map((p,i)=>this.pinCheck(p,url,city)?i:-1).filter(i=>i>=0);}
+  // "Yes, That's It" on the card in Add a Spot: use the pin Google found, and the neighborhood it's really in.
+  pinYes(){const k=this.state.form.check;if(k)this.setForm({lat:k.ll[0],lng:k.ll[1],area:k.area||'auto',check:null});}
+  pinSearch(){const q=this.state.form.name.trim();this.setState({suggPicked:''},()=>{const el=document.getElementById('f-name');if(el){el.focus();el.scrollIntoView({block:'center'});}if(q.length>=3)this.runSuggest(q);});}
   async aiLocate(p,areaName){if(p.lat!=null&&p.lng!=null&&inBox([+p.lat,+p.lng]))return [r5(+p.lat),r5(+p.lng)];
     const ao=areas().find(a=>a.name===areaName);
     // Google's place search first: it knows businesses by name (stalls in food halls too), not just street addresses.
-    const g=await this.googleCall({action:'find',q:[p.name,p.address||areaName||p.neighborhood].filter(Boolean).join(', '),city:CUR.id});
-    if(g&&g.place&&isFinite(g.place.lat)&&inBox([g.place.lat,g.place.lng])){const ll=[r5(g.place.lat),r5(g.place.lng)];if(!ao||km(ll,ao.c)<=4||p.address)return ll;}
+    const g=await this.googleCall({action:'find',q:[p.name,p.address||areaName||p.neighborhood].filter(Boolean).join(', '),city:CUR.id,name:p.name});
+    if(g&&g.place&&isFinite(g.place.lat)&&inBox([g.place.lat,g.place.lng])){if(!p.address)p.match={name:g.place.name,address:g.place.address,same:g.place.same};const ll=[r5(g.place.lat),r5(g.place.lng)];if(!ao||km(ll,ao.c)<=4||p.address)return ll;}
     const q=[p.name,p.address,areaName||p.neighborhood].filter(Boolean).join(', ')+', '+CUR.qc;
     let res=await this.lookup(q,1);if((!res||!res[0])&&p.address)res=await this.lookup(withCity(p.address),1);
     if(res&&res[0]){const ll=[r5(+res[0].lat),r5(+res[0].lon)];if(!ao||km(ll,ao.c)<=3)return ll;}return null;}
   async aiApply(p,multi){const s=this.state,catOk=p.category_id&&s.cats.some(c=>c.id===p.category_id),area=this.aiArea(p.neighborhood);
     this.setForm({name:p.name||s.form.name,cat:catOk?p.category_id:s.form.cat,area:area||'auto',address:p.address||'',
-      note:s.form.note.trim()&&s.form.note.trim()!==(this._aiNote||'')?s.form.note:aiNote(p),reserve:p.booking_url||s.form.reserve||'',order:(s.form.order||'').trim()?s.form.order:orderList(aiOrder(p)).join(', '),...(p.event&&p.event.name&&okDay(p.event.start_date)?{evN:p.event.name,evD1:p.event.start_date,evD2:okDay(p.event.end_date)?p.event.end_date:'',evTm:p.event.time||''}:{}),price:p.price&&p.price>=1&&p.price<=4?p.price:0,lat:null,lng:null});
+      note:s.form.note.trim()&&s.form.note.trim()!==(this._aiNote||'')?s.form.note:aiNote(p),reserve:p.booking_url||s.form.reserve||'',order:(s.form.order||'').trim()?s.form.order:orderList(aiOrder(p)).join(', '),...(p.event&&p.event.name&&okDay(p.event.start_date)?{evN:p.event.name,evD1:p.event.start_date,evD2:okDay(p.event.end_date)?p.event.end_date:'',evTm:p.event.time||''}:{}),price:p.price&&p.price>=1&&p.price<=4?p.price:0,lat:null,lng:null,check:null});
     this._aiNote=aiNote(p);
     const ll=await this.aiLocate(p,area);
     if(this.state.form.name!==p.name)return;
-    const exact=p.lat!=null&&!!ll;
+    const exact=p.lat!=null&&!!ll,check=ll&&this.pinCheck(p,this.state.form.url,CUR.id,ll);
+    if(check){this.setForm({check});this.setState({aiMsg:''});return;}
     if(ll)this.setForm({lat:ll[0],lng:ll[1],area:(exact&&hoodAt(ll))||area||hoodAt(ll)||'auto'});
     if(!multi&&exact&&detect(this.state.form.url.trim())==='gmaps'){this.setState({aiMsg:'Filled In and Pinned from Google Maps. Check It Looks Right.'});return;}
     const from=detect(this.state.form.url.trim())==='gmaps'?'Google Maps':'the post';
     if(!multi)this.setState({aiMsg:ll?'Filled In and Pinned from '+from+'. Check It Looks Right.':area?'Filled In from '+from+'. It’ll Go in '+area+'. Drop a Pin to Be Exact.':'Filled In from '+from+'. Drop a Pin or Pick a Neighborhood.'});}
   async aiAddAll(){const s=this.state;if(s.aiAdding||!s.aiPlaces.length)return;this.setState({aiAdding:true});
     const url=s.form.url.trim(),made=[];let skipped=0;
-    for(const p of s.aiPlaces.filter((_,i)=>!(s.aiSkip||[]).includes(i))){const area=this.aiArea(p.neighborhood);let ll=await this.aiLocate(p,area);
+    for(const p of s.aiPlaces.filter((_,i)=>!(s.aiSkip||[]).includes(i))){const area=this.aiArea(p.neighborhood);let ll=await this.aiLocate(p,area);const chk=ll&&this.pinCheck(p,url,CUR.id,ll);
+      // Ticked after the warning: the pin is right, so the neighborhood is where the pin is. A doubt that only came up now (no pin from the server) isn't saved.
+      if(chk&&p.lat==null){skipped++;continue;}
       if(!ll&&area){const ao=areas().find(a=>a.name===area);ll=[r5(ao.c[0]+(Math.random()-.5)*.004),r5(ao.c[1]+(Math.random()-.5)*.004)];}
       if(!ll){skipped++;continue;}
       const cat=p.category_id&&this.state.cats.some(c=>c.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
-      made.push({id:'p'+Date.now()+made.length,name:p.name,cat,area:area||hoodAt(ll)||'Midtown',lat:ll[0],lng:ll[1],url,source:detect(url)||'manual',address:p.address||'',note:aiNote(p),noteBy:noteTag('auto',aiNote(p)),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:this.viaOf(url)});}
+      made.push({id:'p'+Date.now()+made.length,name:p.name,cat,area:(chk&&chk.area)||area||hoodAt(ll)||'Midtown',lat:ll[0],lng:ll[1],url,source:detect(url)||'manual',address:p.address||'',note:aiNote(p),noteBy:noteTag('auto',aiNote(p)),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:this.viaOf(url)});}
     if(s.addTarget&&made.length){const tid=s.addTarget;this.addStopsTo(tid,made,false,s.addTargetDay);this.setState({aiAdding:false,addOpen:false,addTarget:null,addTargetDay:0,tab:'lists',tripId:tid,tripView:'list',tripSel:null});
       this.toast(`Added ${made.length} ${made.length===1?'Spot':'Spots'} to the List`+(skipped?` · ${skipped} Couldn’t Be Found`:''));return;}
     const {here,there}=this.fileSpots(made);if(made.length)this.coachAfter(made[0].via);
@@ -1097,8 +1119,8 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.aiAuto(u,true);}
   // Nothing from the share sheet goes on the map by itself: each read post waits on the server until you review it
   // and tick the spots to keep (sharePicks, the Review sheet), so a "10 best dumplings" video doesn't drop all ten.
-  shareSpot(j,p,city,n){const cat=p.category_id&&this.state.cats.some(x=>x.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id;
-    return {id:'p'+Date.now()+n,job:j.id,name:p.name,cat,area:(city===CUR.id&&(this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
+  shareSpot(j,p,city,n){const cat=p.category_id&&this.state.cats.some(x=>x.id===p.category_id)?p.category_id:(this.state.cats[0]||{}).id,chk=this.pinCheck(p,j.link,city);
+    return {id:'p'+Date.now()+n,job:j.id,name:p.name,cat,area:(city===CUR.id&&((chk&&chk.area)||this.aiArea(p.neighborhood)||hoodAt([+p.lat,+p.lng])))||p.neighborhood||'',lat:r5(+p.lat),lng:r5(+p.lng),url:j.link,source:detect(j.link)||'link',
       address:p.address||'',note:aiNote(p),noteBy:noteTag('auto',aiNote(p)),order:orderList(aiOrder(p)),...(p.event&&p.event.name&&okDay(p.event.start_date)?{ev:{n:p.event.name,d1:p.event.start_date,...(okDay(p.event.end_date)&&p.event.end_date>p.event.start_date?{d2:p.event.end_date}:{}),...(p.event.time?{tm:p.event.time}:{})}}:{}),
       reserve:p.booking_url||'',price:this.priced(cat)&&p.price?p.price:0,visited:false,via:'share',city};}
   // Shared posts the server has read wait on the server as Pick Your Spots cards (sharePicks). Links the share sheet sent
@@ -1109,7 +1131,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     const done=data.filter(j=>j.status==='done'),failed=data.filter(j=>j.status==='failed'),stale=data.filter(j=>j.status==='reading'&&Date.now()-new Date(j.created_at)>3*6e4);
     const picks=[];done.forEach(j=>{const r=j.result||{},city=CITIES[r.city]?r.city:CUR.id,ps=(r.places||[]).filter(p=>p&&p.name&&isFinite(p.lat)&&isFinite(p.lng));
       if(ps.length)picks.push({job:j.id,link:j.link,city,source:r.source||detect(j.link)||'',places:ps});});
-    if(picks.length)this.setState(st=>{const have=new Set(st.sharePicks.map(x=>x.job)),add=picks.filter(x=>!have.has(x.job)&&!(this._pickGone||new Set()).has(x.job)).map(x=>({...x,skip:[]}));return add.length?{sharePicks:[...st.sharePicks,...add]}:null;});
+    if(picks.length)this.setState(st=>{const have=new Set(st.sharePicks.map(x=>x.job)),add=picks.filter(x=>!have.has(x.job)&&!(this._pickGone||new Set()).has(x.job)).map(x=>({...x,skip:this.pinSkips(x.places,x.link,x.city)}));return add.length?{sharePicks:[...st.sharePicks,...add]}:null;});
     const keep=new Set(picks.map(x=>x.job)),empty=done.filter(j=>!keep.has(j.id)),clear=[...empty,...failed,...stale].map(j=>j.id);if(clear.length)await c.from('nyc_share_jobs').delete().in('id',clear);
     // Remember what each link came to for a few minutes, in case the app hears about the link after its job is cleared.
     // A read post with no places counts as failed, so it opens in Add A Spot.
@@ -1152,7 +1174,15 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
   // Later: hide it for now. It's still waiting on the server and comes back the next time the app opens.
   sharePickLater(){this.setState(st=>({sharePicks:st.sharePicks.slice(1)}));}
   sharePickToggle(i){this.setState(st=>{const [pk,...rest]=st.sharePicks;if(!pk)return null;return {sharePicks:[{...pk,skip:pk.skip.includes(i)?pk.skip.filter(x=>x!==i):[...pk.skip,i]},...rest]};});}
-  sharePickAll(){this.setState(st=>{const [pk,...rest]=st.sharePicks;if(!pk)return null;return {sharePicks:[{...pk,skip:pk.skip.length?[]:pk.places.map((_,i)=>i)},...rest]};});}
+  sharePickAll(){this.setState(st=>{const [pk,...rest]=st.sharePicks;if(!pk)return null;const ask=this.pinSkips(pk.places,pk.link,pk.city),off=pk.skip.some(i=>!ask.includes(i));
+    // Tick All leaves the spots with a doubtful pin alone; each of those is ticked or fixed on its own.
+    return {sharePicks:[{...pk,skip:off?pk.skip.filter(i=>ask.includes(i)):pk.places.map((_,i)=>i)},...rest]};});}
+  // Fix the Pin on a shared spot: open it in Add a Spot, which asks about the pin. Saving it there takes it off the Pick Your Spots card.
+  sharePickFix(i){const pk=this.state.sharePicks[0],p=pk&&pk.places[i];if(!p)return;if(pk.city!==CUR.id)this.setCity(pk.city);this._via='share';
+    this.setState({addOpen:true,addTarget:null,tab:'map',placing:false,form:{...blank(),url:pk.link,fix:{job:pk.job,p}},selId:null,routeFor:null,acctOpen:false,lookQ:'',lookResults:[],lookMsg:'',aiMsg:'',aiPlaces:[],aiSkip:[],aiCityAsk:null,addMode:'link',aiFor:pk.link,sugg:[],suggBusy:false,suggPicked:'',suggNone:'',webBusy:false,webMsg:'',webFor:''},()=>this.aiApply(p));}
+  sharePickFixed({job,p}){let done=false;this.setState(st=>({sharePicks:st.sharePicks.map(x=>{if(x.job!==job)return x;const at=x.places.indexOf(p),places=x.places.filter(y=>y!==p);done=!places.length;
+      return {...x,places,skip:at<0?x.skip:x.skip.filter(k=>k!==at).map(k=>k>at?k-1:k)};}).filter(x=>x.places.length)}),
+    async()=>{if(!done)return;(this._pickGone=this._pickGone||new Set()).add(job);const c=NYCSync.client&&NYCSync.client();if(c)await c.from('nyc_share_jobs').delete().eq('id',job);});}
   // Plan It / Undo / Open, pressed on "Spotted Lucali On The Map!!".
   async shareAction({job,action}){await this.takeShareJobs();const find=()=>[...this.state.places,...(this.state.otherPlaces||[])].filter(p=>p.job===job);
     const pk=this.state.sharePicks.find(x=>x.job===job);
@@ -1538,19 +1568,20 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       aiShow:!f.id&&!!f.url.trim(),aiVidShow:!f.id,onVideo:e=>{const fl=e.target.files&&e.target.files[0];e.target.value='';this.aiVideo(fl);},aiBtn:s.aiBusy?(s.aiStage||'✨ Reading the Post…'):s.aiFor&&s.aiFor===f.url.trim()?'✨ Read It Again':'✨ Fill from Link',aiBusy:s.aiBusy,
       aiRun:()=>this.aiFill(),aiCityAsk:s.aiCityAsk?(()=>{const c=CITIES[s.aiCityAsk.city],n=s.aiCityAsk.places.length;return {title:(n===1?'This Spot Is':'These Spots Are')+(c.id==='else'?' Outside Our Cities':' in '+c.name),emoji:c.emoji,sub:'Your Map Is Set to '+CUR.name+'. Switch to See '+(n===1?'it':'them')+' on the Map.'+(c.status?' '+(c.id==='else'?'They Wait Under Somewhere Else.':c.name+' Is Coming Soon, So It’s a Simple Map for Now.'):''),btn:'Switch to '+c.short+' '+c.emoji,go:()=>this.aiSwitchCity(),stay:()=>this.setState({aiCityAsk:null,aiMsg:'Kept '+CUR.name+'. Switch Cities from the Map to Save '+(n===1?'that spot':'those spots')+'.'}),stayLbl:'Stay in '+CUR.short};})():null,aiHasMsg:!!s.aiMsg&&!s.aiBusy,aiMsg:s.aiMsg,aiMulti:s.aiPlaces.length>1&&!s.aiBusy,aiCount:s.aiPlaces.length,
       aiPickCount:s.aiPlaces.length-(s.aiSkip||[]).length,aiAddAllLabel:s.aiAdding?'Adding…':`Add ${s.aiPlaces.length-(s.aiSkip||[]).length} to ${s.addTarget?'The List':'My Map'}`,aiAddAll:()=>this.aiAddAll(),
-      aiRows:s.aiPlaces.map((p,i)=>{const c=cat[p.category_id];return {name:p.name,emoji:c?emo(c):'📍',bg:c?c.color:'#A9ADC2',sub:[c&&c.name,p.neighborhood].filter(Boolean).join(' · ')||'NYC',on:p.name===f.name,onPick:()=>this.aiApply(p),checked:!(s.aiSkip||[]).includes(i),onCheck:e=>{e.stopPropagation();const k=s.aiSkip||[];this.setState({aiSkip:k.includes(i)?k.filter(x=>x!==i):[...k,i]});}};}),
+      aiRows:s.aiPlaces.map((p,i)=>{const c=cat[p.category_id];return {name:p.name,emoji:c?emo(c):'📍',bg:c?c.color:'#A9ADC2',sub:[c&&c.name,p.neighborhood].filter(Boolean).join(' · ')||'NYC',on:p.name===f.name,onPick:()=>this.aiApply(p),warn:(this.pinCheck(p,f.url)||{}).msg||'',checked:!(s.aiSkip||[]).includes(i),onCheck:e=>{e.stopPropagation();const k=s.aiSkip||[];this.setState({aiSkip:k.includes(i)?k.filter(x=>x!==i):[...k,i]});}};}),
       ...this.noteFixVals(),
       // Review sheet for posts read by the share sheet: tick the spots to keep. Waits while Add A Spot, the intro or the tour is open.
-      sharePick:(()=>{const pk=s.sharePicks[0];if(!pk||s.addOpen||s.obOpen||s.obNeed||s.tourOpen||s.auth!=='signedIn')return null;
-        const n=pk.places.length,k=n-pk.skip.length,src=(SRC[pk.source]||{}).label,c0=s.cats[0],ci=CITIES[pk.city];
+      sharePick:(()=>{const pk=s.sharePicks[0];if(!pk||s.addOpen||s.placing||s.obOpen||s.obNeed||s.tourOpen||s.auth!=='signedIn')return null;
+        const n=pk.places.length,k=n-pk.skip.length,ask=this.pinSkips(pk.places,pk.link,pk.city),src=(SRC[pk.source]||{}).label,c0=s.cats[0],ci=CITIES[pk.city];
         return {title:n===1?'Save This Spot?':'Pick Your Spots',sub:(src&&src!=='Website'?'From Your '+src+' Share':'From the Post You Shared')+(n>1?' · Found '+n+'. Untick Any You Don’t Want.':'. Check It Looks Right.'),
-          where:pk.city!==CUR.id&&ci?'These Go on Your '+ci.name+' Map '+ci.emoji:'',multi:n>1,allLbl:pk.skip.length?'Tick All':'Untick All',onAll:()=>this.sharePickAll(),
+          where:pk.city!==CUR.id&&ci?'These Go on Your '+ci.name+' Map '+ci.emoji:'',multi:n>1,allLbl:pk.skip.some(i=>!ask.includes(i))?'Tick All':'Untick All',onAll:()=>this.sharePickAll(),
           rows:pk.places.map((p,i)=>{const c=cat[p.category_id]||c0||{name:'Spot',color:'#A9ADC2'},on=!pk.skip.includes(i);
-            return {key:i,name:p.name,emoji:emo(c),bg:c.color,sub:[c.name,p.neighborhood].filter(Boolean).join(' · '),note:aiNote(p).trim(),order:orderList(aiOrder(p)).slice(0,3).join(', '),on,onClick:()=>this.sharePickToggle(i)};}),
+            return {key:i,name:p.name,emoji:emo(c),bg:c.color,sub:[c.name,p.neighborhood].filter(Boolean).join(' · '),note:aiNote(p).trim(),order:orderList(aiOrder(p)).slice(0,3).join(', '),on,onClick:()=>this.sharePickToggle(i),warn:ask.includes(i)?this.pinCheck(p,pk.link,pk.city).msg:'',onFix:()=>this.sharePickFix(i)};}),
           saveLbl:!k?'Skip This Post':n===1?'Save It':k===1?'Save 1 Spot':'Save '+k+' Spots',none:!k,onSave:()=>this.sharePickSave(),later:()=>this.sharePickLater(),more:s.sharePicks.length-1};})(),
       aiConfHigh:s.aiPlaces.length>0&&s.aiPlaces.every(p=>p.confidence==='high'),
       addMode:f.id?'name':(s.addMode||'link'),setAddMode:m=>this.setState({addMode:m}),aiReads:({tiktok:'CAPTION · COVER · SPOKEN WORDS',instagram:'CAPTION · COVER IMAGE',threads:'POST TEXT · IMAGE',gmaps:'NAME · ADDRESS · PIN',link:'PAGE TITLE · DESCRIPTION'})[fsrc]||'AUDIO · ON-SCREEN TEXT',srcShort:fsrc?(fsrc==='link'?'WEBSITE':fsrc==='gmaps'?'MAPS':SRC[fsrc].label.toUpperCase()):'',formId:f.id||null,
       addY:s.addOpen?'0%':'105%',formTitle:f.id?'Edit Spot':s.addTarget?'Add to the List':'Add a Spot',formFor:s.addTarget?((s.trips.find(t=>t.id===s.addTarget)||{}).name||''):'',form:f,
+      pinAsk:f.check&&!hasPin?{msg:f.check.msg,yes:()=>this.pinYes(),search:()=>this.pinSearch()}:null,
       hasPin,noPin:!hasPin,pinLine:hasPin?(f.area!=='auto'?f.area:(hoodAt([f.lat,f.lng])||'On the Map')):'',startPlacing:()=>this.startPlacing('spot'),
       onUrl:e=>{const v=e.target.value;this.setForm({url:v});this.aiAuto(v);},onName:e=>{const v=e.target.value;this.setForm({name:v});if(s.webMsg)this.setState({webMsg:''});this.suggest(v);},onArea:e=>this.setForm({area:e.target.value}),
       onAddress:e=>this.setForm({address:e.target.value}),onNote:e=>this.setForm({note:e.target.value}),onReserveField:e=>this.setForm({reserve:e.target.value}),onOrderField:e=>this.setForm({order:e.target.value}),showPubField:!!(s.pubMap&&s.pubMap.live&&s.pubMap.mode==='picked'),togglePubField:()=>this.setForm({pub:!s.form.pub}),showFprivField:!!(s.frMe&&s.frMe.mode&&s.frMe.mode!=='none'),toggleFprivField:()=>this.setForm({fpriv:!s.form.fpriv}),onEvN:e=>this.setForm({evN:e.target.value}),onEvD1:e=>this.setForm({evD1:e.target.value}),onEvD2:e=>this.setForm({evD2:e.target.value}),onEvTm:e=>this.setForm({evTm:e.target.value}),
