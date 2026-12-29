@@ -108,8 +108,8 @@ const IMP_SMALL = /^(a|an|the|and|but|or|nor|for|to|of|in|on|at|by|as|if|from|wi
 const impTitle = s => String(s || '').split(' ').map((w, i, a) => i && i < a.length - 1 && IMP_SMALL.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
 const IMP_MAX = 1000, IMP_BATCH = 20, IMP_SHOW = 60;
-// Places people save on Google Maps that aren't food or shops, even when they have a café inside.
-const IMP_OTHER = /^(lodging|hotel|resort_hotel|hostel|motel|museum|art_gallery|park|national_park|garden|beach|tourist_attraction|airport|train_station|subway_station|transit_station|stadium|movie_theater|performing_arts_theater|zoo|aquarium|amusement_park|gym|spa|hospital|school|university|church|place_of_worship|gas_station|car_repair|bank)$/;
+// Places people save on Google Maps that aren't food, shops or attractions, even when they have a café inside.
+const IMP_OTHER = /^(lodging|hotel|resort_hotel|hostel|motel|airport|train_station|subway_station|transit_station|gym|spa|hospital|school|university|church|place_of_worship|gas_station|car_repair|bank)$/;
 
 Object.assign(Component.prototype, {
   impOpen() {
@@ -141,16 +141,18 @@ Object.assign(Component.prototype, {
     return { items: out.slice(0, IMP_MAX), more: Math.max(0, out.length - IMP_MAX), had };
   },
   impCat(types) {
-    const t = types || [], soft = /^(store|food_store|food|market)$/;
+    const t = types || [], soft = /^(store|food_store|food|market)$/, last = x => SIGHT_SOFT.test(x);
     const hit = l => { for (const x of l) { const c = this.gCat([x]); if (c) return c; } return null; };
     if (t.some(x => IMP_OTHER.test(x)) && !this.gCat(t.slice(0, 1))) return null;
-    return hit(t.filter(x => !soft.test(x))) || hit(t.filter(x => soft.test(x)));
+    if (t.some(x => SIGHT_TYPE.test(x))) return this.gCat(t);
+    return hit(t.filter(x => !soft.test(x) && !last(x))) || hit(t.filter(x => soft.test(x))) || hit(t.filter(last));
   },
   // A starred place from the older JSON file comes with coordinates but no type: go by its name.
   impCatName(n) {
     const has = id => this.state.cats.some(c => c.id === id) ? id : null, t = String(n || '');
     return /\b(coffee|caf[eé]|espresso|roasters?|tea|matcha)(?![a-z])/i.test(t) ? has('coffee') : /\b(bakery|p[aâ]tisserie|boulangerie|bagels?|donuts?|doughnuts?)\b/i.test(t) ? has('bakery')
-      : /\b(restaurant|pizza|pizzeria|ramen|sushi|noodles?|grill|bar|pub|bistro|trattoria|osteria|izakaya|diner|taqueria|bbq|kitchen|dumplings?|tavern|brasserie)\b/i.test(t) ? has('food') : null;
+      : /\b(restaurant|pizza|pizzeria|ramen|sushi|noodles?|grill|bar|pub|bistro|trattoria|osteria|izakaya|diner|taqueria|bbq|kitchen|dumplings?|tavern|brasserie)\b/i.test(t) ? has('food')
+      : /\b(museum|zoo|aquarium|botanic(al)? gardens?|observatory)\b/i.test(t) ? (this.state.cats.find(isSight) || {}).id || null : null;
   },
   async impPins(ids, token) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);

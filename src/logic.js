@@ -1,7 +1,7 @@
 const C={blue:'#1B3DB8',navy:'#10183F',orange:'#FF6B1A',yellow:'#FFC425',red:'#E8242C',pink:'#F45FA0',green:'#1F9D6B',purple:'#7A4FD6'};
 const SWATCHES=[C.orange,C.blue,C.red,C.green,C.pink,C.yellow,C.purple];
 const fgFor=c=>c===C.yellow?C.navy:'#fff';
-const CATS0=[{id:'coffee',name:'Coffee Shop',color:C.orange,emoji:'☕'},{id:'work',name:'Places to Work At',color:C.blue,emoji:'💻'},{id:'food',name:'Restaurant',color:C.red,emoji:'🍽️'},{id:'bakery',name:'Bakery',color:C.yellow,emoji:'🥐'},{id:'grocery',name:'Gourmet Grocery',color:C.green,emoji:'🧀'},{id:'shop',name:'Cute Shop',color:C.pink,emoji:'🛍️'}];
+const CATS0=[{id:'coffee',name:'Coffee Shop',color:C.orange,emoji:'☕'},{id:'work',name:'Places to Work At',color:C.blue,emoji:'💻'},{id:'food',name:'Restaurant',color:C.red,emoji:'🍽️'},{id:'bakery',name:'Bakery',color:C.yellow,emoji:'🥐'},{id:'grocery',name:'Gourmet Grocery',color:C.green,emoji:'🧀'},{id:'shop',name:'Cute Shop',color:C.pink,emoji:'🛍️'},{id:'sight',name:'Attraction',color:C.purple,emoji:'🎡'}];
 // The work category goes by one name (Kotis, Dec 2026): older copies called "Coffee Shop To Work At" or
 // "Coffee Shops/Cafes To Work At" are merged into a single "Places To Work At", and their spots move with them.
 const WORK_NAMES=['places to work at','coffee shop to work at','coffee shops/cafes to work at'];
@@ -9,6 +9,13 @@ const workMerge=cs=>{cs=cs||[];const isW=c=>c&&WORK_NAMES.includes(String(c.name
   if(!ws.length)return {cats:cs,remap:{}};const keep=ws.find(c=>c.id==='work')||ws[0],remap={};ws.forEach(c=>{if(c.id!==keep.id)remap[c.id]=keep.id;});
   return {cats:cs.filter(c=>!isW(c)||c.id===keep.id).map(c=>c.id===keep.id?{...c,name:'Places to Work At'}:c),remap};};
 const remapCat=(ps,r)=>Object.keys(r).length?ps.map(p=>r[p.cat]?{...p,cat:r[p.cat]}:p):ps;
+// Attractions (Kotis, Dec 2026) came after the other categories, so maps saved before then get it here, unless the
+// person already made their own. isSight finds either one.
+const isSight=c=>!!c&&(c.id==='sight'||/^\s*((tourist )?attractions?|sights?|sightseeing|landmarks?|景點)\s*$/i.test(c.name||''));
+const withSight=cs=>cs.some(isSight)?cs:[...cs,CATS0.find(isSight)];
+// Google place types that are attractions, and ones that restaurants and shops can carry too (checked last).
+const SIGHT_TYPE=/^(museum|art_museum|history_museum|art_gallery|zoo|aquarium|wildlife_park|amusement_park|water_park|theme_park|roller_coaster|ferris_wheel|amusement_center|park|city_park|state_park|national_park|garden|botanical_garden|beach|hiking_area|observation_deck|scenic_spot|planetarium|castle|monument|sculpture|fountain|historical_place|stadium|arena|movie_theater|performing_arts_theater|opera_house|concert_hall|philharmonic_hall|amphitheatre)$/;
+const SIGHT_SOFT=/^(tourist_attraction|historical_landmark|cultural_landmark|plaza|marina|visitor_center)$/;
 const EMO_DEF=Object.fromEntries(CATS0.map(c=>[c.id,c.emoji]));
 const emo=c=>(c&&(c.emoji||EMO_DEF[c.id]))||'📍';
 // Line icons drawn for each category emoji (24px grid, stroked). Emojis without one fall back to the emoji itself.
@@ -22,7 +29,8 @@ const CAT_ICON={'☕':'M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z M16 9h2a2 2 0 0 
   '📚':'M5 4h4v16H5z M10 4h4v16h-4z M15 5l3.5-1 3 15-3.5 1z','🌿':'M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z M5 19l8-8',
   '🎨':'M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z M7.5 11h.01 M10 7h.01 M15 7h.01',
   '🧘':'M12 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4z M12 9v5 M6 12l6 2 6-2 M7 19l5-3 5 3','🖼️':'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4',
-  '📍':'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6z','🗽':'M4 5h16M4 12h16M4 19h16'};
+  '📍':'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6z','🗽':'M4 5h16M4 12h16M4 19h16',
+  '🎡':'M12 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M12 3v14 M5 10h14 M12 10L8 21 M12 10l4 11 M6.5 21h11'};
 const iconSvg=(em,px,col)=>CAT_ICON[em]?`<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CAT_ICON[em]}"/></svg>`:`<span style="font-size:${Math.round(px*.95)}px;line-height:1">${em}</span>`;
 const EMOJIS=['⭐','🍵','🧋','🍜','🍣','🍕','🌮','🥯','🍦','🍷','🍸','📚','🌿','🎨','🧘','🖼️'];
 const BOROUGHS=['Manhattan','Brooklyn','Queens','Bronx','Staten Island'];
@@ -169,7 +177,7 @@ const aiNote=p=>p.note||'';
 const aiOrder=p=>p.must_order;
 const orderList=t=>(Array.isArray(t)?t:String(t||'').split(/[,\n;·•]+/)).map(x=>String(x).trim().replace(/\s+/g,' ')).filter(x=>x.length>1).slice(0,6);
 const ORDER_TTL=30*864e5;
-const getWord=c=>{const n=(c&&c.name)||'';return /coffee|caf[eé]|bak|restaurant|bar\b|food|eat|dessert|tea|pizza|bagel/i.test(n)?'Order':/shop|store|grocer|market|boutique|book|vintage|thrift/i.test(n)?'Get':'Order';};
+const getWord=c=>{const n=(c&&c.name)||'';return isSight(c)?'Get':/coffee|caf[eé]|bak|restaurant|bar\b|food|eat|dessert|tea|pizza|bagel/i.test(n)?'Order':/shop|store|grocer|market|boutique|book|vintage|thrift/i.test(n)?'Get':'Order';};
 // Events (pop-ups, markets, supper clubs): a spot can carry ev = {n: name, d1: 'YYYY-MM-DD', d2?: last day, tm?: '7 PM'}.
 // Once the last day has passed (in that map's time zone) the spot drops off the map and Explore, but stays saved.
 const evToday=id=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:TZ[id]||TZ.nyc,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(e){return new Date().toISOString().slice(0,10);}};
@@ -406,7 +414,7 @@ class Component extends DCLogic {
   mainMapRef=React.createRef(); exMapRef=React.createRef(); planMapRef=React.createRef(); tripMapRef=React.createRef();
   state=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
     const WM=workMerge(s?.cats||CATS0),all=remapCat(refile(s?.places||SEED),WM.remap),cur=CUR.id,cm={nyc:{home:s?.home||null,plan:s?.plan||{ids:['s3','s10','s5','s11'],start:'first'}},...(s?.cities||{})},m0=cm[cur]||{};
-    return {places:all.filter(p=>cityOf(p)===cur),otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,city:cur,cityOpen:false,cats:WM.cats,listOrder:Array.isArray(s?.listOrder)?s.listOrder:[],walletDrag:null,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
+    return {places:all.filter(p=>cityOf(p)===cur),otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,city:cur,cityOpen:false,cats:withSight(WM.cats),listOrder:Array.isArray(s?.listOrder)?s.listOrder:[],walletDrag:null,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
       tab:(this.props?.startTab==='Explore')?'explore':(this.props?.startTab==='Plan')?'plan':'map',mapCats:[],selId:null,selLoc:null,confirmDel:false,desk:isDesk(),deskWide:isDeskWide(),
       exCats:[],exAreas:[],exPrices:[],exQuery:'',exFilters:false,deck:{key:'',pos:0},deckSeed:1,feedMenu:'',deckDx:0,deckFly:'',passId:(()=>{try{return localStorage.getItem('nycList.pass')||'';}catch(e){return '';}})(),planSheet:'half',planStartOpen:false,planEdit:false,exStage:'pick',exView:'list',hideVisited:false,openNow:false,hoursBusy:false,vibe:null,vibeBusy:false,vibeMsg:'',orderBusy:null,nudge:null,nudgesOn:nudgesOn(),evOnly:false,friendRev:null,frOpen:false,frState:{},frData:{},frMe:null,frSetup:'',frTab:'feed',frProfile:null,frProfTab:'lists',frSpotBack:false,frHours:{},frListOpen:null,frAddOpen:false,frSeeOpen:false,frConfirm:null,frAt:0,frQ:'',frRes:null,frSearching:false,frUDraft:null,frUMsg:'',frUBusy:false,frUEdit:false,pubMap:null,pubState:'',bookBusy:null,stopNoteDraft:null,reviews:{},reviewSheet:null,reviewMenu:null,listsTab:null,themeV:0,tourOpen:false,tourStep:0,tourFirst:false,addOpen:false,placing:false,placingReturn:null,form:blank(),saving:false,toast:null,coach:null,emptyHide:false,emptyReady:false,
       showSubway:LAYERS.sub2===true,showBus:!!LAYERS.bus,showBike:!!LAYERS.bike,showTram:!!LAYERS.tram,showFerry:!!LAYERS.ferry,layersOpen:false,busState:'',bikeState:'',tramState:'',ferryState:'',avatarBusy:false,avatarMsg:'',avatarV:0,spotPhotoBusy:false,gphoto:false,obNeed:false,obStep:0,obName:'',obAddr:'',obRes:[],obBusy:false,obMsg:'',obHome:null,showPass:false,here:null,locating:false,hereFailed:false,routeFor:null,routeMode:'home',routeSpot:null,routeOther:null,routeOtherQ:'',routeOtherRes:[],routeOtherBusy:false,routeOtherMsg:'',routePick:0,pickerOpen:false,
@@ -426,7 +434,7 @@ class Component extends DCLogic {
   applyRemote(d){const moved=!!(d.city&&CITIES[d.city]&&d.city!==CUR.id);if(moved){setCityData(d.city);try{localStorage.setItem('nycList.city',d.city);}catch(e){}}
     const names=new Set(areas().map(a=>a.name)),cur=CUR.id,WM=workMerge(d.cats&&d.cats.length?d.cats:CATS0),all=remapCat(refile(d.places||[]),WM.remap),cm={nyc:{home:d.home||null,plan:d.plan||{ids:[],start:'first'}},...(d.cities||{})},m0=cm[cur]||{};
     const places=all.filter(p=>cityOf(p)===cur).map(p=>names.size&&!names.has(p.area)?{...p,area:hoodAt([p.lat,p.lng])||p.area}:p);
-    this.setState(st=>({places,otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,cats:WM.cats,listOrder:Array.isArray(d.listOrder)?d.listOrder:st.listOrder,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
+    this.setState(st=>({places,otherPlaces:all.filter(p=>cityOf(p)!==cur),cityMeta:cm,cats:withSight(WM.cats),listOrder:Array.isArray(d.listOrder)?d.listOrder:st.listOrder,home:homeFor(cm,cur),plan:m0.plan||{ids:[],start:'first'},
       selId:places.some(p=>p.id===st.selId)?st.selId:null,routeFor:places.some(p=>p.id===st.routeFor)?st.routeFor:null,
       ...(moved?{city:cur,mapCats:[],exCats:[],exAreas:[],exPrices:[],exQuery:'',vibe:null,vibeMsg:'',exStage:'pick',busState:'',tramState:'',ferryState:'',bikeState:''}:{})}),()=>{if(moved)this.cityMoved();});}
   setCity(id){if(!CITIES[id])return;const s=this.state,prev=CUR.id;if(id===prev){this.setState({cityOpen:false});return;}
@@ -895,12 +903,16 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),8000);
       const r=await fetch(API('/api/places'),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({...body,session:this._gs})});clearTimeout(t);
       if(r.status===503||r.status===404){this._gOff=true;return null;}if(!r.ok)return null;return await r.json();}catch(e){return null;}}
-  gCat(types){const t=types||[],has=id=>this.state.cats.some(c=>c.id===id)?id:null,any=re=>t.some(x=>re.test(x));
+  gCat(types){const t=types||[],has=id=>this.state.cats.some(c=>c.id===id)?id:null,any=re=>t.some(x=>re.test(x)),sight=()=>(this.state.cats.find(isSight)||{}).id||null;
+    // A museum with a café or a gift shop is still a museum; a café or shop inside one (its main type comes first) isn't.
+    const stay=any(/hotel$|^(lodging|motel|hostel)$/);
+    if(any(SIGHT_TYPE)&&!stay&&!/restaurant$|_shop$|_store$|^(cafe|bar|pub|bakery|store|market|meal_takeaway)$/.test(t[0]||''))return sight();
     if(any(/^(cafe|coffee_shop|tea_house|cat_cafe|dog_cafe)$/))return has('coffee');
     if(any(/^(bakery|dessert_shop|pastry_shop|confectionery|donut_shop|bagel_shop)$/))return has('bakery');
     if(any(/restaurant$|^(bar|pub|wine_bar|meal_takeaway|food_court|ice_cream_shop|diner|bistro|brunch|sandwich_shop|pizzeria)/))return has('food');
     if(any(/^(grocery_store|supermarket|food_store|market|butcher_shop|liquor_store|deli|asian_grocery_store|convenience_store)$/))return has('grocery');
-    if(any(/(_store|_shop)$|^(store|shopping_mall|florist)$/))return has('shop');return null;}
+    if(any(/(_store|_shop)$|^(store|shopping_mall|florist)$/))return has('shop');
+    return !stay&&any(SIGHT_SOFT)?sight():null;}
   async runSuggest(q){const s=this.state,c=s.here&&inBox(s.here)?s.here:(s.home?[s.home.lat,s.home.lng]:CUR.center);this.setState({suggBusy:true});
     const g=await this.googleCall({action:'auto',q,near:c,city:CUR.id});
     if(g&&Array.isArray(g.suggestions)){if(this.state.form.name.trim()!==q)return;
@@ -941,7 +953,10 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(v==='bakery'||v==='pastry'||v==='confectionery')return has('bakery');
     if(k==='amenity'&&/^(restaurant|fast_food|food_court|bar|pub|ice_cream|biergarten)$/.test(v))return has('food');
     if(k==='shop'&&/^(deli|cheese|greengrocer|supermarket|butcher|seafood|wine|alcohol|chocolate|spices|health_food|farm|convenience|food|frozen_food|pasta|dairy)$/.test(v))return has('grocery');
-    if(k==='shop')return has('shop');return null;}
+    if(k==='shop')return has('shop');
+    if((k==='tourism'&&/^(museum|gallery|attraction|zoo|aquarium|theme_park|viewpoint|artwork)$/.test(v))||(k==='leisure'&&/^(park|garden|nature_reserve|water_park|stadium)$/.test(v))
+      ||(k==='amenity'&&/^(theatre|cinema|arts_centre|planetarium)$/.test(v))||(k==='natural'&&/^(beach|peak)$/.test(v))||(k==='historic'&&v!=='district'))return (this.state.cats.find(isSight)||{}).id||null;
+    return null;}
   async pickSugg(g){if(g.web){this.setState({sugg:[],suggPicked:g.name,suggNone:'',lookResults:[],lookMsg:''});
       await this.aiApply(g.web,true);const f=this.state.form;if(f.name!==g.name)return;
       this.toast(f.lat!=null?'Found It'+(f.area&&f.area!=='auto'?' in '+f.area:'')+'!':'Filled It In. Drop a Pin to Place It.');return;}
@@ -1341,7 +1356,7 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(sp){const c=catOf(sp.cat),src=SRC[sp.source]||SRC.manual,hasUrl=!!sp.url,ip=inPlan(sp.id);let ns=window.NJS&&inRing([at.lat,at.lng],NJS.area)?null:nearSt([at.lat,at.lng],1,2,true)[0];
       // Outside the subway's reach: the nearest regional rail, PATH or light rail station, with the walk or a short drive to it.
       if(!ns&&CUR.state){const r=nearRail([at.lat,at.lng],15)[0];if(r){const lm=lastMile(r.s.c,[at.lat,at.lng]);ns={s:{n:r.s.n+(lm.k==='car'?' · Drive':''),r:[],c:r.s.c},rb:[railBul(r.s.l)],min:lm.min};}}
-      sel={name:sp.name,catName:c.name,catBg:c.color,catFg:fgFor(c.color),area:at.area,note:sp.note,hasNote:!!sp.note,noteTwice:noteRepeats(sp),ev:evInfo(sp),friend:this.friendScore(sp),order:sp.order||[],hasOrder:!!(sp.order&&sp.order.length),orderWord:getWord(c),orderBusy:s.orderBusy===sp.id,orderNone:!(sp.order&&sp.order.length)&&!!(sp.orderChk&&Date.now()-sp.orderChk.t<ORDER_TTL),hasUrl,srcBg:src.bg,openLabel:'Open '+src.label,
+      sel={name:sp.name,catName:c.name,catBg:c.color,catFg:fgFor(c.color),area:at.area,note:sp.note,hasNote:!!sp.note,noteTwice:noteRepeats(sp),ev:evInfo(sp),friend:this.friendScore(sp),order:sp.order||[],hasOrder:!!(sp.order&&sp.order.length),orderWord:getWord(c),orderBusy:s.orderBusy===sp.id,orderNone:!(sp.order&&sp.order.length)&&(isSight(c)||!!(sp.orderChk&&Date.now()-sp.orderChk.t<ORDER_TTL)),hasUrl,srcBg:src.bg,openLabel:'Open '+src.label,
         hasStation:!!ns,stName:ns?ns.s.n:'',stRoutes:ns?(ns.rb||ns.s.r.slice(0,6).map(bullet)):[],stWalk:ns?fmtMin(ns.min!=null?ns.min:walkMin([at.lat,at.lng],ns.s.c))+' Walk':'',
         cols:hasUrl?'1fr 1fr 1fr':'1fr 1fr',visBg:sp.visited?C.green:'#fff',visFg:sp.visited?'#fff':C.green,visLabel:sp.visited?'Been Here ✓':'Mark Visited',
         planBg:ip?C.blue:'#fff',planFg:ip?'#fff':C.blue,planLabel:ip?'In Plan ✓':'+ Plan',hasPrice:!!sp.price,price:PRICES[(sp.price||1)-1],priceHint:sp.price?PRICE_HINT[sp.price-1].replace(' A Person','/Person'):'',

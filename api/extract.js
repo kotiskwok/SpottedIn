@@ -12,7 +12,7 @@
 //   ANTHROPIC_MODEL     (optional)  defaults to claude-haiku-5-5
 //   SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY (optional) default to the values in config.js
 
-const { cors, send, requireUser, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj } = require('./_shared');
+const { cors, send, requireUser, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj, placeKinds } = require('./_shared');
 const { aiGate } = require('./_plus');
 const G = require('./_gmaps');
 const { likelyName } = require('./_match');
@@ -409,7 +409,7 @@ Rules:
 - Work out the neighborhood from the address or the pinned coordinates.
 - Pick the category, price and a short note (what it's known for or what to order) from your own knowledge of the place; leave price null and note empty if you don't know it.
 Call save_places with the result.` :
-`Find the NYC places (restaurants, cafes, bakeries, bars, shops, markets and similar) mentioned in this social media post, so they can be saved to a personal "places to visit" map.
+`Find the NYC places (${placeKinds(categories)}) mentioned in this social media post, so they can be saved to a personal "places to visit" map.
 
 ${lines}
 
@@ -419,7 +419,7 @@ ${cats}
 Neighborhood names the app knows (prefer one of these spellings): ${hoods}
 
 Rules:
-- Only include real, specific places a person could walk into. Skip general areas, dishes, brands without a storefront, and the creator's own name.
+- Only include real, specific places a person could visit. Skip general areas, dishes, brands without a storefront, and the creator's own name.
 - Use text visible in the images too (every photo of the post, the cover image and video frames): creators often put the place name on screen. When the post has several photos, look at each one: list posts usually show one place per photo, named in the photo's text, a sign or a location tag.
 - Spoken words are often the main source; listen for "this is", "go to", "called", and street names.
 - Events count too: a pop-up, market, supper club or festival is saved at the place where it happens, with event filled in. Today is ${new Date().toISOString().slice(0, 10)}.
