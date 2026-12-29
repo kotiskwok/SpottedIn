@@ -397,6 +397,12 @@ I18N.pattern('zh-HK', /^Added to “(.+)”\.$/i, m => `加咗入「${m[1]}」�
 // Open a spot a friend saved (feed, circles, Saved by Your Friends).
 I18N.add('zh-HK', { 'About This Spot': '關於呢個地方', 'See the Post': '睇原本個post', 'Website': '網站', 'Unsave': '唔儲', 'Removed from Your Map.': '已經喺你個地圖刪走。' });
 
+// Repeated Descriptions (Your Account, and the spot card)
+I18N.add('zh-HK', { 'Repeated Descriptions': '重複咗嘅描述', 'Fix Repeated Descriptions': '執返啲重複描述', 'Keep Both': '兩句都留', 'Keep All': '全部留低',
+  'The first one is ticked on every spot.': '每個地方都剔咗第一句。', 'Tap another to keep that instead.': '想留第二句就㩒嗰句。' });
+I18N.pattern('zh-HK', /^Update (\d+) Spots?$/i, m => `更新 ${m[1]} 個地方`);
+I18N.pattern('zh-HK', /^Done\. (\d+) Spots? Tidied Up\.$/i, m => `搞掂。執好咗 ${m[1]} 個地方。`);
+
 // Import from Google Maps (src/import.js)
 I18N.add('zh-HK', {
   'Import from Google Maps': '由 Google Maps 匯入', 'Bring All Your Saved Places at Once.': '一次過帶晒你save咗嘅地方過嚟。',

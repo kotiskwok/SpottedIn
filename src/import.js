@@ -188,7 +188,7 @@ Object.assign(Component.prototype, {
       if (!ll) { lost.push(name); return; }
       const city = cityAt(ll) || CUR.id, full = (g && g.full) || x.address, town = (g && g.town) || townOf(full).split(',')[0];
       const area = city === CUR.id ? hoodAt(ll) || (g && g.hood) || town || CUR.short : hoodFor(city, ll, full) || (g && g.hood) || town || CITIES[city].q || '';
-      const p = { name, city, area, lat: ll[0], lng: ll[1], url: x.url, source: 'gmaps', address: (g && g.address) || x.address.split(',')[0] || '', note: x.note, ...(x.gid && g ? { gid: g.gid || x.gid } : {}) };
+      const p = { name, city, area, lat: ll[0], lng: ll[1], url: x.url, source: 'gmaps', address: (g && g.address) || x.address.split(',')[0] || '', note: x.note, noteBy: noteTag('me', x.note), ...(x.gid && g ? { gid: g.gid || x.gid } : {}) };
       if (mine.some(q => sameSpot(q, p)) || rows.some(r => sameSpot(r.p, p))) { dup++; return; }
       const cat = g ? this.impCat(g.types) : this.impCatName(name);
       rows.push({ key: i, p, full, cat, sure: !!cat, on: !!cat });
