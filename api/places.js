@@ -3,7 +3,7 @@
 //   { action: 'detail', id, session }                  → { place: { name, address, lat, lng, types, price } }
 //   { action: 'pin', ids: [up to 20 place ids] }        → { places: { id: { gid, lat, lng, address, full, hood, town, types } }, later: [ids to ask again] }
 //                                                         (Import from Google Maps; only fields in Google's cheapest location tier, so no name or price)
-//   { action: 'find', q, city, near? }                 → { place: {…same…, gid} | null }  (best match for "name, address"; pins AI-filled spots, and gives reviews their place id)
+//   { action: 'find', q, city, near?, name? }          → { place: {…as above…, gid, same (is it called `name`?)} | null }  (best match for "name, address"; pins AI-filled spots, and gives reviews their place id)
 // Uses Places API (New). The key stays on the server; only signed-in users of this app can call it.
 // Pass the same `session` (a random id) to every 'auto' call and the final 'detail' call for one place:
 // Google then bills the typing as one session.
@@ -12,6 +12,7 @@
 //   GOOGLE_MAPS_API_KEY  (optional) — without it this returns 503 and the app falls back to OpenStreetMap search.
 
 const { cors, send, requireUser, readJson, cityFor } = require('./_shared');
+const { likelyName } = require('./_match');
 
 // The five boroughs (a little generous).
 const NYC = { low: { latitude: 40.49, longitude: -74.27 }, high: { latitude: 40.93, longitude: -73.68 } };
@@ -108,7 +109,8 @@ module.exports = async (req, res) => {
         address: street || tidy(p.shortFormattedAddress || p.formattedAddress).split(',')[0] || '',
         hood: comp('neighborhood') || comp('sublocality_level_1') || '',
         lat: p.location.latitude, lng: p.location.longitude,
-        types: [p.primaryType, ...(p.types || [])].filter(Boolean), price: PRICE[p.priceLevel] || 0, gid: p.id || ''
+        types: [p.primaryType, ...(p.types || [])].filter(Boolean), price: PRICE[p.priceLevel] || 0, gid: p.id || '',
+        ...(body.name ? { same: likelyName(String(body.name).slice(0, 200), p.displayName && p.displayName.text) } : {})
       } });
     }
     const q = String(body.q || '').trim().slice(0, 120);

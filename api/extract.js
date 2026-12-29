@@ -15,6 +15,7 @@
 const { cors, send, requireUser, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj } = require('./_shared');
 const { aiGate } = require('./_plus');
 const G = require('./_gmaps');
+const { likelyName } = require('./_match');
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const UA_BOT = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 const UA_DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -229,6 +230,8 @@ async function readPost(url) {
 
 // Pin a found place with Google's place search (when GOOGLE_MAPS_API_KEY is set), so the app doesn't have to
 // geocode it: Google knows businesses by name (stalls in food halls too), where an address search often doesn't.
+// Google always answers with its best guess, so p.match says what it found ({ name, address, same }). When `same` is
+// false, the app asks before it uses the pin (pinCheck in src/logic.js, which also checks the neighborhood).
 async function pinPlace(p, city) {
   const key = process.env.GOOGLE_MAPS_API_KEY; if (!key || !p || !p.name) return;
   const c = city.box ? city : CITIES.nyc, b = c.box;
@@ -237,18 +240,24 @@ async function pinPlace(p, city) {
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
       const r = await fetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', signal: ac.signal,
         headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'places.displayName,places.location,places.formattedAddress' },
-        body: JSON.stringify({ textQuery: q, pageSize: 1, languageCode: 'en', ...(c.any ? {} : { locationRestriction: { rectangle: { low: { latitude: b[0], longitude: b[1] }, high: { latitude: b[2], longitude: b[3] } } } }) }) });
+        body: JSON.stringify({ textQuery: q, pageSize: 3, languageCode: 'en', ...(c.any ? {} : { locationRestriction: { rectangle: { low: { latitude: b[0], longitude: b[1] }, high: { latitude: b[2], longitude: b[3] } } } }) }) });
       clearTimeout(t);
-      const g = r.ok ? ((await r.json()).places || [])[0] : null;
-      return g && g.location && inCityBox(g.location.latitude, g.location.longitude, c) ? g : null;
-    } catch (e) { return null; }
+      return (r.ok ? (await r.json()).places || [] : []).filter(g => g.location && inCityBox(g.location.latitude, g.location.longitude, c));
+    } catch (e) { return []; }
   };
   // Chains have several branches: when the post gives a street address, the match must be at that street number,
   // otherwise pin the address itself.
   const num = (String(p.address || '').match(/^\s*(\d+[A-Za-z]?)\b/) || [])[1];
-  let g = await search([p.name, p.address, p.neighborhood, c.pin || c.name].filter(Boolean).join(', '));
-  if (g && num && !new RegExp('(^|[\\s,])' + num + '\\b').test(g.formattedAddress || '')) g = await search([p.address, p.neighborhood, c.pin || c.name].filter(Boolean).join(', '));
-  if (g) { p.lat = +g.location.latitude.toFixed(6); p.lng = +g.location.longitude.toFixed(6); }
+  const atNum = g => !!num && new RegExp('(^|[\\s,])' + num + '\\b').test(g.formattedAddress || '');
+  const named = g => likelyName(p.name, g.displayName && g.displayName.text);
+  const got = await search([p.name, p.address, p.neighborhood, c.pin || c.name].filter(Boolean).join(', '));
+  // The same request brings a few results for the same price: take one with the post's name (and street number) if there is one.
+  let g = got.find(x => named(x) && (!num || atNum(x))) || got.find(atNum) || got.find(named) || got[0], byAddress = false;
+  if (g && num && !atNum(g)) { g = (await search([p.address, p.neighborhood, c.pin || c.name].filter(Boolean).join(', ')))[0]; byAddress = true; }
+  if (!g) return;
+  p.lat = +g.location.latitude.toFixed(6); p.lng = +g.location.longitude.toFixed(6);
+  // A pin on the post's own street address is right whatever Google calls the place.
+  if (!byAddress) p.match = { name: (g.displayName && g.displayName.text) || '', address: String(g.formattedAddress || '').split(',')[0], same: named(g) || atNum(g) };
 }
 
 const TOOL = {
@@ -514,5 +523,5 @@ async function extractCore(body) {
     return [502, { error: 'AI couldn’t read it right now. ' + (e.message || 'Try Again') }];
   }
 }
-module.exports.extractCore = extractCore;
+module.exports.extractCore = extractCore; module.exports.pinPlace = pinPlace;
 module.exports.readPost = readPost; module.exports.watchVideo = watchVideo;
