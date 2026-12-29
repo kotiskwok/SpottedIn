@@ -1250,7 +1250,7 @@ function ListsScreen(v) {
             <div style=${S('display:flex;align-items:baseline;justify-content:space-between;gap:8px')}>
               <span style=${S(`font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:${sec.hollow ? '#4A5275' : '#10183F'}`)}>${sec.title} <span style=${S('font-weight:500;color:#4A5275')}>${sec.tag}</span></span>
               <span style=${S('display:flex;gap:10px;align-items:baseline;flex:none')}>
-                ${sec.canBest && html`<button onClick=${sec.onBest} aria-label=${'Shortest Route for Day ' + sec.day} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#FF6B1A;display:flex;align-items:center;gap:3px`)}>${Ico('M13 2L4 14h7l-1 8 9-12h-7z', 11, 'currentColor', 2.4)}Shortest Route</button>`}
+                ${sec.canBest && html`<button onClick=${sec.onBest} aria-label=${'Shortest Route for Day ' + sec.day} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#FF6B1A;white-space:nowrap`)}><span aria-hidden="true" style=${S('display:inline-flex;vertical-align:-1.5px;margin-right:3px')}>${Ico('M13 2L4 14h7l-1 8 9-12h-7z', 11, 'currentColor', 2.4)}</span>Shortest Route</button>`}
                 ${sec.hasDirs && html`<button onClick=${sec.onDirs} style=${S(`border:0;background:none;padding:4px 0;cursor:pointer;${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#1B3DB8`)}>Directions</button>`}
                 <span style=${S(`${MONO};font-size:10.5px;font-weight:700;letter-spacing:1px;color:#4A5275`)}>${sec.count}</span>
               </span>
