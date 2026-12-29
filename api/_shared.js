@@ -112,4 +112,9 @@ function localize(s, c) {
 // The same for every string inside an object (tool schemas).
 const localizeObj = (o, c) => JSON.parse(JSON.stringify(o), (k, v) => typeof v === 'string' ? localize(v, c) : v);
 
-module.exports = { cors, send, requireUser, sbKey, sbHeaders, readRaw, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj };
+// What kinds of place to look for: attractions only when the person's categories have one for them
+// (app versions before Dec 2026 don't, and would file a museum under their first category).
+const hasSights = cats => (cats || []).some(c => c && (c.id === 'sight' || /attraction|sight|landmark|museum/i.test(c.name || '')));
+const placeKinds = cats => 'restaurants, cafes, bakeries, bars, shops, markets' + (hasSights(cats) ? ', attractions such as museums, parks, gardens, viewpoints and landmarks,' : '') + ' and similar';
+
+module.exports = { cors, send, requireUser, sbKey, sbHeaders, readRaw, readJson, CITIES, cityFor, inCityBox, cityAt, localize, localizeObj, placeKinds };

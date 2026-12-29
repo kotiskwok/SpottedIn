@@ -3,7 +3,7 @@
 // and returns matching NYC places in the same shape as /api/extract.
 // Only signed-in users of this app can call it. Costs a few cents per call, so the app only calls it on a tap.
 
-const { cors, send, requireUser, readJson, cityFor, localize, localizeObj } = require('./_shared');
+const { cors, send, requireUser, readJson, cityFor, localize, localizeObj, placeKinds } = require('./_shared');
 const { aiGate } = require('./_plus');
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
 
   const prompt = localize(`Someone is saving a place to their personal New York City "places to visit" map and typed this name: "${q}"
 
-Search the web to find the real NYC place(s) with this name (restaurants, cafes, bakeries, bars, shops, markets and similar). The name may be partial or slightly misspelled.
+Search the web to find the real NYC place(s) with this name (${placeKinds(body.categories)}). The name may be partial or slightly misspelled.
 
 Category list (use these ids for category_id):
 ${cats}
