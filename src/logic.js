@@ -780,9 +780,12 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
       .on('click',e=>{L.DomEvent.stopPropagation(e);this.toast((i+1)+'. '+p.name);}).addTo(m.planL);});
     // Fit the route to the screen, but once you've zoomed or moved the map only a changed plan does it again
     // (not a new GPS reading, or coming back to this tab).
-    const H=window.innerHeight||800,live=s.plan.start==='here'&&!s.hereManual;
+    const live=s.plan.start==='here'&&!s.hereManual;
     const fk=JSON.stringify([CUR.id,stops.map(p=>[p.id,p.lat,p.lng]),s.plan.start,start&&(live||start)]);if(fk!==m.fitKey){m.fitKey=fk;m.touched=false;}
-    if(pts.length)setTimeout(()=>{if(!m.touched)this.fit(m,pts,{paddingTopLeft:[40,140],paddingBottomRight:[40,Math.min(Math.round(H*.5),stops.length?400:240)],maxZoom:15.5});},30);}
+    if(pts.length)setTimeout(()=>{if(m.touched)return;
+      // Room for the glass panels as they are now, plus half a pin and its number.
+      const r=m.el.getBoundingClientRect(),at=k=>{const e=m.el.parentElement.querySelector('[data-plan-'+k+']');return e&&e.getBoundingClientRect();},t=at('top'),b=at('bottom');
+      this.fit(m,pts,{paddingTopLeft:[40,(t?t.bottom-r.top:112)+32],paddingBottomRight:[40,(b?r.bottom-b.top:240)+28],maxZoom:15.5});},30);}
   setPlanSheet(v){if(v===this.state.planSheet)return;this.setState({planSheet:v},()=>{if(this.maps&&this.maps.plan){this.maps.plan.psig=null;this.syncPlan(true);}});}
   locate(after,quiet){if(!navigator.geolocation){if(quiet)return;this.setState({hereFailed:true,locFail:'This Browser Doesn\u2019t Share Location. Tap the Map Where You Are Instead.'});return;}
     if(!quiet)this.setState({locating:true,locFail:null});let first=true;if(this._wid!=null)navigator.geolocation.clearWatch(this._wid);
