@@ -219,6 +219,7 @@ From the iPhone Claude app you can still change the code and the website; only t
 - The map fills the screen. A glass bar on top shows the trip time, stop count, ride/walk and finish time; its navy button is the start point (**First Stop / Home / My Location**) and opens a glass panel with the start choice and **Leave At**.
 - Stops are glass cards you swipe sideways above **Start Route** (dark tinted glass; asks Apple Maps or Google Maps): stop number and photo, time, name, area, stay length (tap to change), the leg from the stop before (tap for live times in Google Maps), ‹ › to reorder and ✕ to remove. The last card is the finish time with **Clear Plan**. **Plan A Day**, **Auto-Order** and **+** float above the cards.
 - Code: `PlanScreen` in `view.js`; `planStartOpen` in state; the map fits the route between the top bar and the cards (`syncPlan`).
+- **Zooming:** a pinch works anywhere on the screen, even with a finger on a glass panel (`planGestures`). Once you zoom or move the map it stays put (through GPS updates and leaving the tab) until the plan's stops or start change, which fits the route again.
 ### Plans → Lists (shared trip lists, e.g. "Sonia's Visit")
 - Lists show as photo covers with a ticket stub; the details below still apply inside a list.
 - **Title:** "<First Name>'s Lists" ("Kotis' Lists" when the name ends in s), with a navy **+ New** pill.
