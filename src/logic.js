@@ -446,7 +446,7 @@ class Component extends DCLogic {
   cityMoved(){window.NYCNative&&NYCNative.setCity(CUR.short);if(!this.maps)return;const fit=CUR.id==='else'&&this.state.places.filter(p=>isFinite(p.lat)).map(p=>[p.lat,p.lng]);
     this.allMaps().forEach(m=>{try{if(m.kind!=='trip'&&m.kind!=='gpick'){m.map.setMinZoom(CUR.minZ||10);m.map.setMaxBounds(CUR.bounds);}if(fit&&fit.length)m.map.fitBounds(fit,{maxZoom:12,padding:[60,60],animate:false});else m.map.setView(CUR.center,CUR.z||12,{animate:false});}catch(e){}
       if(m.subway){const on=m.map.hasLayer(m.subway);m.subway.remove();this.buildSubway(m);if(on)m.subway.addTo(m.map);}
-      if(!m.apple)this.drawBase(m);if(m.streets)try{m.streets.redraw();}catch(e){}m.sig='';m.ids='';m.psig=null;});
+      if(!m.apple)this.drawBase(m);if(m.streets)try{m.streets.redraw();}catch(e){}m.sig='';m.ids='';m.psig=null;m.touched=false;});
     this.allMaps().forEach(m=>this.fillLayers(m));this.syncMaps();setTimeout(()=>this.refreshVisible(),60);}
   resetLocal(){try{localStorage.removeItem(LS)}catch(e){}this.applyRemote(this.emptyData());this.setState({acctOpen:false,authEmail:'',authPass:''});}
 
@@ -522,7 +522,11 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     this.drawBase(m);this.addStreets(m);this.buildSubway(m);if(this.state.showSubway)m.subway.addTo(map);m.bus=L.layerGroup();m.tram=L.layerGroup();m.ferry=L.layerGroup();m.bike=L.layerGroup();this.fillLayers(m);
     m.layer=L.layerGroup().addTo(map);
     const fade=()=>{const z=map.getZoom();const P=n=>map.getPane(n).style;P('boroLab').opacity=z<12.5&&z>=9.5?1:0;P('hoodBig').opacity=z>=12.5&&z<15?1:0;P('hoodSmall').opacity=z>=14&&z<15?1:0;const sx=!!CUR.state;P('subway').opacity=z>=(sx?7:12.5)?1:0;P('stBul').opacity=!sx&&z>=13.5&&z<15?1:0;P('stLab').opacity=z>=(sx?(CUR.labZ||10):15)?1:0;P('bus').opacity=z>=12?1:0;P('bike').opacity=z>=13.5?1:0;};
-    map.on('zoomend',fade);fade();map.on('click',e=>this.onMapClick(e,kind));appleMaps(ok=>{if(ok&&this._on)this.attachApple(m);});return m;}
+    map.on('zoomend',fade);fade();map.on('click',e=>this.onMapClick(e,kind));if(kind==='plan')this.planGestures(m);appleMaps(ok=>{if(ok&&this._on)this.attachApple(m);});return m;}
+  // Today's map sits under glass panels: a pinch counts even when a finger lands on one (Leaflet only hears touches that
+  // start on the map itself). m.touched remembers that you moved the map, so syncPlan leaves it where you put it.
+  planGestures(m){const {map,el}=m,own=()=>{m.touched=true;};map.on('dragstart dblclick',own);el.addEventListener('wheel',own,{passive:true});
+    el.parentElement.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;own();if(!el.contains(e.target))map.touchZoom._onTouchStart(e);},{passive:false});}
   // Put Apple's map under this Leaflet map and keep it in step. Leaflet's own base (borough colors, labels,
   // streets) is cleared; Leaflet stops snapping zoom so pinches stay smooth and lined up.
   // On the main map the bottom APPLE_PAD pixels sit under the tab bar, so Apple's logo and Legal link are
@@ -774,8 +778,11 @@ if(this.watchPresence)this.watchPresence();if(!this._share&&!s.addOpen&&this._sh
     if(start)L.marker(start,{interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div style="transform:translate(-50%,-50%);background:#10183F;color:#FFC425;font:italic 900 11px Archivo,sans-serif;padding:4px 9px;border-radius:999px;border:2px solid #fff;white-space:nowrap">Start</div>`})}).addTo(m.planL);
     stops.forEach((p,i)=>{const c=cat[p.cat],col=(c||{}).color||C.orange;L.marker([p.lat,p.lng],{zIndexOffset:500,icon:L.divIcon({className:'',html:this.pinHtml(col,36,false,false,null,c?emo(c):'📍',String(i+1)),iconSize:[36,36],iconAnchor:[18,18]})})
       .on('click',e=>{L.DomEvent.stopPropagation(e);this.toast((i+1)+'. '+p.name);}).addTo(m.planL);});
-    const H=window.innerHeight||800;
-    if(pts.length)setTimeout(()=>this.fit(m,pts,{paddingTopLeft:[40,140],paddingBottomRight:[40,Math.min(Math.round(H*.5),stops.length?400:240)],maxZoom:15.5}),30);}
+    // Fit the route to the screen, but once you've zoomed or moved the map only a changed plan does it again
+    // (not a new GPS reading, or coming back to this tab).
+    const H=window.innerHeight||800,live=s.plan.start==='here'&&!s.hereManual;
+    const fk=JSON.stringify([CUR.id,stops.map(p=>[p.id,p.lat,p.lng]),s.plan.start,start&&(live||start)]);if(fk!==m.fitKey){m.fitKey=fk;m.touched=false;}
+    if(pts.length)setTimeout(()=>{if(!m.touched)this.fit(m,pts,{paddingTopLeft:[40,140],paddingBottomRight:[40,Math.min(Math.round(H*.5),stops.length?400:240)],maxZoom:15.5});},30);}
   setPlanSheet(v){if(v===this.state.planSheet)return;this.setState({planSheet:v},()=>{if(this.maps&&this.maps.plan){this.maps.plan.psig=null;this.syncPlan(true);}});}
   locate(after,quiet){if(!navigator.geolocation){if(quiet)return;this.setState({hereFailed:true,locFail:'This Browser Doesn\u2019t Share Location. Tap the Map Where You Are Instead.'});return;}
     if(!quiet)this.setState({locating:true,locFail:null});let first=true;if(this._wid!=null)navigator.geolocation.clearWatch(this._wid);
