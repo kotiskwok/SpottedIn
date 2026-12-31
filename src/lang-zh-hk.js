@@ -454,6 +454,10 @@ I18N.add('zh-HK', {
   'Search Guides or Creators': '搜尋攻略或者創作者', 'Creators': '創作者', 'Searching All Guides…': '搵緊所有攻略…', 'Couldn’t Search All Guides. Check Your Connection?': '搜尋唔到所有攻略。check下網絡?',
   'Try another guide name or creator.': '試下另一個攻略名或者創作者。'
 });
+// A guide you got: add its spots, then see them on the map (guideAddAll and guideSee in src/guides.js)
+I18N.add('zh-HK', { 'See on Map': '喺地圖睇', 'Couldn’t Open the Guide. Check Your Connection?': '開唔到個攻略。check下網絡?' });
+I18N.pattern('zh-HK', /^Added (\d+) Spots? to Your Map\.$/i, m => `加咗 ${m[1]} 個地方入你個地圖。`);
+I18N.pattern('zh-HK', /^Add All (\d+) to My Map$/i, m => `將 ${m[1]} 個地方全部加入我個地圖`);
 // Is a new spot's pin right? (pinCheck in src/logic.js)
 I18N.add('zh-HK', {
   'Is This the Right Place?': '係咪呢度？', 'Yes, Use It': '係，用呢個', 'No, Search by Name': '唔係，打名搵', 'Fix the Pin': '改返個 pin', 'Check the Pin First.': '睇咗個 pin 啱唔啱先。',

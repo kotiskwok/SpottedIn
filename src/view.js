@@ -2230,7 +2230,7 @@ function GuidesScreen(v) {
   const glassBtn = (label, onClick, yellow) => html`<button onClick=${onClick} disabled=${p && p.busy} style=${S(`flex:none;height:32px;padding:0 12px;border-radius:999px;border:${yellow ? '0' : '1px solid rgba(255,255,255,.5)'};background:${yellow ? '#FFC425' : 'rgba(255,255,255,.18)'};color:${yellow ? '#10183F' : '#FFFFFF'};font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer`)}>${label}</button>`;
   const segBtn = (k, l) => html`<button key=${k} role="tab" aria-selected=${seg === k} onClick=${() => v.setGuideSeg(k)} style=${S(`flex:1;height:34px;border-radius:999px;border:0;background:${seg === k ? '#FFFFFF' : 'transparent'};box-shadow:${seg === k ? '0 2px 6px rgba(16,24,63,.12)' : 'none'};color:#10183F;font-family:inherit;font-size:13.5px;font-weight:${seg === k ? 700 : 600};cursor:pointer`)}>${l}</button>`;
   const got = html`${v.guideGot.map(g => gdGlassRow(g.key, g.cover, g.title, [g.by && 'By ' + g.by, g.price].filter(Boolean).join(' · '), '', g.open))}
-    ${v.guideGot.length ? html`<div style=${S('display:flex;justify-content:center')}><button onClick=${v.guideAddAllGot} style=${S(`height:40px;padding:0 16px;border-radius:999px;${GLC};color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer`)}>Add All ${v.guideGotSpots} to My Map</button></div>`
+    ${v.guideGot.length ? html`<div style=${S('display:flex;justify-content:center')}><button onClick=${v.guideAddAllGot} style=${S(`height:40px;padding:0 16px;border-radius:999px;${GLC};color:#1B3DB8;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer`)}>${v.guideGotOn ? 'See on Map' : 'Add All ' + v.guideGotSpots + ' to My Map'}</button></div>`
       : html`<span style=${S('font-size:13px;font-weight:500;color:#5A6285;text-align:center')}>Guides You Get Show Up Here.</span>`}`;
   return html`
   <div data-screen-label="Guides" style=${S(`position:absolute;inset:0;--tt:0px;display:${v.guidesDisplay};color:#10183F`)}>
@@ -2287,7 +2287,7 @@ function GuidePage(v) {
     : g.menu === 'app' ? gdSheet(() => g.setMenu(''), 'Get the App', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Get It in the Spotted In App</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center;line-height:1.4')}>Paid Guides Can Be Bought in the iPhone and Android Apps for Now. Buying on the Web Is Coming Soon.</div>${gdBtn('OK', () => g.setMenu(''))}`)
     : g.menu === 'del' ? gdSheet(() => g.setMenu(''), 'Delete Guide', html`<div style=${S('font-size:17px;font-weight:700;text-align:center;margin:2px 0')}>Delete This Guide?</div><div style=${S('font-size:13.5px;color:#5A6285;text-align:center')}>People Who Got It Will Lose It Too.</div>${gdBtn('Delete Guide', g.del, 'red')}${gdBtn('Cancel', () => g.setMenu(''), 'plain')}`) : null;
   const bar = g.mine ? ['Your Guide', g.saves + ' ' + (g.saves === 1 ? 'Person Got' : 'People Got') + ' It', 'Share', g.share]
-    : g.got ? [g.price, g.free ? 'In Your Guides' : 'Yours to Keep', 'Add All to My Map', g.addAll]
+    : g.got ? [g.price, g.free ? 'In Your Guides' : 'Yours to Keep', g.allOn ? 'See on Map' : 'Add All to My Map', g.addAll]
     : g.free ? ['Free', g.spots.length + ' Spots' + (g.days > 1 ? ' · ' + g.days + ' Days' : ''), 'Get This Guide', g.get]
     : [g.price, g.locked ? g.locked + ' More Spot' + (g.locked === 1 ? '' : 's') + ' Unlock' : 'One-Time Purchase', g.buying ? 'Opening…' : 'Get This Guide', g.get];
   return html`

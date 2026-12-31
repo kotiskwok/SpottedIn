@@ -319,14 +319,15 @@ Object.assign(Component.prototype, {
     stops: d.stops.map(st => st.day === k ? { ...st, day: 0 } : st.day > k ? { ...st, day: st.day - 1 } : st) })); },
   // Copy a place from a list (or a friend's map) onto your own map.
   saveToMyMap(p, cats) {
-    const s = this.state; let cat = p.cat, newCats = null;
-    if (!s.cats.some(c => c.id === cat)) { const c = (cats || {})[cat]; if (c) newCats = [...s.cats, { id: c.id, name: c.name, color: c.color, emoji: emo(c) }]; else cat = (s.cats[0] || {}).id; }
-    const np = { id: 'p' + Date.now(), name: p.name, cat, area: p.area, lat: p.lat, lng: p.lng, url: p.url || '', source: p.source || 'manual', address: p.address || '', note: p.note || '', noteBy: /^(friend|guide)$/.test(p.source || '') ? noteTag('auto', p.note) : '', price: p.price || 0, visited: false,
+    const s = this.state; let cat = p.cat, newCat = null;
+    if (!s.cats.some(c => c.id === cat)) { const c = (cats || {})[cat]; if (c) newCat = { id: c.id, name: c.name, color: c.color, emoji: emo(c) }; else cat = (s.cats[0] || {}).id; }
+    // Adding many at once happens within one millisecond, so a running number keeps their ids apart.
+    const np = { id: 'p' + Date.now() + 's' + (this._mySeq = (this._mySeq || 0) + 1), name: p.name, cat, area: p.area, lat: p.lat, lng: p.lng, url: p.url || '', source: p.source || 'manual', address: p.address || '', note: p.note || '', noteBy: /^(friend|guide)$/.test(p.source || '') ? noteTag('auto', p.note) : '', price: p.price || 0, visited: false,
       ...(p.gid ? { gid: p.gid } : {}), ...(/^https:\/\//.test(p.photo || '') ? { photo: p.photo } : {}), ...((p.order || []).length ? { order: p.order.slice(0, 6) } : {}) };
     // A spot in another city goes to that city's map.
     const home = cityAt([+np.lat, +np.lng]) || CUR.id; np.city = home; this.cityDemand(home, np, 'save');
-    if (home === CUR.id) this.setState(st => ({ places: [np, ...st.places], ...(newCats ? { cats: newCats } : {}) }));
-    else this.setState(st => ({ otherPlaces: [np, ...(st.otherPlaces || [])], ...(newCats ? { cats: newCats } : {}) }));
+    if (home === CUR.id) this.setState(st => ({ places: [np, ...st.places], ...(newCat && !st.cats.some(c => c.id === cat) ? { cats: [...st.cats, newCat] } : {}) }));
+    else this.setState(st => ({ otherPlaces: [np, ...(st.otherPlaces || [])], ...(newCat && !st.cats.some(c => c.id === cat) ? { cats: [...st.cats, newCat] } : {}) }));
     this.toast(home === CUR.id ? 'Saved to Your Map.' : 'Saved to Your ' + CITIES[home].name + ' map.');
   },
   openTrip(id) { const t = this.state.trips.find(x => x.id === id); const p = this.tripPerm(t);
