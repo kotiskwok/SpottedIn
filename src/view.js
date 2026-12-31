@@ -1461,7 +1461,8 @@ function EditTripSheet(v) {
       <input id="te-start" type="date" value=${e.start} onChange=${e.onStart} style=${inp} />
       <div style=${S('font-size:12px;color:#5A6080;text-align:center')}>${e.range}</div>
     </div>`}
-    <button onClick=${e.save} style=${S(`flex:none;margin-top:2px;height:46px;border-radius:999px;border:0;background:${e.saveBg};color:#fff;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,63,.18)`)}>Save Changes</button>`, 'Cancel', 1080);
+    <button onClick=${e.save} style=${S(`flex:none;margin-top:2px;height:46px;border-radius:999px;border:0;background:${e.saveBg};color:#fff;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,63,.18)`)}>Save Changes</button>
+    <button onClick=${e.onDel} style=${S('flex:none;align-self:center;height:44px;padding:0 16px;margin:-4px 0;border:0;background:none;color:#E8242C;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer')}>${e.delLabel}</button>`, 'Cancel', 1080);
 }
 
 const CheckRow = r => html`
