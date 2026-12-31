@@ -140,6 +140,21 @@ button.lg:active{transform:scale(.95)}
   var d = document.documentElement, C = window.Capacitor;
   var app = !!(C && C.isNativePlatform && C.isNativePlatform()) || !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   if (!app) return;
+  // Only when the app was closed and opened again. iOS and Android often clear the page (or the whole app) while it's in the
+  // background, and it loads from scratch on the way back; that isn't a restart to the person, so no S. The apps give each real
+  // start its own id (SceneDelegate.swift, MainActivity.java); the home-screen app can only tell a reload of the same page.
+  var SS = C && C.Plugins && C.Plugins.SplashScreen, back = false;
+  try {
+    var id = window.__launchId || (window.SpottedLaunch && window.SpottedLaunch.id()) || '', box = id ? localStorage : sessionStorage;
+    back = box.getItem('nycList.launch') === (id || '1');
+    box.setItem('nycList.launch', id || '1');
+  } catch (e) {}
+  if (back) {
+    window.__cameBack = true; // logic.js reopens the tab you were on
+    var r = document.getElementById('intro'); r.parentNode.removeChild(r);
+    window.addEventListener('load', function () { requestAnimationFrame(function () { try { SS && SS.hide && Promise.resolve(SS.hide({ fadeOutDuration: 150 })).catch(function () {}); } catch (e) {} }); });
+    return;
+  }
   d.classList.add('intro');
   var ov = document.getElementById('intro'), im = ov.querySelector('.im'), gone = false;
   function end() { if (gone) return; gone = true; d.classList.remove('intro'); if (ov.parentNode) ov.parentNode.removeChild(ov); }
@@ -173,7 +188,7 @@ button.lg:active{transform:scale(.95)}
     out(t + 180);
   }
   // In the app, take the native launch screen (the same two stops) down at once, then write the S.
-  var SS = C && C.Plugins && C.Plugins.SplashScreen, started = false;
+  var started = false;
   function go() { if (started) return; started = true; requestAnimationFrame(function () { requestAnimationFrame(play); }); }
   if (SS && SS.hide) { try { Promise.resolve(SS.hide({ fadeOutDuration: 0 })).then(go, go); } catch (e) { go(); } setTimeout(go, 700); }
   else go();

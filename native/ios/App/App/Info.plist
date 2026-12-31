@@ -47,6 +47,10 @@
 	<string>Save the pictures you make in Spotted In, like a guide’s story or post.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick a photo for your story, or a saved video so Spotted In can find the places mentioned in it.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.kotiskwok.nyclist.launch</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
