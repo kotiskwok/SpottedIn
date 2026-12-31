@@ -170,12 +170,26 @@ Object.assign(Component.prototype, {
     this.toast('Got It. It’s in Plans → Guides.'); },
   async guideDrop(g) { const k = this.gClient(); if (!k || !k.u) return; await k.c.from('nyc_guide_saves').delete().eq('guide_id', g.id).eq('user_id', k.u.id);
     this.setState(st => { const ids = { ...(st.guideGotIds || {}) }; delete ids[g.id]; return { guideGot: (st.guideGot || []).filter(x => x.id !== g.id), guideGotIds: ids }; }); },
-  // Copies the guide's spots onto your map (skipping ones you already have), with the creator's tip as the note.
-  guideAddAll(g) { const s = this.state, have = [...s.places, ...(s.otherPlaces || [])], cats = {}; let n = 0;
-    guideSpots(g).forEach(p => { if (have.some(h => h.name === p.name && Math.abs(h.lat - p.lat) < .002 && Math.abs(h.lng - p.lng) < .002)) return;
+  // The spot of yours that matches a guide's spot, if it's on any of your maps.
+  guideHave(p, have) { return have.find(h => (p.gid && h.gid === p.gid) || (h.name === p.name && Math.abs(h.lat - p.lat) < .002 && Math.abs(h.lng - p.lng) < .002)); },
+  guideYours() { const s = this.state; return [...s.places, ...(s.otherPlaces || [])]; },
+  // Every spot of these guides is on your map already, so the button shows them there instead of adding them.
+  guideAllOn(gs) { const sp = gs.flatMap(guideSpots), have = this.guideYours(); return sp.length > 0 && sp.every(p => this.guideHave(p, have)); },
+  // Copies the guides' spots onto your map (skipping ones you already have), with the creator's tip as the note.
+  guideAddAll(gs) { const s = this.state, have = this.guideYours(), cats = {}, sp = gs.flatMap(guideSpots); let n = 0;
+    if (!sp.length) { this.toast('Couldn’t Open the Guide. Check Your Connection?'); return; }
+    sp.forEach(p => { if (this.guideHave(p, have)) return;
       const c = s.cats.find(x => x.name === p.catName) || null; if (!c && p.cat) cats[p.cat] = { id: p.cat, name: p.catName || 'Spot', color: p.catColor || '#8A8FA8', emoji: p.emoji || '📍' };
-      this.saveToMyMap({ ...p, cat: c ? c.id : p.cat, note: p.tip || '', source: 'guide' }, cats); n++; });
-    this.toast(n ? 'Added ' + n + ' Spot' + (n > 1 ? 's' : '') + ' to Your Map.' : 'You Already Have Every Spot in This Guide.'); },
+      this.saveToMyMap({ ...p, cat: c ? c.id : p.cat, note: p.tip || '', source: 'guide' }, cats); have.push(p); n++; });
+    if (n) this.toast('Added ' + n + ' Spot' + (n > 1 ? 's' : '') + ' to Your Map.'); else this.guideSee(gs); },
+  // See on Map: closes the guide and fits the map to its spots, on the map most of them are on.
+  guideSee(gs) { const have = this.guideYours(), mine = [...new Set(gs.flatMap(guideSpots).map(p => this.guideHave(p, have)).filter(Boolean))]; if (!mine.length) return;
+    const n = {}; mine.forEach(p => { const c = cityOf(p); n[c] = (n[c] || 0) + 1; });
+    const city = Object.keys(n).sort((a, b) => n[b] - n[a] || (b === CUR.id) - (a === CUR.id))[0], show = mine.filter(p => cityOf(p) === city);
+    if (city !== CUR.id) this.setCity(city);
+    // Filters are cleared so none of the spots is hidden.
+    this.setState({ guideOpen: null, creatorOpen: null, guideMenu: '', tab: 'map', selId: null, routeFor: null, placing: false, mapCats: [], openNow: false, evOnly: false }, () => setTimeout(() => {
+      if (!this.maps) return; this.maps.main.map.invalidateSize(); this.fit(this.maps.main, show, { paddingTopLeft: [50, 150], paddingBottomRight: [50, 130], maxZoom: 15 }); }, 150)); },
   async guideReport(g, reason) { const k = this.gClient(); if (!k || !k.u) { this.toast('Sign In to Report a Guide.'); return; }
     await k.c.from('nyc_guide_reports').insert({ guide_id: g.id, reason: reason || '' });
     this.setState(st => ({ guideOpen: null, guideMenu: '', guideAll: (st.guideAll || []).filter(x => x.id !== g.id) }));
@@ -347,7 +361,7 @@ Object.assign(Component.prototype, {
       guideCreator: s.guideMe ? { ...s.guideMe, pending: !s.guideMe.approved } : null, guideNew: () => this.guideNew(), guideApplyStart: () => this.guideApplyStart(),
       guideStats: { guides: (s.guideMine || []).filter(g => g.status === 'published').length, spots: (s.guideMine || []).reduce((a, g) => a + gNum(g), 0) },
       guideSeg: s.guideSeg === 'got' ? 'got' : 'mine', setGuideSeg: x => this.setState({ guideSeg: x }),
-      guideAddAllGot: () => (s.guideGot || []).forEach(g => this.guideAddAll(g)), guideGotSpots: (s.guideGot || []).reduce((a, g) => a + gNum(g), 0) };
+      guideAddAllGot: () => this.guideAddAll(s.guideGot || []), guideGotOn: s.tab === 'guides' && this.guideAllOn(s.guideGot || []), guideGotSpots: (s.guideGot || []).reduce((a, g) => a + gNum(g), 0) };
     // The spot sheet: "In a Guide" when a creator's guide has the spot you're looking at.
     const sp = s.selId && [...(s.places || []), ...(s.otherPlaces || [])].find(p => p.id === s.selId);
     const inG = sp && (s.guideAll || []).filter(g => g.owner !== me && guideSpots(g).some(p => (sp.gid && p.gid === sp.gid) || (p.name === sp.name && Math.abs(p.lat - sp.lat) < .002 && Math.abs(p.lng - sp.lng) < .002)));
@@ -386,7 +400,7 @@ Object.assign(Component.prototype, {
         days: g.days, menu: s.guideMenu, locked, buying: s.guideBuying === g.id, native: !!(window.NYCPlus && NYCPlus.native),
         spots: sp.map((p, i) => ({ key: (p.id || '') + i, n: i + 1, name: p.name, sub: [p.area, p.catName].filter(Boolean).join(' · '), tip: p.tip, photo: p.photo || placeImg(p), day: p.day || 1, emoji: p.emoji || '📍', col: p.catColor || '#8A8FA8',
           locked: !!p.locked, open: !!(o.open || {})[i], toggle: () => this.setState(st => st.guideOpen ? { guideOpen: { ...st.guideOpen, open: { ...(st.guideOpen.open || {}), [i]: !(st.guideOpen.open || {})[i] } } } : null) })),
-        close: () => this.setState({ guideOpen: null, guideMenu: '' }), get: () => this.guideGet(g), drop: () => this.guideDrop(g), addAll: () => this.guideAddAll(g), share: () => this.guideShare(g),
+        close: () => this.setState({ guideOpen: null, guideMenu: '' }), get: () => this.guideGet(g), drop: () => this.guideDrop(g), addAll: () => this.guideAddAll([g]), allOn: got && this.guideAllOn([g]), share: () => this.guideShare(g),
         openCreator: () => this.creatorShow(g.owner), setMenu: m => this.setState({ guideMenu: m }),
         report: r => this.guideReport(g, r), block: () => this.guideBlock(g.owner), notFor: () => this.guideNotFor(g), edit: () => this.guideEdit(g), del: () => this.guideDelete(g), signedIn: !!me }; })();
     // A creator's page.
