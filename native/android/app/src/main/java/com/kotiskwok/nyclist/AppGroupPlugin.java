@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.view.textclassifier.TextClassifier;
+import android.webkit.JavascriptInterface;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -30,6 +31,15 @@ public class AppGroupPlugin extends Plugin {
     private static final String INBOX = "spottedin.inbox";
     private static final String SESSION = "spottedin.session";
     private static final Pattern URL = Pattern.compile("https?://\\S+");
+
+    /** window.SpottedLaunch.id(): this start's id (MainActivity). Plugins load just before the page does, so it's there in time. */
+    public static class Launch {
+        @JavascriptInterface
+        public String id() { return MainActivity.launchId; }
+    }
+
+    @Override
+    public void load() { getBridge().getWebView().addJavascriptInterface(new Launch(), "SpottedLaunch"); }
 
     static void takeShare(Context ctx, Intent intent) {
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
