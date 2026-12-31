@@ -542,7 +542,7 @@ function PlanScreen(v) {
   <div data-screen-label="Plan" style=${S(`position:absolute;inset:0;--tt:${v.desk ? 0 : 96}px;display:${v.planDisplay}`)}>
     <div ref=${v.planMapRef} style=${S('position:absolute;inset:0')}></div>
     <div style=${S(`position:absolute;top:${T(74)};left:14px;right:14px;z-index:600;display:flex;flex-direction:column;gap:8px`)}>
-      <div class="lg" style=${S(`${GL};min-height:56px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 20px`)}>
+      <div class="lg" data-plan-top style=${S(`${GL};min-height:56px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 8px 0 20px`)}>
         ${v.planHas ? html`<span style=${S('display:flex;align-items:baseline;white-space:nowrap')}>${v.planHr > 0 && html`<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planHr}</span><span style=${S('font-size:13px;font-weight:300;margin:0 5px 0 2px')}>Hr</span>`}<span style=${S('font-size:26px;font-weight:200;letter-spacing:-1px')}>${v.planMin}</span><span style=${S('font-size:13px;font-weight:300;margin-left:2px')}>Min</span></span>
           <span aria-hidden="true" style=${S('width:1px;height:26px;background:rgba(16,24,63,.15);flex:none')}></span>
           <span style=${S('flex:1;min-width:0;display:flex;flex-direction:column;gap:3px')}>${mono(`${v.planStopsN} ${v.planStopsN === 1 ? 'Stop' : 'Stops'} · ${v.planRide > 0 ? v.planRide + ' Ride' : 'All Walk'}`, '#10183F', 'font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}${mono(`${v.planEndLabel === 'Back Home' ? 'Home' : 'Done'} ${v.endClock}`, '#4A5275', 'font-size:9.5px;white-space:nowrap')}</span>`
@@ -565,7 +565,7 @@ function PlanScreen(v) {
         </label>`}
       </div>`}
     </div>
-    <div class="lg" style=${S(`position:absolute;left:10px;right:10px;bottom:${B(v.planHas ? 96 : 28)};z-index:650;${GL};background:rgba(255,255,255,.66);border-radius:32px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px`)}>
+    <div class="lg" data-plan-bottom style=${S(`position:absolute;left:10px;right:10px;bottom:${B(v.planHas ? 96 : 28)};z-index:650;${GL};background:rgba(255,255,255,.66);border-radius:32px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px`)}>
       <div style=${S('display:flex;align-items:center;gap:8px;padding:0 4px')}>
         <span style=${S('flex:1;min-width:0;font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>${v.planHas ? 'Today' : 'Plan a Day'}</span>
         ${v.planHas && v.planStopsN > 1 && html`<button onClick=${v.togglePlanEdit} aria-pressed=${v.planEdit} style=${S(`height:32px;padding:0 13px;border-radius:999px;border:0;background:${v.planEdit ? '#10183F' : 'rgba(16,24,63,.07)'};color:${v.planEdit ? '#FFFFFF' : '#10183F'};font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap`)}>${v.planEdit ? 'Done' : 'Edit'}</button>`}
