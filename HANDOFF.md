@@ -301,9 +301,12 @@ From the iPhone Claude app you can still change the code and the website; only t
 `home.html` (English, at `/`) and `home-zh.html` (Cantonese, at `/zh`) are written by `scripts/home/build.py` from one
 template: edit the strings or template there and run `python3 scripts/home/build.py`, then commit both pages. The hero is
 the Island Line map (`scripts/home/map.html`) under a glass card; lines draw in, pins drop, the map zooms as you scroll.
-"How it works" cards animate in, then a pinned phone shows real app screens (`media/screen-*.jpg`, `-zh` for Cantonese)
-as you scroll past three stops. Then city tiles, a friends feed with verdicts, and a navy closing card. Everything is
-still with reduced motion. The 中文 / English switch is in the nav and footer.
+Phones are drawn in CSS (`.ph`, `phone()` in `build.py`) around
+real 1320 × 2868 app screens kept in `media/site/` (`-zh` for Cantonese; the guide screen is English only), so a screen can't
+stretch. To add a screen, save it there 660 × 1434 as WebP and add its alt text to `shot_alt` / `ALT`. After the steps come three
+big screens, friends and circles, guides and the Pass, a grid of smaller features (`more`), city tiles and a closing card.
+`creators.html` / `creators-zh.html` (`/creators`, `/zh/creators`) come from the same script. Everything is still with reduced
+motion. The 中文 / English switch is in the nav and footer.
 
 ### Duplicates and photos
 - Duplicate spots (same `gid`, or the same name within ~150 m on the same map) fold into one automatically (`dedupeSpots` / `foldDupes`): the most complete copy stays and fills gaps from the other; plans are repointed.

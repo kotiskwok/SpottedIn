@@ -45,9 +45,9 @@ h1,h2,h3,p{margin:0}
 .nav a:not(.brand):hover{background:rgba(16,24,63,.06);color:var(--navy)}
 .top .btn{height:50px}
 /* Hero: the map, a row of city chips, the glass card and a phone. */
-.hero{position:relative;height:max(760px,100vh);overflow:hidden}
+.hero{position:relative;height:max(900px,100vh);overflow:hidden}
 .mapwrap{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 62%,rgba(0,0,0,.35) 84%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 62%,rgba(0,0,0,.35) 84%,transparent 100%);opacity:var(--mo,1);transition:opacity .1s linear}
-.mapbox{position:absolute;left:50%;top:50%;width:max(100%,calc(max(760px,100vh) * 16 / 9));aspect-ratio:16/9;transform:translate(-44%,calc(-50% + var(--py,0px))) scale(var(--sc,1));transform-origin:60% 50%}
+.mapbox{position:absolute;left:50%;top:50%;width:max(100%,calc(max(900px,100vh) * 16 / 9));aspect-ratio:16/9;transform:translate(-44%,calc(-50% + var(--py,0px))) scale(var(--sc,1));transform-origin:60% 50%}
 .chips{position:absolute;z-index:4;left:max(40px,calc(50% - 616px));top:104px;display:flex;gap:8px;flex-wrap:wrap}
 .chip{height:40px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;font-weight:800;font-size:15px;text-decoration:none}
 .chip.on{background:var(--yellow);box-shadow:0 6px 16px rgba(255,196,37,.4)}
@@ -66,11 +66,23 @@ h1,h2,h3,p{margin:0}
 .step{display:flex;gap:18px;padding:22px 24px;border-radius:28px}
 .step b.n{width:44px;height:44px;flex:none;border-radius:50%;background:var(--navy);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900}
 .step h3{font-size:22px;font-weight:900}.step p{font-size:16px;font-weight:600;color:var(--ink3);margin-top:4px;line-height:1.5}
-.phones{display:flex;justify-content:center;gap:26px}
-.phones img{width:min(290px,42%);height:auto;filter:drop-shadow(0 28px 46px rgba(16,24,63,.24))}
-.phones img.lo{margin-top:70px}
+.phones{display:flex;justify-content:center;align-items:flex-start;gap:26px}
+.phones .ph{width:min(290px,42%)}
+.phones .lo{margin-top:70px}
+/* A phone: the frame is drawn here and the screen keeps the iPhone's own shape (1320 x 2868), so nothing can stretch it. */
+.ph{position:relative;display:flow-root;flex:none;background:var(--navy);border-radius:15.5%/7.35%;box-shadow:0 28px 50px -6px rgba(16,24,63,.3)}
+.ph .scr{position:relative;display:block;margin:2.7%;aspect-ratio:1320/2868;border-radius:13.4%/6.17%;overflow:hidden;background:#F7F7F8}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph svg{position:absolute;left:0;top:0;width:100%;height:auto;z-index:2}
 .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
-.feat{border-radius:30px;padding:28px}
+.feat{border-radius:30px;padding:28px;display:flex;flex-direction:column}
+.feat .slot{margin-top:auto;padding-top:28px}.feat .ph{width:min(270px,84%);margin:0 auto}
+.mores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px}.mores.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mo{border-radius:26px;padding:24px}.mo i{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:15px;background:var(--navy);color:var(--yellow);margin-bottom:16px}
+.mo h3{font-size:18px;font-weight:900}.mo p{font-size:15px;font-weight:600;color:var(--ink3);margin-top:6px;line-height:1.5}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.duo>div{border-radius:36px;padding:40px;display:grid;grid-template-columns:minmax(0,1fr) min(230px,46%);gap:28px;align-items:center}
+.duo h2{font-size:clamp(28px,2.7vw,38px)}.duo .sec-s{font-size:17px}
 .feat h3{font-size:22px;font-weight:900}.feat p{font-size:16px;font-weight:600;color:var(--ink3);margin-top:8px;line-height:1.5}
 .cities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:40px}
 .city{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:24px}
@@ -90,13 +102,13 @@ h1,h2,h3,p{margin:0}
 .faq summary::after{content:'+';flex:none;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;transition:transform .25s}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{font-size:16px;font-weight:600;color:var(--ink3);line-height:1.6;padding:0 0 22px}
-.hero.short{height:max(780px,86vh)}
+.hero.short{height:max(880px,86vh)}
 .apply{display:flex;align-items:center;justify-content:space-between;gap:24px;border-radius:36px;padding:40px 44px;background:linear-gradient(135deg,rgba(255,196,37,.5),rgba(255,255,255,.55))}
 .apply h2{font-size:clamp(28px,3vw,40px);font-weight:900;font-style:italic;letter-spacing:-.03em;color:var(--blue)}.apply p{font-size:17px;font-weight:600;color:var(--ink2);margin-top:8px}
 /* Motion: the hero phone flips through the app's screens, phones float, a ticker of cities runs between sections. */
-.hero-phone{width:320px;aspect-ratio:640/1343}
-.hero-phone img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(.97);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
-.hero-phone img.on{opacity:1;transform:none}
+.hero-phone .ph{width:320px}
+.hero-phone.flip img{opacity:0;transform:scale(.97);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.hero-phone.flip img.on{opacity:1;transform:none}
 .dots{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);display:flex;gap:7px}
 .dots i{width:8px;height:8px;border-radius:50%;background:rgba(16,24,63,.25);transition:width .3s,background .3s}.dots i.on{width:22px;border-radius:5px;background:var(--navy)}
 .js .float{animation:float 6s ease-in-out infinite}.js .float.lo{animation-delay:-3s}
@@ -108,9 +120,9 @@ h1,h2,h3,p{margin:0}
 @keyframes tick{to{transform:translateX(-50%)}}
 .js .hero h1 .w{display:inline-block;opacity:0;transform:translateY(.45em);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i) * 55ms + 250ms)}
 .js.ready .hero h1 .w{opacity:1;transform:none}
-.js .step,.js .feat,.js .city,.js .pay{transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),box-shadow .3s,translate .3s}
-.step:hover,.feat:hover,.city:hover,.pay:hover{translate:0 -4px;box-shadow:0 26px 50px -10px rgba(16,24,63,.22),inset 0 2px 1px #fff}
-.phones img{transition:transform .2s linear}
+.js .step,.js .feat,.js .city,.js .pay,.js .mo{transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),box-shadow .3s,translate .3s}
+.step:hover,.feat:hover,.city:hover,.pay:hover,.mo:hover{translate:0 -4px;box-shadow:0 26px 50px -10px rgba(16,24,63,.22),inset 0 2px 1px #fff}
+.phones .ph{transition:transform .2s linear}
 @media (prefers-reduced-motion:reduce){.ticker .tr{animation:none}}
 @media (max-width:900px){.apply{flex-direction:column;align-items:flex-start;padding:30px 26px}}
 /* Closing card: the map fades back in from the paper. */
@@ -130,7 +142,7 @@ html[lang="zh-HK"] .hero h1,html[lang="zh-HK"] .sec-h,html[lang="zh-HK"] .cta-ca
 .js .hero-card,.js .hero-phone,.js .chips{opacity:0;transform:translateY(30px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1)}
 .js .hero-phone{transition-delay:.25s}.js .chips{transition-delay:.1s}
 .js.ready .hero-card,.js.ready .hero-phone,.js.ready .chips{opacity:1;transform:none}
-@media (max-width:1100px){.hero-phone{display:none}}
+@media (max-width:1100px){.hero-phone{display:none}.hero{height:max(760px,100vh)}.mores,.mores.three{grid-template-columns:repeat(2,minmax(0,1fr))}.duo{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
   .wrap{padding:0 20px}.top{left:12px;right:12px;top:12px}.nav a:not(.brand){display:none}.top .btn{height:46px;padding:0 18px;font-size:15px}
   .hero,.hero.short{height:auto;padding:84px 0 300px}.mapbox{width:1700px;top:auto;bottom:-120px;transform:translate(-50%,0)}
@@ -138,7 +150,7 @@ html[lang="zh-HK"] .hero h1,html[lang="zh-HK"] .sec-h,html[lang="zh-HK"] .cta-ca
   .hero-card{position:relative;left:auto;top:auto;width:auto;margin:14px 16px 0;padding:28px;border-radius:32px}
   .hero h1{font-size:42px}.lede{font-size:17px}.btn{height:52px;font-size:16px}
   .sec{padding:80px 0}.split{grid-template-columns:minmax(0,1fr);gap:40px}.split .phones{order:2}
-  .feats{grid-template-columns:minmax(0,1fr)}.cities{grid-template-columns:minmax(0,1fr)}.pays{grid-template-columns:minmax(0,1fr)}.crsteps{grid-template-columns:minmax(0,1fr)}
+  .feats{grid-template-columns:minmax(0,1fr)}.feat .ph{width:min(270px,78%)}.mores,.mores.three{gap:12px}.mo{padding:18px;border-radius:22px}.mo h3{font-size:16px}.mo p{font-size:14px}.duo>div{padding:28px 24px;border-radius:30px}.cities{grid-template-columns:minmax(0,1fr)}.pays{grid-template-columns:minmax(0,1fr)}.crsteps{grid-template-columns:minmax(0,1fr)}
   .cta{height:560px}.cta-card{padding:34px 26px}
   footer{flex-wrap:wrap;padding:24px 20px}footer nav{margin-left:0;width:100%}
 }
@@ -178,11 +190,15 @@ html[lang="zh-HK"] .hero h1,html[lang="zh-HK"] .sec-h,html[lang="zh-HK"] .cta-ca
     <div class="ctas"><a class="btn b-yellow" href="/app?creator=apply">申請成為創作者</a><a class="btn b-white" href="https://apps.apple.com/us/app/spotted-in-places-to-go/id6828702049"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3zM12.3 7.6c1 0 2-.7 3.3-.7 2.4 0 3.4 1.7 3.4 1.7s-1.9 1-1.9 3.4c0 2.8 2.5 3.7 2.5 3.7s-1.7 4.9-4.1 4.9c-1.3 0-1.7-.8-3.2-.8s-2 .8-3.2.8C6.8 20.6 4 16 4 12.4 4 9 6.2 7.3 8.3 7.3c1.4 0 2.6.9 3.3.9z"/></svg>喺 App Store 下載</a></div>
     <p class="play">喺網頁或者 App 登入 表格就會打開。一分鐘搞掂。</p>
   </div>
-  <img src="/img/tour/guides.webp" alt="Spotted In 攻略" width="640" height="1343" class="hero-phone" style="top:110px">
+  <div class="hero-phone" style="top:110px"><span class="ph"><span class="scr"><img src="/media/site/guide.webp" alt="Spotted In 攻略" width="660" height="1434"></span></span></div>
 </section>
 <section class="sec" style="padding-top:40px"><div class="wrap">
   <h2 class="sec-h reveal">攻略點運作。</h2>
-  <ol class="steps crsteps"><li class="step lg reveal" style="--d:0"><b class="n">1</b><div><h3>申請</h3><p>喺呢度撳「申請成為創作者」 或者喺 App 打開行程 > 攻略 撳「成為創作者」。揀個名 話我哋知你寫邊方面。</p></div></li><li class="step lg reveal" style="--d:90"><b class="n">2</b><div><h3>整你嘅攻略</h3><p>揀張封面相 加最少三個地方。想嘅話每個加個貼士 有需要可以分開幾日。</p></div></li><li class="step lg reveal" style="--d:180"><b class="n">3</b><div><h3>定價</h3><p>可以免費 或者收 $0.99 至 $49.99。頭三個地方一定係免費試睇。</p></div></li><li class="step lg reveal" style="--d:270"><b class="n">4</b><div><h3>發佈同分享</h3><p>攻略會喺搜尋出現。撳一下就可以 share 做 story 圖。</p></div></li></ol>
+  <ol class="steps crsteps"><li class="step lg reveal" style="--d:0"><b class="n">1</b><div><h3>申請</h3><p>喺呢度撳「申請成為創作者」 或者喺 App 打開行程 > 攻略 撳「成為創作者」。揀個名 話我哋知你寫邊方面。</p></div></li><li class="step lg reveal" style="--d:90"><b class="n">2</b><div><h3>整你嘅攻略</h3><p>揀張封面相 加最少三個地方。想嘅話每個加個貼士 有需要可以分開幾日。</p></div></li><li class="step lg reveal" style="--d:180"><b class="n">3</b><div><h3>定價</h3><p>可以免費 或者收 $0.99 至 $49.99。頭三個地方一定係免費試睇。</p></div></li><li class="step lg reveal" style="--d:270"><b class="n">4</b><div><h3>發佈同分享</h3><p>攻略會喺行程 > 攻略出現。撳一下就可以 share 做 story 圖。</p></div></li></ol>
+</div></section>
+<section class="sec" style="padding-top:20px"><div class="wrap">
+  <h2 class="sec-h reveal">你嘅攻略做到啲乜。</h2>
+  <div class="mores three"><div class="mo lg reveal" style="--d:0"><i><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg></i><h3>一站接一站</h3><p>人哋跟住你嘅次序逐個站去 長啲嘅行程可以分開幾日。</p></div><div class="mo lg reveal" style="--d:70"><i><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21zM12 7v5M9.500 9.500h5"/></svg></i><h3>未 save 嘅地方都加得</h3><p>整攻略嗰陣可以搵任何地方。只會加入攻略 唔會入你自己個地圖。</p></div><div class="mo lg reveal" style="--d:140"><i><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg></i><h3>撳一下入晒地圖</h3><p>每個 spot 都會去到佢哋個地圖 連埋最近車站同點去。</p></div><div class="mo lg reveal" style="--d:210"><i><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.5L9 5h6l1.5 3H20v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4a3.2 3.2 0 0 0 0 6.4z"/></svg></i><h3>即刻有圖 post</h3><p>幫你整好 story 圖同 post 圖 連 link 都 copy 埋。</p></div><div class="mo lg reveal" style="--d:0"><i><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13M15.500 15.500L20.500 20.500"/></svg></i><h3>容易搵到</h3><p>可以搵攻略名或者你個名 仲會按城市推介。</p></div><div class="mo lg reveal" style="--d:70"><i><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-4L3.500 9M3.500 4v5h5M4 13a8 8 0 0 0 14.500 4l2-2M20.500 20v-5h-5"/></svg></i><h3>永遠最新</h3><p>幾時改都得。有你攻略嘅人都會睇到最新版本。</p></div></div>
 </div></section>
 <section class="sec" style="padding-top:20px"><div class="wrap">
   <h2 class="sec-h reveal">你賺幾多。</h2>
