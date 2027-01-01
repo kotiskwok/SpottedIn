@@ -468,12 +468,15 @@ html[lang="zh-HK"] .hero h1,html[lang="zh-HK"] .sec-h,html[lang="zh-HK"] .cta-ca
 .js.ready .hero-card,.js.ready .hero-phone,.js.ready .chips{opacity:1;transform:none}
 @media (max-width:1100px){.hero-phone{display:none}.hero{height:max(760px,100vh)}.mores,.mores.three{grid-template-columns:repeat(2,minmax(0,1fr))}.duo{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
-  .wrap{padding:0 20px}html{scroll-padding-top:calc(72px + env(safe-area-inset-top))}
-  /* Phones: a solid bar across the top that stays put, with the page sliding under it. */
-  .top{left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 16px 8px 10px;background:#F7F7F8;box-shadow:0 1px 0 rgba(16,24,63,.1),0 8px 20px -10px rgba(16,24,63,.2);pointer-events:auto}
-  .top .nav{height:46px;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.top .btn{box-shadow:none}
+  .wrap{padding:0 20px}html{scroll-padding-top:calc(78px + env(safe-area-inset-top))}
+  /* Phones: one liquid glass capsule that stays put. The page blurs and brightens as it slides under it. */
+  .top{left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));height:58px;padding:0 7px 0 12px;border-radius:999px;pointer-events:auto;
+    border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 30px -8px rgba(16,24,63,.28),0 1px 3px rgba(16,24,63,.08),inset 0 1.5px 1px #fff,inset 0 -1.5px 2px rgba(255,255,255,.7),inset 0 -8px 14px -10px rgba(27,61,184,.25)}
+  /* The blur reaches 40px past the bar and is clipped back, or text near the bar's edge shows through sharp. */
+  .top::before{content:"";position:absolute;inset:-40px;z-index:-1;clip-path:inset(40px round 29px);background:linear-gradient(180deg,rgba(255,255,255,.6) 30%,rgba(255,255,255,.36) 52%,rgba(255,255,255,.52) 70%);-webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%)}
+  .top .nav{height:44px;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.top .btn{height:44px;box-shadow:inset 0 1px 1px rgba(255,255,255,.35)}
   .nav a:not(.brand){display:none}.top .btn{height:46px;padding:0 18px;font-size:15px}
-  .hero,.hero.short{height:auto;padding:calc(78px + env(safe-area-inset-top)) 0 300px}.hero .mapbox{width:auto;height:calc(100% + 120px);top:0;transform:translate(-50%,0)}.cta .mapbox{width:1700px;top:auto;bottom:-120px;transform:translate(-50%,0)}
+  .hero,.hero.short{height:auto;padding:calc(80px + env(safe-area-inset-top)) 0 300px}.hero .mapbox{width:auto;height:calc(100% + 120px);top:0;transform:translate(-50%,0)}.cta .mapbox{width:1700px;top:auto;bottom:-120px;transform:translate(-50%,0)}
   .chips{position:relative;left:auto;top:auto;margin:0 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none}
   .hero-card{position:relative;left:auto;top:auto;width:auto;margin:14px 16px 0;padding:28px;border-radius:32px}
   .hero.short .hero-card{top:0!important}
