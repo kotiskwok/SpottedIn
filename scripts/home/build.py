@@ -468,8 +468,12 @@ html[lang="zh-HK"] .hero h1,html[lang="zh-HK"] .sec-h,html[lang="zh-HK"] .cta-ca
 .js.ready .hero-card,.js.ready .hero-phone,.js.ready .chips{opacity:1;transform:none}
 @media (max-width:1100px){.hero-phone{display:none}.hero{height:max(760px,100vh)}.mores,.mores.three{grid-template-columns:repeat(2,minmax(0,1fr))}.duo{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
-  .wrap{padding:0 20px}.top{position:absolute;left:12px;right:12px;top:12px}.nav a:not(.brand){display:none}.top .btn{height:46px;padding:0 18px;font-size:15px}
-  .hero,.hero.short{height:auto;padding:88px 0 300px}.hero .mapbox{width:auto;height:calc(100% + 120px);top:0;transform:translate(-50%,0)}.cta .mapbox{width:1700px;top:auto;bottom:-120px;transform:translate(-50%,0)}
+  .wrap{padding:0 20px}html{scroll-padding-top:calc(72px + env(safe-area-inset-top))}
+  /* Phones: a solid bar across the top that stays put, with the page sliding under it. */
+  .top{left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 16px 8px 10px;background:#F7F7F8;box-shadow:0 1px 0 rgba(16,24,63,.1),0 8px 20px -10px rgba(16,24,63,.2);pointer-events:auto}
+  .top .nav{height:46px;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.top .btn{box-shadow:none}
+  .nav a:not(.brand){display:none}.top .btn{height:46px;padding:0 18px;font-size:15px}
+  .hero,.hero.short{height:auto;padding:calc(78px + env(safe-area-inset-top)) 0 300px}.hero .mapbox{width:auto;height:calc(100% + 120px);top:0;transform:translate(-50%,0)}.cta .mapbox{width:1700px;top:auto;bottom:-120px;transform:translate(-50%,0)}
   .chips{position:relative;left:auto;top:auto;margin:0 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none}
   .hero-card{position:relative;left:auto;top:auto;width:auto;margin:14px 16px 0;padding:28px;border-radius:32px}
   .hero.short .hero-card{top:0!important}
