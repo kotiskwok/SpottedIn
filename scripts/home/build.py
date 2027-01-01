@@ -368,10 +368,10 @@ h1,h2,h3,p{margin:0}
 .nav a:not(.brand){padding:10px 16px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;color:var(--ink2)}
 .nav a:not(.brand):hover{background:rgba(16,24,63,.06);color:var(--navy)}
 .top .btn{height:50px}
-/* Hero: the map, a row of city chips, the glass card and a phone. */
+/* Hero: the map, a row of city chips, the glass card and a phone. The map sits 44% left of center, so it needs 115% of the width to reach the left edge. */
 .hero{position:relative;height:max(900px,100vh);overflow:hidden}
 .mapwrap{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 62%,rgba(0,0,0,.35) 84%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 62%,rgba(0,0,0,.35) 84%,transparent 100%);opacity:var(--mo,1);transition:opacity .1s linear}
-.mapbox{position:absolute;left:50%;top:50%;width:max(100%,calc(max(900px,100vh) * 16 / 9));aspect-ratio:16/9;transform:translate(-44%,calc(-50% + var(--py,0px))) scale(var(--sc,1));transform-origin:60% 50%}
+.mapbox{position:absolute;left:50%;top:50%;width:max(115%,calc(max(900px,100vh) * 16 / 9));aspect-ratio:16/9;transform:translate(-44%,calc(-50% + var(--py,0px))) scale(var(--sc,1));transform-origin:60% 50%}
 .chips{position:absolute;z-index:4;left:max(40px,calc(50% - 616px));top:104px;display:flex;gap:8px;flex-wrap:wrap}
 .chip{height:40px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;font-weight:800;font-size:15px;text-decoration:none}
 .chip.on{background:var(--yellow);box-shadow:0 6px 16px rgba(255,196,37,.4)}
