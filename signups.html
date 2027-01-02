@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign-Ups · Spotted In</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F7F8">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<!-- /signups: who has made a Spotted In account, by day. The page itself holds nothing private: the list comes from
+     /api/guides (admin-signups), which only answers accounts in GUIDES_ADMIN. It shares the web app's sign-in,
+     language (nycList.lang) and appearance (nycList.theme). Made from the same pieces as approvals.html. -->
+<style>
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(/vendor/inter/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF}
+:root{color-scheme:light;--bg:#F7F7F8;--card:#FFFFFF;--ink:#10183F;--ink2:#3C4466;--ink3:#5A6285;--link:#1B3DB8;--blue:#1B3DB8;--line:rgba(16,24,63,.1);--line2:rgba(16,24,63,.16);--grid:rgba(16,24,63,.045);--red:#C22A2A}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0B0E1A;--card:#1C2033;--ink:#EEF0FA;--ink2:#C9CDE2;--ink3:#A3A9C6;--link:#8FA6FF;--blue:#3D5FE0;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.2);--grid:rgba(255,255,255,.055);--red:#FF8A8A}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,"PingFang HK","Noto Sans HK",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
+main{max-width:820px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(56px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:28px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{flex:1;font-size:17px;font-weight:700}
+.only{font-size:14px;font-weight:600;color:var(--ink3)}
+.head{display:flex;flex-direction:column;gap:8px}
+h1{font-size:40px;line-height:1.08;letter-spacing:-.03em;font-weight:700}
+.sub{font-size:16px;font-weight:500;line-height:1.45;color:var(--ink2)}
+button{font-family:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #FFC425;outline-offset:2px}
+.go{height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--blue);color:#FFFFFF;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.quiet{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:14px;font-weight:600}
+.quiet.red{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stats div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:22px}
+.stats dt{font-size:14px;font-weight:600;line-height:1.3;color:var(--ink3)}.stats dd{margin:0;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.03em}
+dl{margin:0}
+#list{display:flex;flex-direction:column;gap:18px}
+.find{position:relative;color:var(--ink3)}.find svg{position:absolute;left:15px;top:14px;pointer-events:none}.find input{padding-left:44px;border-radius:999px}
+.none{font-size:16px;font-weight:500;color:var(--ink2);overflow-wrap:anywhere}
+.line{position:relative}
+.line::before{content:"";position:absolute;left:8px;top:12px;bottom:24px;width:8px;border-radius:999px;background:var(--blue)}
+.line h2{position:relative;display:flex;align-items:center;gap:18px;padding:12px 0 6px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.line h2 b{margin-left:auto;font-size:15px;font-weight:600;letter-spacing:0;color:var(--ink3)}
+.stop{position:relative;flex:none;width:24px;height:24px;border-radius:50%;background:#FFFFFF;border:5px solid #10183F}
+.line li{margin-left:42px;padding:12px 0;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line)}.line ul li:first-child{border-top:0}
+.av{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.name{font-size:16px;font-weight:700}.handle{font-size:14px;font-weight:600;color:var(--link)}
+.meta{font-size:14px;font-weight:500;line-height:1.4;color:var(--ink3)}
+.tag{padding:3px 9px;border-radius:999px;border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--ink2)}.tag.y{border-color:transparent;background:#FFC425;color:#10183F}
+.time{flex:none;align-self:flex-start;padding-top:3px;font-size:14px;font-weight:500;color:var(--ink3)}
+.err{font-size:14px;font-weight:600;line-height:1.45;color:var(--red)}
+form{max-width:420px;padding:22px;display:flex;flex-direction:column;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:26px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--ink2)}
+input{height:48px;border-radius:14px;border:1.5px solid var(--line2);background:var(--card);padding:0 14px;font:600 16px Inter,system-ui,sans-serif;color:var(--ink);width:100%}
+input::placeholder{color:var(--ink3);opacity:1;font-weight:500}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:480px){.stats{gap:8px}.stats div{padding:14px 12px}.stats dt{font-size:13px}.stats dd{font-size:28px}.line li,.line h2{gap:12px}.line li{margin-left:36px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true" style="flex:none;border-radius:9px;box-shadow:0 0 0 1px rgba(16,24,63,.1)"><rect width="100" height="100" fill="#FFFFFF"/><path d="M70 26H43a12 12 0 0 0 0 24h14a12 12 0 0 1 0 24H30" fill="none" stroke="#1B3DB8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="26" r="9" fill="#FFC425" stroke="#10183F" stroke-width="3.5"/><circle cx="30" cy="74" r="9" fill="#FFFFFF" stroke="#10183F" stroke-width="4.5"/></svg>
+    <span class="brand">Spotted In</span><span class="only" id="only"></span>
+  </header>
+  <div class="head"><h1 id="title" aria-live="polite"></h1><p class="sub" id="sub"></p></div>
+  <p class="err" id="err" role="alert" hidden></p>
+  <form id="signin" hidden>
+    <label><span id="lEmail"></span><input id="email" type="email" autocomplete="username" required></label>
+    <label><span id="lPass"></span><input id="pass" type="password" autocomplete="current-password" required></label>
+    <button class="go" id="signinGo"></button>
+  </form>
+  <div id="list" hidden>
+    <dl class="stats" id="stats"></dl>
+    <div class="find"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="none" id="none" role="status"></p>
+    <div class="line" id="days"></div>
+  </div>
+  <div class="row"><button class="quiet" id="more" type="button" hidden></button><button class="quiet" id="act" type="button" hidden></button></div>
+</main>
+<script src="/config.js"></script>
+<script src="/vendor/supabase.js"></script>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id), store = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  // Appearance and language follow the web app's own settings.
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  const theme = () => { const p = store('nycList.theme') || 'system', dark = p === 'dark' || (p === 'system' && mq.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]').content = dark ? '#0B0E1A' : '#F7F7F8'; };
+  theme(); mq.addEventListener('change', theme);
+  const saved = store('nycList.lang'), zh = saved ? saved === 'zh-HK' : /^(zh|yue)(-hant)?-(hk|mo)\b|^yue\b/i.test(navigator.language || '');
+  if (zh) document.documentElement.lang = 'zh-HK';
+  const T = zh ? {
+    title: '註冊用戶', only: '只有你睇到', loading: '載入緊…', count: n => n ? n + '個人註冊咗' : '未有人註冊', sub: '所有 Spotted In 帳戶，最新嘅排先，包括你自己嘅測試帳戶。',
+    all: '總數', today: '今日', yesterday: '琴日', week: '過去 7 日', find: '搵名、電郵或用戶名', none: q => '搵唔到「' + q + '」嘅帳戶。', found: n => '搵到' + n + '個帳戶', more: '顯示更多', perDay: n => n + '個',
+    you: '你', creator: '創作者', asked: '申請緊做創作者', unconfirmed: '未確認電郵', noName: '未有名', seen: d => '上次登入：' + d, never: '未登入過', refresh: '重新整理',
+    signIn: '登入', signSub: '用你嘅 Spotted In 帳戶登入。', email: '電郵', pass: '密碼', signing: '登入緊…', bad: '電郵同密碼唔啱。再試下？',
+    notYou: '呢頁只限 Spotted In 管理員', notYouSub: e => '你而家用緊 ' + e + ' 登入。', out: '登出', fail: '載入唔到。', retry: '再試'
+  } : {
+    title: 'Sign-Ups', only: 'Only You Can See This', loading: 'Loading…', count: n => !n ? 'No Sign-Ups Yet' : n === 1 ? '1 Person Has Signed Up' : n.toLocaleString('en-US') + ' People Have Signed Up', sub: 'Every Spotted In account, newest first. Your own test accounts count too.',
+    all: 'All Time', today: 'Today', yesterday: 'Yesterday', week: 'Last 7 Days', find: 'Search name, email or username', none: q => 'No account matches “' + q + '”.', found: n => n === 1 ? '1 account found' : n + ' accounts found', more: 'Show More', perDay: n => n === 1 ? '1 Sign-Up' : n + ' Sign-Ups',
+    you: 'You', creator: 'Creator', asked: 'Asked to Be a Creator', unconfirmed: 'Email Not Confirmed', noName: 'No Name', seen: d => 'Last signed in ' + d, never: 'Never signed in', refresh: 'Refresh',
+    signIn: 'Sign In', signSub: 'Use your Spotted In account.', email: 'Email', pass: 'Password', signing: 'Signing In…', bad: 'That email and password don’t match. Try again?',
+    notYou: 'This Page Is Only for Spotted In’s Owner', notYouSub: e => 'You’re signed in as ' + e + '.', out: 'Sign Out', fail: 'The list didn’t load.', retry: 'Try Again'
+  };
+  document.title = T.title + ' · Spotted In'; $('only').textContent = T.only; $('lEmail').textContent = T.email; $('lPass').textContent = T.pass; $('signinGo').textContent = T.signIn;
+
+  const cfg = window.NYC_CONFIG, client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  const PAGE = 200;
+  let people = [], uid = null, limit = PAGE, loading = false;
+  const noPhoto = new Set();
+  $('q').placeholder = T.find; $('q').setAttribute('aria-label', T.find); $('more').textContent = T.more;
+
+  // Names come from people themselves, so everything is set as text, never as HTML.
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null && k !== '')); return e; };
+  const TINTS = ['#1E7F4F', '#C2410C', '#7A3FB5', '#1B3DB8', '#B4235A', '#0F6C80'];
+  const avatar = p => { const a = el('span', 'av', [...(p.name || p.email || '?')][0].toUpperCase()); a.setAttribute('aria-hidden', 'true');
+    a.style.background = TINTS[[...p.id].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
+    if (p.avatar && !noPhoto.has(p.id)) { const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.onerror = () => { noPhoto.add(p.id); i.remove(); }; i.src = p.avatar; a.append(i); } return a; };
+  // Days are the viewer's own days, midnight to midnight.
+  const loc = zh ? 'zh-HK' : 'en-US', mid = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const ago = iso => Math.max(0, Math.round((mid(new Date()) - mid(new Date(iso))) / 864e5));
+  const day = (iso, long) => { const d = new Date(iso), n = ago(iso);
+    return n === 0 ? T.today : n === 1 ? T.yesterday : d.toLocaleDateString(loc, { month: 'short', day: 'numeric', ...(long ? { weekday: 'short' } : {}), ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+  const inLine = s => zh ? s : s.replace(/^(Today|Yesterday)$/, x => x.toLowerCase());
+  const time = iso => new Date(iso).toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' });
+
+  const err = m => { $('err').textContent = m || ''; $('err').hidden = !m; };
+  const show = (title, sub, view, action) => { $('title').textContent = title; $('sub').textContent = sub || ''; $('signin').hidden = view !== 'signin'; $('list').hidden = view !== 'list'; if (view !== 'list') $('more').hidden = true;
+    $('act').hidden = !action; if (action) { $('act').textContent = action[0]; $('act').onclick = action[1]; } };
+
+  const handles = p => [...new Set([p.username, p.creator && p.creator.handle].filter(Boolean))].map(h => '@' + h).join(' · ');
+  function row(p) {
+    const tag = (t, y) => el('span', y ? 'tag y' : 'tag', t), h = handles(p);
+    const top = el('div', 'top', el('span', 'name', p.name || T.noName), h ? el('span', 'handle', h) : null, p.you ? tag(T.you, true) : null, p.creator ? tag(p.creator.approved ? T.creator : T.asked) : null, p.confirmed ? null : tag(T.unconfirmed));
+    return el('li', '', avatar(p), el('div', 'who', top, p.email ? el('span', 'meta', p.email) : null, el('span', 'meta', p.seen ? T.seen(inLine(day(p.seen))) : T.never)), el('span', 'time', time(p.joined)));
+  }
+  function draw() {
+    show(T.count(people.length), people.length ? T.sub : '', people.length ? 'list' : '', [T.refresh, () => client.auth.getSession().then(({ data }) => data.session ? load(data.session.user) : signedOut())]);
+    if (!people.length) return;
+    const stat = (k, n) => el('div', '', el('dt', '', k), el('dd', '', n.toLocaleString(loc)));
+    $('stats').replaceChildren(stat(T.today, people.filter(p => ago(p.joined) === 0).length), stat(T.week, people.filter(p => ago(p.joined) < 7).length), stat(T.all, people.length));
+    // "@name" finds a handle too. The totals beside each day always count everyone, not just what was searched for.
+    const typed = $('q').value.trim(), q = typed.toLowerCase().replace(/^@/, '');
+    const hit = q ? people.filter(p => [p.name, p.email, p.username, p.creator && p.creator.handle].some(x => x && x.toLowerCase().includes(q))) : people;
+    $('none').hidden = !q; $('none').textContent = q ? (hit.length ? T.found(hit.length) : T.none(typed)) : '';
+    const key = p => +mid(new Date(p.joined)), totals = new Map(); people.forEach(p => totals.set(key(p), (totals.get(key(p)) || 0) + 1));
+    const days = []; let last = null, ul;
+    hit.slice(0, limit).forEach(p => { const k = key(p);
+      if (k !== last) { last = k; ul = el('ul'); const stop = el('span', 'stop'); stop.setAttribute('aria-hidden', 'true'); days.push(el('section', '', el('h2', '', stop, day(p.joined, true), q ? null : el('b', '', T.perDay(totals.get(k)))), ul)); }
+      ul.append(row(p)); });
+    $('days').replaceChildren(...days); $('days').hidden = !days.length; $('more').hidden = hit.length <= limit;
+  }
+  $('q').oninput = () => { limit = PAGE; draw(); };
+  $('more').onclick = () => { limit += PAGE; draw(); };
+
+  async function api(action) {
+    const { data } = await client.auth.getSession(); if (!data.session) return { status: 401 };
+    try { const r = await fetch('/api/guides', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ action }) });
+      return { status: r.status, data: await r.json().catch(() => null) }; } catch (e) { return { status: 0 }; }
+  }
+  // Signing out, or an account that isn't the owner's, also clears what was on the page.
+  function wipe() { people = []; limit = PAGE; $('q').value = ''; $('days').replaceChildren(); $('stats').replaceChildren(); $('none').textContent = ''; }
+  function signedOut() { uid = null; wipe(); err(''); show(T.signIn, T.signSub, 'signin'); }
+  async function load(user) {
+    if (loading === user.id) return;
+    loading = user.id; err(''); $('act').disabled = true; if (!people.length) show(T.loading, '', '');
+    const r = await api('admin-signups');
+    if (loading === user.id) { loading = false; $('act').disabled = false; }
+    if (uid !== user.id) return;
+    if (r.status === 401) return signedOut();
+    if (r.status === 403) { wipe(); return show(T.notYou, T.notYouSub(user.email || ''), '', [T.out, () => client.auth.signOut({ scope: 'local' })]); }
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.signups)) { err(T.fail); if (!people.length) show(T.title, '', '', [T.retry, () => load(user)]); return; }
+    people = r.data.signups; draw();
+  }
+
+  $('signin').onsubmit = async e => { e.preventDefault(); err(''); $('signinGo').disabled = true; $('signinGo').textContent = T.signing;
+    const r = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value }).catch(x => ({ error: x }));
+    $('signinGo').disabled = false; $('signinGo').textContent = T.signIn;
+    if (r.error) err(/invalid login/i.test(r.error.message || '') ? T.bad : r.error.message); else $('pass').value = ''; };
+  // Not awaited inside the callback: supabase-js holds its lock while listeners run.
+  client.auth.onAuthStateChange((ev, session) => { const u = session && session.user;
+    if (!u) return setTimeout(signedOut, 0);
+    if (u.id !== uid) { uid = u.id; wipe(); setTimeout(() => load(u), 0); } });
+  // Coming back to the tab shows new sign-ups.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && uid && people.length) client.auth.getSession().then(({ data }) => data.session && load(data.session.user)); });
+  show(T.loading, '', '');
+})();
+</script>
+</body>
+</html>

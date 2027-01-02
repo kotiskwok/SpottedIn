@@ -102,6 +102,40 @@
       ]
     },
     {
+      "source": "/signups",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/signups.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
       "source": "/src/:path*",
       "headers": [
         {
@@ -187,6 +221,10 @@
     {
       "source": "/approvals",
       "destination": "/approvals.html"
+    },
+    {
+      "source": "/signups",
+      "destination": "/signups.html"
     },
     {
       "source": "/zh/creators",

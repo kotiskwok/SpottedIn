@@ -653,6 +653,7 @@ The same code as the iPhone app, with Capacitor's Android platform in `native/an
 | `src/back.js` | Going back: the left-edge swipe and Android's back button |
 | `src/sell.js`, `api/_pay.js`, `list.html` | Paid lists on the web (Stripe) |
 | `approvals.html` | Creator approvals (`/approvals`), only for accounts in `GUIDES_ADMIN`. English, Cantonese, light and dark in one file |
+| `signups.html` | Sign-ups (`/signups`): everyone with an account, by day, with search. Only for accounts in `GUIDES_ADMIN`; the list comes from `admin-signups` in `api/_guides.js`. English, Cantonese, light and dark in one file |
 | `creators.html`, `creators-zh.html` | The Become a Creator pages (also built by `scripts/home/build.py`) |
 | `sbKey()`, `sbHeaders()` in `api/_shared.js` | The one way server code reads the Supabase key; use these instead of the variable itself |
 | `api/_match.js`, `api/_siteimg.js` | Checks that a Google result is really the place; the website-photo picker |

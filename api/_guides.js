@@ -12,6 +12,7 @@
 //   'admin-send'   { id } (Kotis only) sends the draft's transfers.
 //   'admin-creators' (Kotis only) everyone who asked to be a creator, for the approvals page (/approvals, approvals.html).
 //   'admin-approve'  { user, approved } (Kotis only) approves a creator, or takes the approval back.
+//   'admin-signups'  (Kotis only) everyone with an account, newest first, for the sign-ups page (/signups, signups.html).
 // GET ?do=draft    Vercel cron on the 15th: builds that month's payout draft (nothing is sent).
 // POST ?do=rc      RevenueCat webhook: a refunded guide purchase locks the guide again and takes the creator's share
 //                  back out of their next payout.
@@ -258,6 +259,38 @@ async function adminApprove(body) {
   return [200, { ok: true, approved: rows[0].approved }];
 }
 
+// The sign-ups page: every account in Supabase Auth, newest first, with the username and creator handle it goes by.
+async function everyRow(path) {
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await sb(path + '&limit=1000&offset=' + from) || [];
+    all.push(...page); if (page.length < 1000) return all;
+  }
+}
+async function adminSignups() {
+  if (!sbKey()) throw new Error('setup:supabase');
+  const users = new Map(), PER = 500;
+  for (let page = 1; ; page++) {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/admin/users?page=' + page + '&per_page=' + PER, { headers: sbHeaders() });
+    if (!r.ok) throw new Error('supabase auth ' + r.status);
+    const list = (await r.json()).users || [];
+    // Kept by id, so someone signing up between two pages doesn't show twice.
+    list.forEach(u => users.set(u.id, u));
+    if (list.length < PER) break;
+  }
+  // Names and handles are extras: the list still loads if one of these doesn't.
+  const extra = path => everyRow(path).catch(e => { console.error('[guides] signups: ' + String(e.message || e).slice(0, 200)); return []; });
+  const [friends, creators] = await Promise.all([extra('nyc_friend_profiles?select=owner,name,username&order=owner.asc'), extra('nyc_creators?select=user_id,handle,name,approved&order=user_id.asc')]);
+  const friend = new Map(friends.map(f => [f.owner, f])), creator = new Map(creators.map(c => [c.user_id, c])), owners = admins();
+  return { signups: [...users.values()].filter(u => !u.deleted_at).map(u => {
+    const meta = u.user_metadata || {}, f = friend.get(u.id) || {}, c = creator.get(u.id);
+    return { id: u.id, name: String(meta.name || f.name || (c && c.name) || '').trim().slice(0, 80), email: u.email || '', username: f.username || '',
+      creator: c ? { handle: c.handle, approved: c.approved } : null, joined: u.created_at, seen: u.last_sign_in_at || null,
+      confirmed: !!(u.email_confirmed_at || u.confirmed_at), you: owners.includes(u.id),
+      avatar: meta.avatar_v ? SUPABASE_URL + '/storage/v1/object/public/avatars/' + u.id + '/avatar.jpg' : '' };
+  }).sort((a, b) => Date.parse(b.joined) - Date.parse(a.joined)) };
+}
+
 // RevenueCat webhook: a refund of a guide purchase.
 async function refund(req, res) {
   const auth = process.env.REVENUECAT_WEBHOOK_AUTH;
@@ -302,6 +335,7 @@ module.exports = async (req, res) => {
       case 'admin-draft': out = isAdmin ? [200, await buildDraft()] : [403, { error: 'no' }]; break;
       case 'admin-send': out = isAdmin ? await sendDraft(body.id) : [403, { error: 'no' }]; break;
       case 'admin-creators': out = isAdmin ? [200, await adminCreators()] : [403, { error: 'no' }]; break;
+      case 'admin-signups': out = isAdmin ? [200, await adminSignups()] : [403, { error: 'no' }]; break;
       case 'admin-approve': out = isAdmin ? await adminApprove(body) : [403, { error: 'no' }]; break;
       default: out = [400, { error: 'Unknown action.' }];
     }
